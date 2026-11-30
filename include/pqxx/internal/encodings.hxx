@@ -397,6 +397,18 @@ PQXX_PURE PQXX_INLINE_ONLY PQXX_HOT
 }
 
 
+/// If `enc` is a Shift-JIS encoding, refuse to parse text.
+inline constexpr void refuse_jis_parse(encoding_group enc, sl loc)
+{
+  if ((enc == encoding_group::sjis) or (enc == encoding_group::shift_jis_2004))
+    throw pqxx::usage_error{
+      "Sorry, there's no safe way to parse text in Shift-JIS.  The Yen "
+      "symbol is the same as the ASCII backslash in these encodings, making "
+      "escaping rules indeterminate.  Consider using UTF-8 instead.",
+      loc};
+}
+
+
 /// Look up a character search function for an encoding group.
 /** We only define a few individual instantiations of this function, as needed.
  *
@@ -413,6 +425,9 @@ PQXX_PURE PQXX_RETURNS_NONNULL PQXX_INLINE_COV
 {
   // All characters in NEEDLE must be ASCII.
   static_assert((... and (static_cast<unsigned char>(NEEDLE) < 0x80)));
+
+  if constexpr (((NEEDLE == '\\') or ...))
+    refuse_jis_parse(enc, loc);
 
   switch (enc)
   {
@@ -460,6 +475,8 @@ PQXX_PURE PQXX_RETURNS_NONNULL PQXX_INLINE_COV
   [[nodiscard]] constexpr inline char_finder_func *
   get_escape_finder(encoding_group enc, sl loc)
 {
+  if constexpr (((NEEDLE == '\\') or ...))
+    refuse_jis_parse(enc, loc);
   if (enc == encoding_group::shift_jis_2004)
     return pqxx::internal::find_escapable_char<
       encoding_group::shift_jis_2004, NEEDLE...>;

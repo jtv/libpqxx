@@ -161,17 +161,6 @@ void test_find_escapable_chars(pqxx::test::context &)
   constexpr std::string_view fake_backslash{"\x81\x5f"sv},
     fake_tilde{"\x81\xb0"sv}, text{"ab\x81\x5f|\\"sv};
 
-  auto const find_2004{pqxx::internal::get_escape_finder<'\\'>(
-    group::shift_jis_2004, callsite())};
-  // This finder finds the special SJIS-2004 2-byte backslash.
-  PQXX_CHECK_EQUAL(find_2004(text, 0, callsite()), 2u);
-  // Of course it also finds an ASCII backslash.
-  PQXX_CHECK_EQUAL(find_2004(text, 4, callsite()), 5u);
-  // Fake tilde is also weird, but our finder isn't looking for that.
-  PQXX_CHECK_EQUAL(
-    find_2004(fake_tilde, 0, callsite()), std::size(fake_tilde));
-  PQXX_CHECK_THROWS(find_2004("\x81", 0, callsite()), pqxx::argument_error);
-
   auto const find_tilde{
     pqxx::internal::get_escape_finder<'~'>(group::shift_jis_2004, callsite())};
   // This finder does spot the special tilde.
@@ -190,13 +179,8 @@ void test_find_escapable_chars(pqxx::test::context &)
   // Regular char finders don't know about this wart.  They read the text
   // as the server will send it to us, and the server never sends these.
   auto const find_plain{
-    pqxx::internal::get_char_finder<'\\'>(group::shift_jis_2004, callsite())};
+    pqxx::internal::get_char_finder<'\\'>(group::two_tier, callsite())};
   PQXX_CHECK_EQUAL(find_plain(text, 0, callsite()), 5u);
-
-  // In plain SJIS, the same bytes are just an unremarkable character.
-  auto const find_sjis{
-    pqxx::internal::get_escape_finder<'\\'>(group::sjis, callsite())};
-  PQXX_CHECK_EQUAL(find_sjis(text, 0, callsite()), 5u);
 }
 
 

@@ -136,10 +136,6 @@ void test_esc_like(pqxx::test::context &)
   PQXX_CHECK_EQUAL(cx.esc_like<>("___"), "\\_\\_\\_");
   PQXX_CHECK_EQUAL(cx.esc_like<>("_n_n__n_"), "\\_n\\_n\\_\\_n\\_");
   PQXX_CHECK_EQUAL(cx.esc_like<'\\'>("hello\\n"), "hello\\\\n");
-
-  // There's also the special SJIS-2004 2-byte backslash.
-  cx.set_client_encoding("SHIFT_JIS_2004");
-  PQXX_CHECK_EQUAL(cx.esc_like<>(".\x81\x5f."), ".\\\\.");
 }
 
 
