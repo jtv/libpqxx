@@ -1,4 +1,5 @@
 8.1.0
+ - **Forbidding** parsing of Shift-JIS text.  It's not safe!
  - Fix clashing `std::string_view` linker symbols in MSVC. (#1263)
  - No longer accept empty string as a boolean "false".
  - No longer accept "TRUE", "FALSE", "T", "F" as booleans.

@@ -306,10 +306,10 @@ void test_range_to_string_quotes_bounds(pqxx::test::context &)
   // A byte inside a multibyte character may look like a backslash.  The
   // quoting is not fooled.
   static_assert('\\' == '\x5c');
-  range const katakana{ibound{"\x83\x5c"}, ibound{"\x83\x5c\\"}};
+  range const tough{ibound{"\x83\x5c"}, ibound{"\x83\x5c\\"}};
   PQXX_CHECK_EQUAL(
     pqxx::to_string(
-      katakana, pqxx::conversion_context{pqxx::encoding_group::sjis}),
+      tough, pqxx::conversion_context{pqxx::encoding_group::two_tier}),
     "[\"\x83\x5c\",\"\x83\x5c\\\\\"]");
 }
 

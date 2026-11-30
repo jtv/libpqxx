@@ -387,32 +387,19 @@ void test_generate_escaped_strings(pqxx::test::context &)
     pqxx::to_string(std::vector<std::string>{"x\"y\""}, make_context()),
     "{\"x\\\"y\\\"\"}");
 
-  // In SJIS, a byte that looks like a backslash inside a multibyte character
-  // is not a backslash, and must not be escaped.
-  PQXX_CHECK_EQUAL(
+  // We can't convert SQL arrays containing strings in the Shift-JIS encodings,
+  // since that involves scanning the elements for backslashes.  Which we can't
+  // safely do, because they are indistinguishable from the Yen character.
+  PQXX_CHECK_THROWS(
     pqxx::to_string(
       std::vector<std::string>{"\x95\\"},
       make_context(pqxx::encoding_group::sjis)),
-    "{\"\x95\\\"}");
-  PQXX_CHECK_EQUAL(
-    pqxx::to_string(
-      std::vector<std::string>{"\x81\x5f"},
-      make_context(pqxx::encoding_group::sjis)),
-    "{\"\x81\x5f\"}");
-
-  // But in Shift_JIS-2004, the server converts the two-byte character
-  // 0x81 0x5f to an ASCII backslash before it parses the array literal.  So
-  // we must escape it, or the server will read it as an escape.
-  PQXX_CHECK_EQUAL(
-    pqxx::to_string(
-      std::vector<std::string>{"a\x81\x5f\"", "b"},
-      make_context(pqxx::encoding_group::shift_jis_2004)),
-    "{\"a\\\\\\\"\",\"b\"}");
-  PQXX_CHECK_EQUAL(
+    pqxx::usage_error);
+  PQXX_CHECK_THROWS(
     pqxx::to_string(
       std::vector<std::string>{"\x95\\"},
       make_context(pqxx::encoding_group::shift_jis_2004)),
-    "{\"\x95\\\"}");
+    pqxx::usage_error);
 }
 
 

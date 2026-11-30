@@ -180,14 +180,10 @@ static_assert(consteval_test_composite_escaping(
   "(\"\xa5\\\",\"x\")", pqxx::encoding_group::two_tier, "\xa5\\", "x"));
 static_assert(consteval_test_composite_escaping(
   "(\"\x95\\\",\"x\")", pqxx::encoding_group::gb18030, "\x95\\", "x"));
-static_assert(consteval_test_composite_escaping(
-  "(\"\x95\\\",\"x\")", pqxx::encoding_group::sjis, "\x95\\", "x"));
-static_assert(consteval_test_composite_escaping(
-  "(\"\x95\\\",\"x\")", pqxx::encoding_group::shift_jis_2004, "\x95\\", "x"));
 
 // We do of course escape real quotes and backslashes.
 static_assert(consteval_test_composite_escaping(
-  "(\"\x95\\\\\\\\\"\",\"1\")", pqxx::encoding_group::sjis, "\x95\\\\\"",
+  "(\"\x95\\\\\\\\\"\",\"1\")", pqxx::encoding_group::two_tier, "\x95\\\\\"",
   "1"));
 
 
@@ -200,13 +196,22 @@ void test_composite_escaping_respects_encoding(pqxx::test::context &)
   // multibyte character that looks like the closing quote belongs inside it.
   // That's a malformed string and it causes an exception.
   PQXX_CHECK_THROWS(
-    pqxx::composite_into_buf(make_context(encg::sjis), buf, "\x95"),
+    pqxx::composite_into_buf(make_context(encg::gb18030), buf, "\x95"),
     pqxx::argument_error);
 
   // We can't escape text safely without knowing its encoding.
   PQXX_CHECK_THROWS(
     pqxx::composite_into_buf(make_context(encg::unknown), buf, "hello"),
     pqxx::argument_error);
+
+  // The composites decoding mechanism won't work for Shift-JIS encodings, due
+  // to a maddening ambiguity between the Yen symbol and the backslash.
+  PQXX_CHECK_THROWS(
+    pqxx::composite_into_buf(make_context(encg::sjis), buf, "hi"),
+    pqxx::usage_error);
+  PQXX_CHECK_THROWS(
+    pqxx::composite_into_buf(make_context(encg::shift_jis_2004), buf, "hi"),
+    pqxx::usage_error);
 }
 
 
