@@ -122,7 +122,7 @@ void test_esc_raw_unesc_raw(pqxx::transaction_base &t)
 
 void test_esc_like(pqxx::test::context &)
 {
-  pqxx::connection cx;
+  pqxx::connection const cx;
 
   PQXX_CHECK_EQUAL(cx.esc_like<>(""), "");
   PQXX_CHECK_EQUAL(cx.esc_like<>("abc"), "abc");
