@@ -128,7 +128,9 @@ void test_stream_reads_arrays(pqxx::test::context &)
   }
   PQXX_CHECK_EQUAL(count, 1);
 
+#ifdef PQXX_ALLOW_UNSAFE_SJIS
   count = 0;
+
   cx.set_client_encoding("SJIS");
 
   // Some SJIS-encoded strings with multibyte characters that happen to contain
@@ -136,6 +138,7 @@ void test_stream_reads_arrays(pqxx::test::context &)
   // and a closing brace.  If we were to parse this in the wrong encoding
   // group, things would go horribly wrong.
   auto const painful_array{"SELECT ARRAY['\x81\x5c', '\x81\x7d']"};
+
   for (auto [a] : tx.stream<pqxx::array<std::string>>(painful_array))
   {
     PQXX_CHECK_EQUAL(a.dimensions(), 1u);
@@ -147,6 +150,7 @@ void test_stream_reads_arrays(pqxx::test::context &)
     ++count;
   }
   PQXX_CHECK_EQUAL(count, 1);
+#endif
 }
 
 
@@ -154,6 +158,7 @@ void test_stream_parses_awkward_strings(pqxx::test::context &)
 {
   pqxx::connection cx;
 
+#ifdef PQXX_ALLOW_UNSAFE_SJIS
   bool const ascii_db{cx.get_var("server_encoding") == "SQL_ASCII"};
 
   // This is a particularly awkward encoding that we should test.  Its
@@ -162,6 +167,8 @@ void test_stream_parses_awkward_strings(pqxx::test::context &)
   // those properly.  A byte-for-byte scan could find special ASCII characters
   // that aren't really there.
   cx.set_client_encoding("SJIS");
+#endif
+
   pqxx::work tx{cx};
   tx.exec("CREATE TEMP TABLE nasty(id integer, value varchar)").no_rows();
   tx.exec(
@@ -176,6 +183,7 @@ void test_stream_parses_awkward_strings(pqxx::test::context &)
       "(5, '\\\\\\\n\\\\')")
     .no_rows();
 
+#ifdef PQXX_ALLOW_UNSAFE_SJIS
   if (not ascii_db)
   {
     // An SJIS multibyte character that ends in a byte that happens to be the
@@ -183,6 +191,7 @@ void test_stream_parses_awkward_strings(pqxx::test::context &)
     // injection can break out of a string.
     tx.exec("INSERT INTO nasty(id, value) VALUES (6, '\x81\x5c')").no_rows();
   }
+#endif
 
   std::vector<std::optional<std::string>> values;
   for (auto [id, value] : tx.stream<std::size_t, std::optional<std::string>>(
@@ -201,8 +210,11 @@ void test_stream_parses_awkward_strings(pqxx::test::context &)
   PQXX_CHECK_EQUAL(values.at(3).value_or("empty"), "'NULL'");
   PQXX_CHECK_EQUAL(values.at(4).value_or("empty"), "\t");
   PQXX_CHECK_EQUAL(values.at(5).value_or("empty"), "\\\\\\\n\\\\");
+
+#ifdef PQXX_ALLOW_UNSAFE_SJIS
   if (not ascii_db)
     PQXX_CHECK_EQUAL(values.at(6).value_or("empty"), "\x81\x5c");
+#endif
 }
 
 

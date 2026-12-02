@@ -181,6 +181,18 @@ static_assert(consteval_test_composite_escaping(
 static_assert(consteval_test_composite_escaping(
   "(\"\x95\\\",\"x\")", pqxx::encoding_group::gb18030, "\x95\\", "x"));
 
+#ifdef PQXX_ALLOW_UNSAFE_SJIS
+static_assert(consteval_test_composite_escaping(
+  "(\"\x95\\\",\"x\")", pqxx::encoding_group::sjis, "\x95\\", "x"));
+static_assert(consteval_test_composite_escaping(
+  "(\"\x95\\\",\"x\")", pqxx::encoding_group::shift_jis_2004, "\x95\\", "x"));
+
+// We do of course escape real quotes and backslashes.
+static_assert(consteval_test_composite_escaping(
+  "(\"\x95\\\\\\\\\"\",\"1\")", pqxx::encoding_group::sjis, "\x95\\\\\"",
+  "1"));
+#endif
+
 // We do of course escape real quotes and backslashes.
 static_assert(consteval_test_composite_escaping(
   "(\"\x95\\\\\\\\\"\",\"1\")", pqxx::encoding_group::two_tier, "\x95\\\\\"",
@@ -204,6 +216,7 @@ void test_composite_escaping_respects_encoding(pqxx::test::context &)
     pqxx::composite_into_buf(make_context(encg::unknown), buf, "hello"),
     pqxx::argument_error);
 
+#ifndef PQXX_ALLOW_UNSAFE_SJIS
   // The composites decoding mechanism won't work for Shift-JIS encodings, due
   // to a maddening ambiguity between the Yen symbol and the backslash.
   PQXX_CHECK_THROWS(
@@ -212,6 +225,7 @@ void test_composite_escaping_respects_encoding(pqxx::test::context &)
   PQXX_CHECK_THROWS(
     pqxx::composite_into_buf(make_context(encg::shift_jis_2004), buf, "hi"),
     pqxx::usage_error);
+#endif
 }
 
 

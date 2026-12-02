@@ -311,6 +311,15 @@ void test_range_to_string_quotes_bounds(pqxx::test::context &)
     pqxx::to_string(
       tough, pqxx::conversion_context{pqxx::encoding_group::two_tier}),
     "[\"\x83\x5c\",\"\x83\x5c\\\\\"]");
+
+#ifdef PQXX_ALLOW_UNSAFE_SJIS
+  range const katakana{ibound{"\x83\x5c"}, ibound{"\x83\x5c\\"}};
+  PQXX_CHECK_EQUAL(
+    pqxx::to_string(
+      katakana, pqxx::conversion_context{pqxx::encoding_group::sjis}),
+    "[\"\x83\x5c\",\"\x83\x5c\\\\\"]");
+
+#endif
 }
 
 

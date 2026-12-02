@@ -398,14 +398,17 @@ PQXX_PURE PQXX_INLINE_ONLY PQXX_HOT
 
 
 /// If `enc` is a Shift-JIS encoding, refuse to parse text.
-inline constexpr void refuse_jis_parse(encoding_group enc, sl loc)
+inline constexpr void
+refuse_jis_parse([[maybe_unused]] encoding_group enc, [[maybe_unused]] sl loc)
 {
+#ifndef PQXX_ALLOW_UNSAFE_SJIS
   if ((enc == encoding_group::sjis) or (enc == encoding_group::shift_jis_2004))
     throw pqxx::usage_error{
       "Sorry, there's no safe way to parse text in Shift-JIS.  The Yen "
       "symbol is the same as the ASCII backslash in these encodings, making "
       "escaping rules indeterminate.  Consider using UTF-8 instead.",
       loc};
+#endif
 }
 
 

@@ -34,12 +34,6 @@ namespace pqxx
  * would be technically possible for some types, but we would need somewhere
  * to store the underlying data.  And that would probably defeat the purpose
  * of storing views: the parser would have to copy the data around.
- *
- * @warning This feature does not work for the Japanese Shift-JIS encodings.
- * In these encodings, the ASCII backslash used for escaping special characters
- * and the Yen currency symbol are indistinguishable, yet they behave very
- * differently.  This makes parsing Shift-JIS text impossble.  Consider UTF-8
- * as an alternative encoding.
  */
 template<not_at_all_borrowed... T>
 inline void parse_composite(ctx c, std::string_view text, T &...fields)

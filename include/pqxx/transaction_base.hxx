@@ -578,12 +578,6 @@ public:
    * wrap the parameters in calls to @ref pqxx::transaction_base::quote() or
    * @ref pqxx::transaction_base::esc().
    *
-   * @warning This feature does not work for the Japanese Shift-JIS encodings.
-   * In these encodings, the ASCII backslash used for escaping special
-   * characters and the Yen currency symbol are indistinguishable, yet they
-   * behave very differently.  This makes parsing Shift-JIS text impossble.
-   * Consider UTF-8 as an alternative encoding.
-   *
    * Streaming is also documented in @ref streams.
    *
    * The column types must all be types that have conversions from PostgreSQL's
