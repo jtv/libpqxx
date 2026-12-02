@@ -42,7 +42,7 @@ Upgrade notes
 date.  Pass an explicit option for the C++ language version you want, if
 possible.
 
-Most support for the Shift-JIS encodings is now disabled by default.  These
+Most **support for the Shift-JIS encodings is now disabled by default.**  These
 encodings are unsafe because they reassign the code for the ASCII backslash to
 the Yen currency symbol, and there's often no way to tell it apart from a
 backslash inserted by the database to escape a character.  If you are sure
