@@ -74,12 +74,6 @@ constexpr from_query_t from_query;
  * pipeline, etc. on the same transaction.  A transaction can have at most one
  * object of a type derived from @ref pqxx::transaction_focus active on it at a
  * time.
- *
- * @warning This feature does not work for the Japanese Shift-JIS encodings.
- * In these encodings, the ASCII backslash used for escaping special characters
- * and the Yen currency symbol are indistinguishable, yet they behave very
- * differently.  This makes parsing Shift-JIS text impossble.  Consider UTF-8
- * as an alternative encoding.
  */
 class PQXX_LIBEXPORT stream_from final : transaction_focus
 {
