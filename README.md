@@ -42,11 +42,11 @@ Upgrade notes
 date.  Pass an explicit option for the C++ language version you want, if
 possible.
 
-Most **support for the Shift-JIS encodings is now disabled by default.**  These
-encodings are unsafe because they reassign the code for the ASCII backslash to
-the Yen currency symbol, and there's often no way to tell it apart from a
-backslash inserted by the database to escape a character.  If you are sure
-that you want to compile with Shift-JIS support, then:
+As of 8.1, **support for the Shift-JIS encodings is disabled by default.**
+These encodings are unsafe because they reassign the code for the ASCII
+backslash to the Yen currency symbol, and there's often no way to tell it apart
+from a backslash inserted by the database to escape a character.  If you are
+sure that you want to compile with Shift-JIS support, then:
 
 1. Make sure your database never has a Yen in a place where it may be mistaken
    for a backslash.  Treat this as a security hazard!
