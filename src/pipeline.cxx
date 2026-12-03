@@ -291,8 +291,10 @@ bool pqxx::pipeline::obtain_result(bool expect_none, sl loc)
 
 namespace
 {
+// NOLINTBEGIN(cert-err58-cpp)
 auto const dummy_query_name{
   std::make_shared<std::string>("[DUMMY PIPELINE QUERY]")};
+// NOLINTEND(cert-err58-cpp)
 } // namespace
 
 

@@ -114,9 +114,11 @@ tx_stat query_status(
 }
 
 
+// NOLINTBEGIN(cert-err58-cpp)
 /// Query: Read the current transaction ID.
 auto const txid_query{
   std::make_shared<std::string>("SELECT pg_catalog.txid_current()"sv)};
+// NOLINTEND(cert-err58-cpp)
 } // namespace
 
 
@@ -142,9 +144,11 @@ pqxx::internal::basic_robusttransaction::~basic_robusttransaction() = default;
 
 namespace
 {
+// NOLINTBEGIN(cert-err58-cpp)
 std::shared_ptr<std::string> const check_constraints_cmd{
   std::make_shared<std::string>("SET CONSTRAINTS ALL IMMEDIATE"sv)},
   commit_cmd{std::make_shared<std::string>("COMMIT"sv)};
+// NOLINTEND(cert-err58-cpp)
 } // namespace
 
 

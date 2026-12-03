@@ -62,6 +62,7 @@ pqxx::internal::basic_transaction::~basic_transaction() noexcept = default;
 
 namespace
 {
+// NOLINTNEXTLINE(cert-err5-cpp)
 auto const commit_cmd{std::make_shared<std::string>("COMMIT"sv)};
 } // namespace
 
