@@ -1086,15 +1086,12 @@ private:
   [[nodiscard]] static zview
   insert(std::string_view str, std::vector<char> &block)
   {
-    auto const sz{std::size(str)}, cap{block.capacity()};
-    auto const start{std::ssize(block)};
-#ifndef NDEBUG
-    auto const ustart{std::size(block)};
-#endif
+    auto const sz{std::size(str)};
+    auto const ustart{std::size(block)}, cap{block.capacity()};
     assert(ustart + sz < cap);
 
     // C++23: Use append_range().
-    block.insert(std::begin(block) + start, std::begin(str), std::end(str));
+    block.insert(std::end(block), std::begin(str), std::end(str));
     block.push_back('\0');
 
     assert(std::size(block) == ustart + sz + 1u);
@@ -1102,7 +1099,7 @@ private:
     assert(std::size(block) <= cap);
     // The vector has not reallocated.
     assert(block.capacity() == cap);
-    return zview{std::data(block) + start, sz};
+    return zview{std::data(block) + ustart, sz};
   }
 
   std::list<std::vector<char>> m_store;
