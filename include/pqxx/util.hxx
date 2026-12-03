@@ -1042,9 +1042,9 @@ public:
   /** Storage blocks will only exceed this size if needed to accommodate a
    * larger string.
    *
-   * This limit helps prevent overflows in block size computation.
+   * This limit also helps prevent overflows in block size computation.
    */
-  static constexpr std::size_t s_max_block{250'000'000};
+  static constexpr std::size_t s_max_block{10'000'000};
 
 private:
   /// Will `str` fit into the spare capacity at the end of `block`?
