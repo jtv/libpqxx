@@ -672,7 +672,7 @@ void test_string_store_stores_empty_strings(pqxx::test::context &)
 
   auto const empty2{strings.store("")};
   PQXX_CHECK_EQUAL(std::size(empty2), 0u);
-  PQXX_CHECK_NOT_EQUAL(empty1.c_str(), nullptr);
+  PQXX_CHECK_NOT_EQUAL(empty2.c_str(), nullptr);
   PQXX_CHECK(*empty2.c_str() == '\0');
   PQXX_CHECK_EQUAL(cmp_pointers(empty1.c_str(), empty2.c_str()), 1);
 
@@ -742,6 +742,81 @@ void test_string_store_stores_various_sizes(pqxx::test::context &tctx)
 }
 
 
+void test_string_store_zero_terminates(pqxx::test::context &tctx)
+{
+  pqxx::internal::string_store store;
+
+  auto const empty{store.store("")};
+  PQXX_CHECK(*empty.data() == '\0');
+
+  auto const input{tctx.make_name()};
+  auto const str{store.store(input)};
+  PQXX_CHECK_EQUAL(str, input);
+  PQXX_CHECK_EQUAL(std::size(str), std::size(input));
+  PQXX_CHECK(*(str.data() + std::size(input)) == '\0');
+}
+
+
+/// Check that `store` correctly stores `str`.
+void check_stores_string(
+  pqxx::internal::string_store &store, std::string const &str)
+{
+  auto const stored{store.store(str)};
+  PQXX_CHECK_EQUAL(std::size(stored), std::size(str));
+  PQXX_CHECK_EQUAL(stored, str);
+  PQXX_CHECK(*(stored.data() + str.size()) == '\0');
+}
+
+
+void test_string_store_stores_large_strings(pqxx::test::context &tctx)
+{
+  // Needed for this test: make_name() returns a string one byte longer than
+  // the suffix size requested.
+  PQXX_CHECK_EQUAL(std::size(tctx.make_name("", 23)), 24u);
+
+  // A string that _exactly_ fits one block.  (Subtract 1 byte for the
+  // terminating zero, and 1 because make_name() prefixes an underscore.)
+  pqxx::internal::string_store store1{};
+  check_stores_string(
+    store1,
+    tctx.make_name("", pqxx::internal::string_store::s_min_block - 2u));
+
+  // A string that doesn't quite fit the initial block.
+  pqxx::internal::string_store store2{};
+  check_stores_string(
+    store2,
+    tctx.make_name("", pqxx::internal::string_store::s_min_block - 1u));
+
+  // A string one byte smaller than a block.
+  pqxx::internal::string_store store3{};
+  check_stores_string(
+    store3,
+    tctx.make_name("", pqxx::internal::string_store::s_min_block - 3u));
+
+  // A huge string, larger than the normal maximum block size.
+  //
+  // We're not bothing the random generator for this much data.
+  std::string ridiculous;
+  ridiculous.resize(pqxx::internal::string_store::s_max_block, 'n');
+  pqxx::internal::string_store store4{};
+  check_stores_string(store4, ridiculous);
+}
+
+
+void test_string_store_moves_but_contents_do_not(pqxx::test::context &tctx)
+{
+  pqxx::internal::string_store store;
+  std::string const str1{tctx.make_name()};
+  std::string const str2{tctx.make_name()};
+  auto const stored1{store.store(str1)};
+  auto const stored2{store.store(str2)};
+
+  pqxx::internal::string_store new_store{std::move(store)};
+  PQXX_CHECK_EQUAL(stored1, str1);
+  PQXX_CHECK_EQUAL(stored2, str2);
+}
+
+
 PQXX_REGISTER_TEST(test_make_num);
 PQXX_REGISTER_TEST(test_binary_cast);
 PQXX_REGISTER_TEST(test_check_cast);
@@ -762,4 +837,7 @@ PQXX_REGISTER_TEST(test_memmove_handles_separate_allocations);
 PQXX_REGISTER_TEST(test_string_store_stores_empty_strings);
 PQXX_REGISTER_TEST(test_string_store_stores_strings);
 PQXX_REGISTER_TEST(test_string_store_stores_various_sizes);
+PQXX_REGISTER_TEST(test_string_store_zero_terminates);
+PQXX_REGISTER_TEST(test_string_store_stores_large_strings);
+PQXX_REGISTER_TEST(test_string_store_moves_but_contents_do_not);
 } // namespace
