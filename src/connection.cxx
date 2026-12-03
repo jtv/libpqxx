@@ -1166,7 +1166,7 @@ namespace
 /** Should be just slightly more efficient than allocating a fresh one every
  * time.
  */
-std::shared_ptr<std::string> make_end_copy()
+std::shared_ptr<std::string> const &make_end_copy()
 {
   // We can't make this a global constant because some application out there
   // might create a connection at the application's dynamic initialisation

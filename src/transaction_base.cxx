@@ -33,7 +33,7 @@ using namespace std::literals;
 
 namespace
 {
-std::shared_ptr<std::string> rollback_cmd()
+std::shared_ptr<std::string> const &rollback_cmd()
 {
   // Can't define this outside the function and have it initialised at
   // dynamic initialisation time, because an application could create a
