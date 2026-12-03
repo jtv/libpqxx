@@ -112,18 +112,16 @@ tx_stat query_status(
       loc};
   return status;
 }
-
-
-// NOLINTBEGIN(cert-err58-cpp)
-/// Query: Read the current transaction ID.
-auto const txid_query{
-  std::make_shared<std::string>("SELECT pg_catalog.txid_current()"sv)};
-// NOLINTEND(cert-err58-cpp)
 } // namespace
 
 
 void pqxx::internal::basic_robusttransaction::init(zview begin_command, sl loc)
 {
+  // Can't make this a global constant because some application might call
+  // this f
+  static auto const txid_query{
+    std::make_shared<std::string>("SELECT pg_catalog.txid_current()"sv)};
+
   m_backendpid = conn().backendpid();
   register_transaction();
   direct_exec(begin_command, loc);
@@ -142,22 +140,18 @@ pqxx::internal::basic_robusttransaction::basic_robusttransaction(
 pqxx::internal::basic_robusttransaction::~basic_robusttransaction() = default;
 
 
-namespace
-{
-// NOLINTBEGIN(cert-err58-cpp)
-std::shared_ptr<std::string> const check_constraints_cmd{
-  std::make_shared<std::string>("SET CONSTRAINTS ALL IMMEDIATE"sv)},
-  commit_cmd{std::make_shared<std::string>("COMMIT"sv)};
-// NOLINTEND(cert-err58-cpp)
-} // namespace
-
-
 void pqxx::internal::basic_robusttransaction::do_commit(sl loc)
 {
   // Check constraints before sending the COMMIT to the database, so as to
   // minimise our in-doubt window.
   try
   {
+    // Allocate this statically to save a bit of work on repeat calls.  Don't
+    // do it at dynamic initialisation time though, because an application
+    // might run a transaction at that same stage.  There is no defined order
+    // between initialisations at that stage.
+    static auto const check_constraints_cmd{
+      std::make_shared<std::string>("SET CONSTRAINTS ALL IMMEDIATE"sv)};
     direct_exec(check_constraints_cmd, loc);
   }
   catch (std::exception const &)
@@ -177,6 +171,8 @@ void pqxx::internal::basic_robusttransaction::do_commit(sl loc)
   // robusttransaction what it is.
   try
   {
+    // Allocate once on first use, re-use on every later call.
+    static auto const commit_cmd{std::make_shared<std::string>("COMMIT"sv)};
     direct_exec(commit_cmd, loc);
 
     // If we make it here, great.  Normal, successful commit.

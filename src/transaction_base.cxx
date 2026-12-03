@@ -30,15 +30,24 @@
 
 using namespace std::literals;
 
+
 namespace
 {
-// NOLINTNEXTLINE(cert-err58-cpp)
-auto const rollback_cmd{std::make_shared<std::string>("ROLLBACK"sv)};
+std::shared_ptr<std::string> rollback_cmd()
+{
+  // Can't define this outside the function and have it initialised at
+  // dynamic initialisation time, because an application could create a
+  // transaction at that time and run into undefined initialisation order.
+  //
+  // We can, however, allocate it once and re-use it.
+  static auto const cmd{std::make_shared<std::string>("ROLLBACK"sv)};
+  return cmd;
+}
 } // namespace
 
 
 pqxx::transaction_base::transaction_base(connection &cx, sl loc) :
-        m_conn{cx}, m_rollback_cmd{rollback_cmd}, m_created_loc{loc}
+        m_conn{cx}, m_rollback_cmd{rollback_cmd()}, m_created_loc{loc}
 {}
 
 
@@ -46,7 +55,7 @@ pqxx::transaction_base::transaction_base(
   connection &cx, std::string_view tname, sl loc) :
         m_conn{cx},
         m_name{tname},
-        m_rollback_cmd{rollback_cmd},
+        m_rollback_cmd{rollback_cmd()},
         m_created_loc{loc}
 {}
 

@@ -1162,8 +1162,18 @@ void pqxx::connection::unregister_transaction(transaction_base *t) noexcept
 
 namespace
 {
-// NOLINTNEXTLINE(cert-err58-cpp)
-auto const end_copy_q{std::make_shared<std::string>("[END COPY]")};
+/// Return a `std::shared_ptr<std::string>` for the string "[END COPY]".
+/** Should be just slightly more efficient than allocating a fresh one every
+ * time.
+ */
+std::shared_ptr<std::string> make_end_copy()
+{
+  // We can't make this a global constant because some application out there
+  // might create a connection at the application's dynamic initialisation
+  // stage.  In that case the global might not be initialised in time.
+  static auto const cmd{std::make_shared<std::string>("[END COPY]"sv)};
+  return cmd;
+}
 } // namespace
 
 
@@ -1180,11 +1190,14 @@ pqxx::connection::read_copy_line(sl loc)
       std::format("Reading of table data failed: {}", err_msg()), loc};
 
   case -1: // End of COPY.
-    make_result(pq_get_result(m_conn), end_copy_q, *end_copy_q, loc);
+  {
+    auto const end_stmt{make_end_copy()};
+    make_result(pq_get_result(m_conn), end_stmt, *end_stmt, loc);
     return std::make_pair(
       std::unique_ptr<char[], void (*)(void const *)>{
         nullptr, pqxx::internal::pq::pqfreemem},
       0u);
+  }
 
   case 0: // "Come back later."
     throw internal_error{"table read inexplicably went asynchronous", loc};
@@ -1233,7 +1246,8 @@ void pqxx::connection::end_copy_write(sl loc)
       std::format("unexpected result {} from PQputCopyEnd()", res), loc};
   }
 
-  make_result(pq_get_result(m_conn), end_copy_q, *end_copy_q, loc);
+  auto const end_copy{make_end_copy()};
+  make_result(pq_get_result(m_conn), end_copy, *end_copy, loc);
 }
 
 

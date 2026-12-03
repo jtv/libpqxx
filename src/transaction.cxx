@@ -60,17 +60,15 @@ pqxx::internal::basic_transaction::basic_transaction(
 pqxx::internal::basic_transaction::~basic_transaction() noexcept = default;
 
 
-namespace
-{
-// NOLINTNEXTLINE(cert-err58-cpp)
-auto const commit_cmd{std::make_shared<std::string>("COMMIT"sv)};
-} // namespace
-
-
 void pqxx::internal::basic_transaction::do_commit(sl loc)
 {
   try
   {
+    // Initialise once, re-use on every subsequent call.  (Can't make this a
+    // global constant, because some application out there might start a
+    // transaction at dynamic initialisation time, and commit before the
+    // global constant was initialised.)
+    static auto const commit_cmd{std::make_shared<std::string>("COMMIT"sv)};
     direct_exec(commit_cmd, loc);
   }
   catch (statement_completion_unknown const &e)
