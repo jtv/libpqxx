@@ -1074,7 +1074,8 @@ private:
     //
     // At the other end though, never allocate less than s_min_block.
     auto const ideal{std::clamp(
-      std::min(prev_size, s_max_block) * 16u / 10u, s_min_block, s_max_block)};
+      (std::min)(prev_size, s_max_block) * 16u / 10u, s_min_block,
+      s_max_block)};
     block.reserve((std::max)(ideal, needed));
     return block;
   }
@@ -1087,7 +1088,10 @@ private:
   insert(std::string_view str, std::vector<char> &block)
   {
     auto const sz{std::size(str)};
-    auto const ustart{std::size(block)}, cap{block.capacity()};
+    auto const ustart{std::size(block)};
+#ifndef NDEBUG
+    auto const cap{block.capacity()};
+#endif
     assert(ustart + sz < cap);
 
     // C++23: Use append_range().
