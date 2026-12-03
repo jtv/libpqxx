@@ -15,6 +15,7 @@
 #  error "Include libpqxx headers as <pqxx/header>, not <pqxx/header.hxx>."
 #endif
 
+#include <algorithm>
 #include <cassert>
 #include <cctype>
 #include <cerrno>
@@ -1013,55 +1014,96 @@ public:
   string_store &operator=(string_store const &) = delete;
   string_store &operator=(string_store &&) = default;
 
-  /// Store `in` and return a view to its stored copy.
+  /// Store `str` and return a view to its stored copy.
   /** The stored copy is zero-terminated, so that you can use it as a C-style
    * string.
    */
   [[nodiscard]] zview store(std::string_view str)
   {
+    std::size_t blocksz{0u};
     for (auto &block : m_store)
+    {
       if (fits(str, block))
         return insert(str, block);
+      blocksz = block.capacity();
+    }
 
-    // No room in existing blocks.  Allocate a fresh one, with a more or less
-    // arbitrarily chosen initial size, but no less than the size of `str`
-    // plus room for the terminating zero.
-    auto &block = m_store.emplace_back();
-    block.reserve((std::max)(s_min_block, 3u * str.size()));
+    auto &block = allocate(blocksz, str.size() + 1u);
     return insert(str, block);
   }
 
-private:
-  /// Minimum storage block size.  Each block can have its own size though.
-  static constexpr std::size_t s_min_block{480u};
+  /// Smallest storage block size.
+  /** The first allocation will be this size, unless more is needed to
+   * accommodate a larger string.
+   */
+  static constexpr std::size_t s_min_block{300u};
 
+  /// Maximum storage block size.
+  /** Storage blocks will only exceed this size if needed to accommodate a
+   * larger string.
+   *
+   * This limit also helps prevent overflows in block size computation.
+   */
+  static constexpr std::size_t s_max_block{10'000'000};
+
+private:
   /// Will `str` fit into the spare capacity at the end of `block`?
-  [[nodiscard]] bool fits(std::string_view str, std::vector<char> &block) const
+  [[nodiscard]] static bool
+  fits(std::string_view str, std::vector<char> const &block)
   {
-    return (block.capacity() - block.size()) > str.size();
+    return str.size() < (block.capacity() - block.size());
+  }
+
+  /// Allocate a fresh block.
+  /** @param prev_size The previous block's size, to guide scaling.
+   * @param needed The number of bytes we need to store right now.
+   */
+  [[nodiscard]] std::vector<char> &
+  allocate(std::size_t prev_size, std::size_t needed)
+  {
+    auto &block = m_store.emplace_back();
+
+    // Grow by more or less the golden ratio, or more if that's what's needed
+    // to fit the string.  (If we need to allocate more, just assume that's
+    // the new baseline for future growth.)  Doubling capacity would push us
+    // towards a storage pool that's mostly empty.
+    //
+    // Clamp to s_max_block, unless we actually _need_ a larger block.  The
+    // limitation is mainly to prevent the multiplication from overflowing on
+    // 32-bit systems.
+    //
+    // At the other end though, never allocate less than s_min_block.
+    auto const ideal{std::clamp(
+      (std::min)(prev_size, s_max_block) * 16u / 10u, s_min_block,
+      s_max_block)};
+    block.reserve((std::max)(ideal, needed));
+    return block;
   }
 
   /// Insert `str` into `block`.  Assume there's room.
   /** This never resizes `block`.  To do so would invalidate any existing
    * views into the block.
    */
-  [[nodiscard]] zview insert(std::string_view str, std::vector<char> &block)
+  [[nodiscard]] static zview
+  insert(std::string_view str, std::vector<char> &block)
   {
-    auto const sz{std::size(str)}, start{std::size(block)},
-      cap{block.capacity()};
-    assert(start + sz < cap);
+    auto const sz{std::size(str)};
+    auto const ustart{std::size(block)};
+#ifndef NDEBUG
+    auto const cap{block.capacity()};
+#endif
+    assert(ustart + sz < cap);
 
     // C++23: Use append_range().
-    block.resize(start + sz);
-    str.copy(std::data(block) + start, sz);
+    block.insert(std::end(block), std::begin(str), std::end(str));
     block.push_back('\0');
 
-    assert(std::size(block) == start + sz + 1u);
+    assert(std::size(block) == ustart + sz + 1u);
     // The data still fits.
     assert(std::size(block) <= cap);
     // The vector has not reallocated.
     assert(block.capacity() == cap);
-    return zview{std::data(block) + start, sz};
+    return zview{std::data(block) + ustart, sz};
   }
 
   std::list<std::vector<char>> m_store;
