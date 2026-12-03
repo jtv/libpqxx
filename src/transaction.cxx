@@ -21,6 +21,9 @@
 #include "pqxx/internal/header-post.hxx"
 
 
+using namespace std::literals;
+
+
 pqxx::internal::basic_transaction::basic_transaction(
   connection &cx, zview begin_command, std::string_view tname, sl loc) :
         dbtransaction(cx, tname, loc)
@@ -57,12 +60,17 @@ pqxx::internal::basic_transaction::basic_transaction(
 pqxx::internal::basic_transaction::~basic_transaction() noexcept = default;
 
 
+namespace
+{
+auto const commit_cmd{std::make_shared<std::string>("COMMIT"sv)};
+} // namespace
+
+
 void pqxx::internal::basic_transaction::do_commit(sl loc)
 {
-  static auto const commit_q{std::make_shared<std::string>("COMMIT"sv)};
   try
   {
-    direct_exec(commit_q, loc);
+    direct_exec(commit_cmd, loc);
   }
   catch (statement_completion_unknown const &e)
   {

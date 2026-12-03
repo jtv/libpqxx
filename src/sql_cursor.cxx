@@ -310,10 +310,9 @@ std::string pqxx::internal::sql_cursor::stridestring(difference_type n)
    * could change the alias to match this behaviour, but that would break
    * if/when Postgres is changed to accept 64-bit displacements.
    */
-  static std::string const All{"ALL"}, BackAll{"BACKWARD ALL"};
   if (n >= cursor_base::all())
-    return All;
+    return std::string{"ALL"sv};
   else if (n <= cursor_base::backward_all())
-    return BackAll;
+    return std::string{"BACKWARD ALL"sv};
   return to_string(n);
 }

@@ -92,7 +92,8 @@ tx_stat query_status(
   std::string const &xid, std::string const &conn_str,
   pqxx::sl loc = pqxx::sl::current())
 {
-  static std::string_view const name{"robusttxck"sv};
+  static constexpr std::string_view name{"robusttxck"sv};
+
   // The pg_catalog view is normally what we find by default, but some other
   // application could mess with the search path and override it.
   std::string_view const query{"SELECT pg_catalog.txid_status($1)"};
@@ -111,17 +112,20 @@ tx_stat query_status(
       loc};
   return status;
 }
+
+
+/// Query: Read the current transaction ID.
+auto const txid_query{
+  std::make_shared<std::string>("SELECT pg_catalog.txid_current()"sv)};
 } // namespace
 
 
 void pqxx::internal::basic_robusttransaction::init(zview begin_command, sl loc)
 {
-  static auto const txid_q{
-    std::make_shared<std::string>("SELECT pg_catalog.txid_current()"sv)};
   m_backendpid = conn().backendpid();
   register_transaction();
   direct_exec(begin_command, loc);
-  m_xid = direct_exec(txid_q, loc).one_field_ref(loc).as<std::string>(loc);
+  m_xid = direct_exec(txid_query, loc).one_field_ref(loc).as<std::string>(loc);
 }
 
 
@@ -136,16 +140,21 @@ pqxx::internal::basic_robusttransaction::basic_robusttransaction(
 pqxx::internal::basic_robusttransaction::~basic_robusttransaction() = default;
 
 
+namespace
+{
+std::shared_ptr<std::string> const check_constraints_cmd{
+  std::make_shared<std::string>("SET CONSTRAINTS ALL IMMEDIATE"sv)},
+  commit_cmd{std::make_shared<std::string>("COMMIT"sv)};
+} // namespace
+
+
 void pqxx::internal::basic_robusttransaction::do_commit(sl loc)
 {
-  static auto const check_constraints_q{
-    std::make_shared<std::string>("SET CONSTRAINTS ALL IMMEDIATE"sv)},
-    commit_q{std::make_shared<std::string>("COMMIT"sv)};
   // Check constraints before sending the COMMIT to the database, so as to
   // minimise our in-doubt window.
   try
   {
-    direct_exec(check_constraints_q, loc);
+    direct_exec(check_constraints_cmd, loc);
   }
   catch (std::exception const &)
   {
@@ -164,7 +173,7 @@ void pqxx::internal::basic_robusttransaction::do_commit(sl loc)
   // robusttransaction what it is.
   try
   {
-    direct_exec(commit_q, loc);
+    direct_exec(commit_cmd, loc);
 
     // If we make it here, great.  Normal, successful commit.
     return;

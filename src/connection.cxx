@@ -1160,13 +1160,16 @@ void pqxx::connection::unregister_transaction(transaction_base *t) noexcept
 }
 
 
+namespace
+{
+static auto const end_copy_q{std::make_shared<std::string>("[END COPY]")};
+} // namespace
+
+
 std::pair<std::unique_ptr<char[], void (*)(void const *)>, std::size_t>
 pqxx::connection::read_copy_line(sl loc)
 {
   char *buf{nullptr};
-
-  // Allocate once, reuse across invocations.
-  static auto const q{std::make_shared<std::string>("[END COPY]")};
 
   auto const line_len{PQgetCopyData(real_conn(m_conn), &buf, false)};
   switch (line_len)
@@ -1176,7 +1179,7 @@ pqxx::connection::read_copy_line(sl loc)
       std::format("Reading of table data failed: {}", err_msg()), loc};
 
   case -1: // End of COPY.
-    make_result(pq_get_result(m_conn), q, *q, loc);
+    make_result(pq_get_result(m_conn), end_copy_q, *end_copy_q, loc);
     return std::make_pair(
       std::unique_ptr<char[], void (*)(void const *)>{
         nullptr, pqxx::internal::pq::pqfreemem},
@@ -1201,13 +1204,13 @@ pqxx::connection::read_copy_line(sl loc)
 
 void pqxx::connection::write_copy_line(std::string_view line, sl loc)
 {
-  static std::string const err_prefix{"Error writing to table: "};
+  static constexpr std::string_view err_prefix{"Error writing to table:"};
   auto const size{check_cast<int>(
     std::ssize(line), "Line in stream_to is too long to process."sv, loc)};
   if (pq_put_copy_data(m_conn, line.data(), size) <= 0) [[unlikely]]
-    throw failure{err_prefix + err_msg(), loc};
+    throw failure{std::format("{} {}", err_prefix, err_msg()), loc};
   if (pq_put_copy_data(m_conn, "\n", 1) <= 0) [[unlikely]]
-    throw failure{err_prefix + err_msg(), loc};
+    throw failure{std::format("{} {}", err_prefix, err_msg()), loc};
 }
 
 
@@ -1229,8 +1232,7 @@ void pqxx::connection::end_copy_write(sl loc)
       std::format("unexpected result {} from PQputCopyEnd()", res), loc};
   }
 
-  static auto const q{std::make_shared<std::string>("[END COPY]")};
-  make_result(pq_get_result(m_conn), q, *q, loc);
+  make_result(pq_get_result(m_conn), end_copy_q, *end_copy_q, loc);
 }
 
 
