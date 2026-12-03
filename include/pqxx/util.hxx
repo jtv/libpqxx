@@ -1035,6 +1035,9 @@ private:
   /// Minimum storage block size.  Each block can have its own size though.
   static constexpr std::size_t s_min_block{480u};
 
+  /// Maximum storage block size.  Helps prevent overflows in size computation.
+  static constexpr std::size_t s_max_block{250'000'000};
+
   /// Will `str` fit into the spare capacity at the end of `block`?
   [[nodiscard]] bool fits(std::string_view str, std::vector<char> &block) const
   {
@@ -1042,6 +1045,9 @@ private:
   }
 
   /// Allocate a fresh block.
+  /** @param prev_size The previous block's size, to guide scaling.
+   * @param needed The number of bytes we need to store right now.
+   */
   [[nodiscard]] std::vector<char> &
   allocate(std::size_t prev_size, std::size_t needed)
   {
@@ -1049,8 +1055,14 @@ private:
 
     // Grow by more or less the golden ratio, or more if that's what's needed
     // to fit the string.  (If we need to allocate more, just assume that's
-    // the new baseline for future growth.)
-    block.reserve((std::max)(prev_size * 16u / 10u, needed));
+    // the new baseline for future growth.)  Doubling capacity would push us
+    // towards a storage pool that's mostly empty.
+    //
+    // Clamp to s_max_block, unless we actually need a huge block.  The
+    // limitation is mainly to prevent the multiplication from overflowing on
+    // 32-bit systems.
+    block.reserve(
+      (std::max)((std::min)(prev_size * 16u / 10u, s_max_block), needed));
     return block;
   }
 
