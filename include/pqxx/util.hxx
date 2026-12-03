@@ -1019,15 +1019,15 @@ public:
    */
   [[nodiscard]] zview store(std::string_view str)
   {
+    std::size_t blocksz{s_min_block};
     for (auto &block : m_store)
+    {
       if (fits(str, block))
         return insert(str, block);
+      blocksz = block.capacity();
+    }
 
-    // No room in existing blocks.  Allocate a fresh one, with a more or less
-    // arbitrarily chosen initial size, but no less than the size of `str`
-    // plus room for the terminating zero.
-    auto &block = m_store.emplace_back();
-    block.reserve((std::max)(s_min_block, 3u * str.size()));
+    auto &block = allocate(blocksz, str.size());
     return insert(str, block);
   }
 
@@ -1041,11 +1041,25 @@ private:
     return (block.capacity() - block.size()) > str.size();
   }
 
+  /// Allocate a fresh block.
+  [[nodiscard]] std::vector<char> &
+  allocate(std::size_t prev_size, std::size_t needed)
+  {
+    auto &block = m_store.emplace_back();
+
+    // Grow by more or less the golden ratio, or more if that's what's needed
+    // to fit the string.  (If we need to allocate more, just assume that's
+    // the new baseline for future growth.)
+    block.reserve((std::max)(prev_size * 16u / 10u, needed));
+    return block;
+  }
+
   /// Insert `str` into `block`.  Assume there's room.
   /** This never resizes `block`.  To do so would invalidate any existing
    * views into the block.
    */
-  [[nodiscard]] zview insert(std::string_view str, std::vector<char> &block)
+  [[nodiscard]] static zview
+  insert(std::string_view str, std::vector<char> &block)
   {
     auto const sz{std::size(str)}, start{std::size(block)},
       cap{block.capacity()};
