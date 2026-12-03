@@ -1191,7 +1191,7 @@ pqxx::connection::read_copy_line(sl loc)
 
   case -1: // End of COPY.
   {
-    auto const end_stmt{make_end_copy()};
+    auto const &end_stmt{make_end_copy()};
     make_result(pq_get_result(m_conn), end_stmt, *end_stmt, loc);
     return std::make_pair(
       std::unique_ptr<char[], void (*)(void const *)>{
@@ -1246,7 +1246,7 @@ void pqxx::connection::end_copy_write(sl loc)
       std::format("unexpected result {} from PQputCopyEnd()", res), loc};
   }
 
-  auto const end_copy{make_end_copy()};
+  auto const &end_copy{make_end_copy()};
   make_result(pq_get_result(m_conn), end_copy, *end_copy, loc);
 }
 
