@@ -1027,7 +1027,7 @@ public:
       blocksz = block.capacity();
     }
 
-    auto &block = allocate(blocksz, str.size());
+    auto &block = allocate(blocksz, str.size() + 1u);
     return insert(str, block);
   }
 
