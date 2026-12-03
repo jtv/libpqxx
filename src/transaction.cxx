@@ -21,6 +21,9 @@
 #include "pqxx/internal/header-post.hxx"
 
 
+using namespace std::literals;
+
+
 pqxx::internal::basic_transaction::basic_transaction(
   connection &cx, zview begin_command, std::string_view tname, sl loc) :
         dbtransaction(cx, tname, loc)
@@ -59,10 +62,14 @@ pqxx::internal::basic_transaction::~basic_transaction() noexcept = default;
 
 void pqxx::internal::basic_transaction::do_commit(sl loc)
 {
-  static auto const commit_q{std::make_shared<std::string>("COMMIT"sv)};
   try
   {
-    direct_exec(commit_q, loc);
+    // Initialise once, re-use on every subsequent call.  (Can't make this a
+    // global constant, because some application out there might start a
+    // transaction at dynamic initialisation time, and commit before the
+    // global constant was initialised.)
+    static auto const commit_cmd{std::make_shared<std::string>("COMMIT"sv)};
+    direct_exec(commit_cmd, loc);
   }
   catch (statement_completion_unknown const &e)
   {

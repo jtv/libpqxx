@@ -30,22 +30,24 @@
 
 using namespace std::literals;
 
+
 namespace
 {
-/// Return a query pointer for the command "ROLLBACK".
-/** Concentrates constructions so as to minimise the number of allocations.
- * This way, the string gets allocated once and then all subsequent invocations
- * copy shared_ptr instances to the same string.
- */
-std::shared_ptr<std::string> make_rollback_cmd()
+std::shared_ptr<std::string> const &rollback_cmd()
 {
-  static auto const cmd{std::make_shared<std::string>("ROLLBACK")};
+  // Can't define this outside the function and have it initialised at
+  // dynamic initialisation time, because an application could create a
+  // transaction at that time and run into undefined initialisation order.
+  //
+  // We can, however, allocate it once and re-use it.
+  static auto const cmd{std::make_shared<std::string>("ROLLBACK"sv)};
   return cmd;
 }
 } // namespace
 
+
 pqxx::transaction_base::transaction_base(connection &cx, sl loc) :
-        m_conn{cx}, m_rollback_cmd{make_rollback_cmd()}, m_created_loc{loc}
+        m_conn{cx}, m_rollback_cmd{rollback_cmd()}, m_created_loc{loc}
 {}
 
 
@@ -53,17 +55,17 @@ pqxx::transaction_base::transaction_base(
   connection &cx, std::string_view tname, sl loc) :
         m_conn{cx},
         m_name{tname},
-        m_rollback_cmd{make_rollback_cmd()},
+        m_rollback_cmd{rollback_cmd()},
         m_created_loc{loc}
 {}
 
 
 pqxx::transaction_base::transaction_base(
   connection &cx, std::string_view tname,
-  std::shared_ptr<std::string> rollback_cmd, sl loc) :
+  std::shared_ptr<std::string> rollback_command, sl loc) :
         m_conn{cx},
         m_name{tname},
-        m_rollback_cmd{std::move(rollback_cmd)},
+        m_rollback_cmd{std::move(rollback_command)},
         m_created_loc{loc}
 {}
 

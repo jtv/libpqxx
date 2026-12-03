@@ -292,11 +292,13 @@ bool pqxx::pipeline::obtain_result(bool expect_none, sl loc)
 // XXX: Should this be called obtain_batch()?
 void pqxx::pipeline::obtain_dummy(sl loc)
 {
-  conversion_context const c{{}, loc};
+  // Can't make this a global constant because it might not get initialised
+  // in time for a call, if the application starts a pipeline during dynamic
+  // initialisation.
+  static auto const dummy_query_name{
+    std::make_shared<std::string>("[DUMMY PIPELINE QUERY]"sv)};
 
-  // Allocate once, reuse across invocations.
-  static auto const text{
-    std::make_shared<std::string>("[DUMMY PIPELINE QUERY]")};
+  conversion_context const c{{}, loc};
 
   pqxx::internal::gate::connection_pipeline gate{trans().conn()};
   std::shared_ptr<pqxx::internal::pq::PGresult> const r{
@@ -310,7 +312,7 @@ void pqxx::pipeline::obtain_dummy(sl loc)
   pqxx::internal::gate::connection_pipeline const pgate{trans().conn()};
   auto handler{pgate.get_notice_waiters()};
   result const R{pqxx::internal::gate::result_creation::create(
-    r, text, handler, m_encoding)};
+    r, dummy_query_name, handler, m_encoding)};
 
   bool OK{false};
   try

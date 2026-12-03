@@ -1188,8 +1188,8 @@ protected:
    * and digits only.
    */
   transaction_base(
-    connection &, std::string_view, std::shared_ptr<std::string> rollback_cmd,
-    sl loc = sl::current());
+    connection &, std::string_view,
+    std::shared_ptr<std::string> rollback_command, sl loc = sl::current());
 
   /// Create a transaction (to be called by implementation classes only).
   /** Its rollback command will be "ROLLBACK".
