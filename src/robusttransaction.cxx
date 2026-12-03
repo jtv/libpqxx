@@ -118,7 +118,8 @@ tx_stat query_status(
 void pqxx::internal::basic_robusttransaction::init(zview begin_command, sl loc)
 {
   // Can't make this a global constant because some application might call
-  // this f
+  // this during dynamic initialisation.  There is no defined ordering between
+  // initialisations, so they might get a null pointer instead.
   static auto const txid_query{
     std::make_shared<std::string>("SELECT pg_catalog.txid_current()"sv)};
 
