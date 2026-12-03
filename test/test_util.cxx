@@ -811,7 +811,7 @@ void test_string_store_moves_but_contents_do_not(pqxx::test::context &tctx)
   auto const stored1{store.store(str1)};
   auto const stored2{store.store(str2)};
 
-  pqxx::internal::string_store new_store{std::move(store)};
+  pqxx::internal::string_store const new_store{std::move(store)};
   PQXX_CHECK_EQUAL(stored1, str1);
   PQXX_CHECK_EQUAL(stored2, str2);
 }
