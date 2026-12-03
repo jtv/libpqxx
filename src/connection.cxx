@@ -1163,7 +1163,7 @@ void pqxx::connection::unregister_transaction(transaction_base *t) noexcept
 namespace
 {
 // NOLINTNEXTLINE(cert-err58-cpp)
-static auto const end_copy_q{std::make_shared<std::string>("[END COPY]")};
+auto const end_copy_q{std::make_shared<std::string>("[END COPY]")};
 } // namespace
 
 

@@ -32,6 +32,7 @@ using namespace std::literals;
 
 namespace
 {
+// NOLINTNEXTLINE(cert-err58-cpp)
 auto const rollback_cmd{std::make_shared<std::string>("ROLLBACK"sv)};
 } // namespace
 
