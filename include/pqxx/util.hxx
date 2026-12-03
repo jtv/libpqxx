@@ -1020,7 +1020,7 @@ public:
    */
   [[nodiscard]] zview store(std::string_view str)
   {
-    std::size_t blocksz{s_min_block};
+    std::size_t blocksz{0u};
     for (auto &block : m_store)
     {
       if (fits(str, block))
@@ -1073,8 +1073,8 @@ private:
     // 32-bit systems.
     //
     // At the other end though, never allocate less than s_min_block.
-    auto const ideal{
-      std::clamp(prev_size * 16u / 10u, s_min_block, s_max_block)};
+    auto const ideal{std::clamp(
+      std::min(prev_size, s_max_block) * 16u / 10u, s_min_block, s_max_block)};
     block.reserve((std::max)(ideal, needed));
     return block;
   }
@@ -1091,10 +1091,6 @@ private:
 #ifndef NDEBUG
     auto const ustart{std::size(block)};
 #endif
-    if ((ustart + sz) >= cap)
-      throw pqxx::internal_error{std::format(
-        "OUCH.  ustart={}, start={}, sz={}, cap={}, need {}", ustart, start,
-        sz, cap, (ustart + sz))};
     assert(ustart + sz < cap);
 
     // C++23: Use append_range().
