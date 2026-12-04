@@ -38,7 +38,7 @@ void test_composite_parser_refuses_sjis(pqxx::test::context &)
   int a{};
   std::string b;
 
-#ifdef PQXX_ALLOW_UNSAFE_SJIS
+#ifdef PQXX_ENABLE_SJIS
   parse_composite(sjis, input, a, b);
   PQXX_CHECK_EQUAL(a, 1);
   PQXX_CHECK_EQUAL(b, "one");
@@ -54,7 +54,6 @@ void test_composite_parser_refuses_sjis(pqxx::test::context &)
     pqxx::parse_composite(sjis, input, a, b), pqxx::usage_error);
   PQXX_CHECK_THROWS(
     pqxx::parse_composite(sjis2004, input, a, b), pqxx::usage_error);
-// XXX:
 #endif
 }
 
@@ -211,7 +210,7 @@ static_assert(consteval_test_composite_escaping(
 static_assert(consteval_test_composite_escaping(
   "(\"\x95\\\",\"x\")", pqxx::encoding_group::gb18030, "\x95\\", "x"));
 
-#ifdef PQXX_ALLOW_UNSAFE_SJIS
+#ifdef PQXX_ENABLE_SJIS
 static_assert(consteval_test_composite_escaping(
   "(\"\x95\\\",\"x\")", pqxx::encoding_group::sjis, "\x95\\", "x"));
 static_assert(consteval_test_composite_escaping(
@@ -246,7 +245,7 @@ void test_composite_escaping_respects_encoding(pqxx::test::context &)
     pqxx::composite_into_buf(make_context(encg::unknown), buf, "hello"),
     pqxx::argument_error);
 
-#ifndef PQXX_ALLOW_UNSAFE_SJIS
+#ifndef PQXX_ENABLE_SJIS
   // The composites decoding mechanism won't work for Shift-JIS encodings, due
   // to a maddening ambiguity between the Yen symbol and the backslash.
   PQXX_CHECK_THROWS(

@@ -185,7 +185,7 @@ void test_field_as_array_refuses_jis(pqxx::test::context &)
 {
   pqxx::connection cx;
 
-#ifdef PQXX_ALLOW_UNSAFE_SJIS
+#ifdef PQXX_ENABLE_SJIS
   cx.set_client_encoding("SJIS");
   check_field_as_array(cx);
   cx.set_client_encoding("SHIFT_JIS_2004");

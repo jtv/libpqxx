@@ -575,7 +575,7 @@ constexpr pqxx::zview encoding_name<pqxx::encoding_group::two_tier>{"BIG5"};
 template<>
 constexpr pqxx::zview encoding_name<pqxx::encoding_group::gb18030>{"gb18030"};
 
-#ifdef PQXX_ALLOW_UNSAFE_SJIS
+#ifdef PQXX_ENABLE_SJIS
 template<>
 constexpr pqxx::zview encoding_name<pqxx::encoding_group::sjis>{"SJIS"};
 template<>
@@ -596,7 +596,7 @@ template<>
 constexpr std::string_view hello<pqxx::encoding_group::gb18030>{
   "\xa4\xb3\xa4\xf3\xa4\xcb\xa4\xc1\xa4\xef"};
 
-#ifdef PQXX_ALLOW_UNSAFE_SJIS
+#ifdef PQXX_ENABLE_SJIS
 template<>
 constexpr std::string_view hello<pqxx::encoding_group::sjis>{
   "\x82\xb1\x82\xf1\x82\xc9\x82\xbf\x82\xed"};
@@ -644,7 +644,7 @@ void test_stream_to_transcodes(pqxx::test::context &)
   check_stream_to_encodes<pqxx::encoding_group::two_tier>(cx);
   check_stream_to_encodes<pqxx::encoding_group::gb18030>(cx);
 
-#ifdef PQXX_ALLOW_UNSAFE_SJIS
+#ifdef PQXX_ENABLE_SJIS
   check_stream_to_encodes<pqxx::encoding_group::sjis>(cx);
   check_stream_to_encodes<pqxx::encoding_group::shift_jis_2004>(cx);
 #endif
@@ -670,7 +670,7 @@ constexpr std::string_view attack<pqxx::encoding_group::two_tier>{"\xa5\\"};
 template<>
 constexpr std::string_view attack<pqxx::encoding_group::gb18030>{"\x95\\"};
 
-#ifdef PQXX_ALLOW_UNSAFE_SJIS
+#ifdef PQXX_ENABLE_SJIS
 template<>
 constexpr std::string_view attack<pqxx::encoding_group::sjis>{"\x95\\"};
 template<>
@@ -688,7 +688,7 @@ template<>
 constexpr std::string_view safe_attack<pqxx::encoding_group::gb18030>{
   "\xe6\x98\x9e"};
 
-#ifdef PQXX_ALLOW_UNSAFE_SJIS
+#ifdef PQXX_ENABLE_SJIS
 template<>
 constexpr std::string_view safe_attack<pqxx::encoding_group::sjis>{
   "\xe8\xa1\xa8"};
@@ -745,7 +745,7 @@ void test_stream_to_handles_embedded_special_values(pqxx::test::context &)
   check_attack<pqxx::encoding_group::two_tier>(cx);
   check_attack<pqxx::encoding_group::gb18030>(cx);
 
-#ifdef PQXX_ALLOW_UNSAFE_SJIS
+#ifdef PQXX_ENABLE_SJIS
   check_attack<pqxx::encoding_group::sjis>(cx);
   check_attack<pqxx::encoding_group::shift_jis_2004>(cx);
 #endif
@@ -758,7 +758,7 @@ void test_stream_to_handles_embedded_special_values(pqxx::test::context &)
  */
 void test_stream_to_escapes_shift_jis_2004_backslash(pqxx::test::context &)
 {
-#ifdef PQXX_ALLOW_UNSAFE_SJIS
+#ifdef PQXX_ENABLE_SJIS
   // The two-byte character, followed by a newline character.  If we didn't
   // escape that first character, the server would see "\\\n", an escaped
   // newline, and read on into the next row.

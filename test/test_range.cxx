@@ -315,7 +315,7 @@ void test_range_to_string_quotes_bounds(pqxx::test::context &)
       tough, pqxx::conversion_context{pqxx::encoding_group::two_tier}),
     "[\"\x83\x5c\",\"\x83\x5c\\\\\"]");
 
-#ifdef PQXX_ALLOW_UNSAFE_SJIS
+#ifdef PQXX_ENABLE_SJIS
   range const katakana{ibound{"\x83\x5c"}, ibound{"\x83\x5c\\"}};
   PQXX_CHECK_EQUAL(
     pqxx::to_string(
@@ -402,7 +402,7 @@ void test_range_parser_refuses_sjis(pqxx::test::context &)
   pqxx::conversion_context const sjis2004{
     make_context(pqxx::encoding_group::shift_jis_2004)};
   std::string_view const input{"(0,1)"};
-#ifdef PQXX_ALLOW_UNSAFE_SJIS
+#ifdef PQXX_ENABLE_SJIS
   PQXX_CHECK_EQUAL(
     *pqxx::from_string<pqxx::range<int>>(input, sjis).upper_bound().value(),
     1);

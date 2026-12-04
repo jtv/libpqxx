@@ -50,8 +50,8 @@ sure that you want to compile with Shift-JIS support, then:
 
 1. Make sure your database never has a Yen in a place where it may be mistaken
    for a backslash.  Treat this as a security hazard!
-2. Define the preprocessor macro `PQXX_ALLOW_UNSAFE_SJIS` while building
-   libpqxx.
+2. Define the preprocessor macro `PQXX_ALLOW_UNSAFE_SJIS` while configuring
+   your build of libpqxx itself.
 
 **8.1 removes the configure script and many related generated files from the
 repo.**  These are still in the distribution tarball, but to conform with

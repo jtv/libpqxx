@@ -122,7 +122,7 @@ void test_esc_raw_unesc_raw(pqxx::transaction_base &t)
 
 void test_esc_like(pqxx::test::context &)
 {
-#ifdef PQXX_ALLOW_UNSAFE_SJIS
+#ifdef PQXX_ENABLE_SJIS
   pqxx::connection cx;
 #else
   pqxx::connection const cx;
@@ -141,7 +141,7 @@ void test_esc_like(pqxx::test::context &)
   PQXX_CHECK_EQUAL(cx.esc_like<>("_n_n__n_"), "\\_n\\_n\\_\\_n\\_");
   PQXX_CHECK_EQUAL(cx.esc_like<'\\'>("hello\\n"), "hello\\\\n");
 
-#ifdef PQXX_ALLOW_UNSAFE_SJIS
+#ifdef PQXX_ENABLE_SJIS
   // There's also the special SJIS-2004 2-byte backslash.
   cx.set_client_encoding("SHIFT_JIS_2004");
   PQXX_CHECK_EQUAL(cx.esc_like<>(".\x81\x5f."), ".\\\\.");
