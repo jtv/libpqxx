@@ -305,6 +305,7 @@ template<> struct string_traits<limited_type> final
 };
 } // namespace pqxx
 
+
 namespace
 {
 void test_stream_only_requires_move_constructor(pqxx::test::context &tctx)
@@ -321,6 +322,33 @@ void test_stream_only_requires_move_constructor(pqxx::test::context &tctx)
   PQXX_CHECK(found);
 }
 
+
+void test_stream_refuses_sjis(pqxx::test::context &)
+{
+  std::string_view query{"SELECT generate_series(1, 10)"};
+  pqxx::connection cx;
+
+#ifdef PQXX_ALLOW_UNSAFE_SJIS
+  pqxx::work tx{cx};
+  cx.set_client_encoding("SJIS");
+  for (auto const &i : tx.stream<int>(query)) std::ignore = i;
+  cx.set_client_encoding("SHIFT_JIS_2004");
+  for (auto const &i : tx.stream<int>(query)) std::ignore = i;
+#else
+  cx.set_client_encoding("SJIS");
+  {
+    pqxx::work tx{cx};
+    PQXX_CHECK_THROWS(std::ignore = tx.stream<int>(query), pqxx::usage_error);
+  }
+  cx.set_client_encoding("SHIFT_JIS_2004");
+  {
+    pqxx::work tx{cx};
+    PQXX_CHECK_THROWS(std::ignore = tx.stream<int>(query), pqxx::usage_error);
+  }
+#endif
+}
+
+
 PQXX_REGISTER_TEST(test_stream_handles_empty);
 PQXX_REGISTER_TEST(test_stream_does_escaping);
 PQXX_REGISTER_TEST(test_stream_reads_simple_values);
@@ -332,4 +360,5 @@ PQXX_REGISTER_TEST(test_stream_parses_awkward_strings);
 PQXX_REGISTER_TEST(test_stream_handles_nulls_in_all_places);
 PQXX_REGISTER_TEST(test_stream_handles_empty_string);
 PQXX_REGISTER_TEST(test_stream_only_requires_move_constructor);
+PQXX_REGISTER_TEST(test_stream_refuses_sjis);
 } // namespace

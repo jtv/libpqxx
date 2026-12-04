@@ -578,13 +578,13 @@ inline void check_throws_exception(
 // Takes an optional failure description as an 2nd argument.
 #  define PQXX_CHECK_THROWS_EXCEPTION(action, ...)                            \
     pqxx::test::check_throws_exception(                                       \
-      ([&]() { return action, 0; }), #action, ##__VA_ARGS__)
+      ([&]() { return (action), 0; }), #action, ##__VA_ARGS__)
 
 // Verify that "action" throws "exception_type" (which is not std::exception).
 // Takes an optional failure description as an 2nd argument.
 #  define PQXX_CHECK_THROWS(action, exception_type, ...)                      \
     pqxx::test::check_throws<exception_type>(                                 \
-      ([&] { return action, 0; }), #action, ##__VA_ARGS__)
+      ([&] { return (action), 0; }), #action, ##__VA_ARGS__)
 
 
 // Verify that "value" is between "lower" (inclusive) and "upper" (exclusive).
@@ -599,13 +599,13 @@ inline void check_throws_exception(
 // Takes an optional failure description as an 2nd argument.
 #  define PQXX_CHECK_THROWS_EXCEPTION(action, ...)                            \
     pqxx::test::check_throws_exception(                                       \
-      ([&]() { return action, 0; }), #action __VA_OPT__(, ) __VA_ARGS__)
+      ([&]() { return (action), 0; }), #action __VA_OPT__(, ) __VA_ARGS__)
 
 // Verify that "action" throws "exception_type" (which is not std::exception).
 // Takes an optional failure description as an 2nd argument.
 #  define PQXX_CHECK_THROWS(action, exception_type, ...)                      \
     pqxx::test::check_throws<exception_type>(                                 \
-      ([&] { return action, 0; }), #action __VA_OPT__(, ) __VA_ARGS__)
+      ([&] { return (action), 0; }), #action __VA_OPT__(, ) __VA_ARGS__)
 
 
 // Verify that "value" is between "lower" (inclusive) and "upper" (exclusive).

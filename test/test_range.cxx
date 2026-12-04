@@ -182,10 +182,20 @@ void test_float_range_contains(pqxx::test::context &)
 }
 
 
+pqxx::conversion_context make_context(
+  pqxx::encoding_group enc = pqxx::encoding_group::ascii_safe,
+  pqxx::sl loc = pqxx::sl::current())
+{
+  return pqxx::conversion_context{enc, loc};
+}
+
+
 void test_range_subset(pqxx::test::context &)
 {
   using range = pqxx::range<int>;
   using traits = pqxx::string_traits<range>;
+
+  auto const c{make_context()};
 
   std::vector<std::array<std::string_view, 2>> const subsets{
     {"empty", "empty"},  {"(,)", "empty"},    {"(0,1)", "empty"},
@@ -197,7 +207,8 @@ void test_range_subset(pqxx::test::context &)
   };
   // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-array-to-pointer-decay)
   for (auto const &[super, sub] : subsets)
-    PQXX_CHECK(traits::from_string(super).contains(traits::from_string(sub)));
+    PQXX_CHECK(
+      traits::from_string(super, c).contains(traits::from_string(sub, c)));
 
   std::vector<std::array<std::string_view, 2>> const non_subsets{
     {"empty", "[0,0]"},   {"empty", "(,)"},     {"[-10,10]", "(,)"},
@@ -208,7 +219,7 @@ void test_range_subset(pqxx::test::context &)
   // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-array-to-pointer-decay)
   for (auto const &[super, sub] : non_subsets)
     PQXX_CHECK(
-      not traits::from_string(super).contains(traits::from_string(sub)));
+      not traits::from_string(super, c).contains(traits::from_string(sub, c)));
 }
 
 
@@ -241,14 +252,6 @@ void test_range_to_string(pqxx::test::context &)
   PQXX_CHECK_GREATER_EQUAL(pqxx::size_buffer(stretchy), std::size(expected));
   PQXX_CHECK_EQUAL(
     pqxx::to_string(range{ibound{bottom}, ibound{bottom + 1}}), expected);
-}
-
-
-pqxx::conversion_context make_context(
-  pqxx::encoding_group enc = pqxx::encoding_group::ascii_safe,
-  pqxx::sl loc = pqxx::sl::current())
-{
-  return pqxx::conversion_context{enc, loc};
 }
 
 
@@ -286,12 +289,12 @@ void test_range_to_string_quotes_bounds(pqxx::test::context &)
     "[\"\\\"\\\"\\\"\",\"\\\\\\\\\\\\\"]");
   // NOLINTEND(modernize-raw-string-literal)
 
+  auto const c{make_context()};
   for (auto const &r :
        {range{ibound{""}, ibound{""}}, range{ibound{""}, ubound{}},
         range{ibound{" (a,"}, ibound{"[b] "}},
         range{ibound{"\"\\"}, ibound{"\\\""}}})
-    PQXX_CHECK_EQUAL(
-      pqxx::from_string<range>(pqxx::to_string(r, make_context())), r);
+    PQXX_CHECK_EQUAL(pqxx::from_string<range>(pqxx::to_string(r, c), c), r);
 
   // The backslash in a binary bound's text needs escaping as well.
   using bytes_bound = pqxx::inclusive_bound<pqxx::bytes>;
@@ -335,20 +338,39 @@ void test_parse_range(pqxx::test::context &)
 
   std::vector<std::string_view> const universals{"(,)", "[,)", "(,]", "[,]"};
   for (auto const univ : universals)
-    PQXX_CHECK_EQUAL(traits::from_string(univ), (range{ubound{}, ubound{}}));
+    PQXX_CHECK_EQUAL(
+      traits::from_string(univ, make_context()), (range{ubound{}, ubound{}}));
 
-  PQXX_CHECK(traits::from_string("(0,10]").lower_bound().is_exclusive());
-  PQXX_CHECK(traits::from_string("[0,10]").lower_bound().is_inclusive());
-  PQXX_CHECK(traits::from_string("(0,10)").upper_bound().is_exclusive());
-  PQXX_CHECK(traits::from_string("[0,10]").upper_bound().is_inclusive());
+  PQXX_CHECK(
+    traits::from_string("(0,10]", make_context())
+      .lower_bound()
+      .is_exclusive());
+  PQXX_CHECK(
+    traits::from_string("[0,10]", make_context())
+      .lower_bound()
+      .is_inclusive());
+  PQXX_CHECK(
+    traits::from_string("(0,10)", make_context())
+      .upper_bound()
+      .is_exclusive());
+  PQXX_CHECK(
+    traits::from_string("[0,10]", make_context())
+      .upper_bound()
+      .is_inclusive());
 
   PQXX_CHECK_EQUAL(
-    *traits::from_string("(\"0\",\"10\")").lower_bound().value(), 0);
+    *traits::from_string("(\"0\",\"10\")", make_context())
+       .lower_bound()
+       .value(),
+    0);
   PQXX_CHECK_EQUAL(
-    *traits::from_string("(\"0\",\"10\")").upper_bound().value(), 10);
+    *traits::from_string("(\"0\",\"10\")", make_context())
+       .upper_bound()
+       .value(),
+    10);
 
-  auto const floats{
-    pqxx::string_traits<pqxx::range<double>>::from_string("(0,1.0)")};
+  auto const floats{pqxx::string_traits<pqxx::range<double>>::from_string(
+    "(0,1.0)", make_context())};
   PQXX_CHECK_GREATER(*floats.lower_bound().value(), -0.001);
   PQXX_CHECK_LESS(*floats.lower_bound().value(), 0.001);
   PQXX_CHECK_GREATER(*floats.upper_bound().value(), 0.999);
@@ -368,7 +390,35 @@ void test_parse_bad_range(pqxx::test::context &)
   };
 
   for (auto bad : bad_ranges)
-    PQXX_CHECK_THROWS(std::ignore = traits::from_string(bad), conv_err);
+    PQXX_CHECK_THROWS(
+      std::ignore = traits::from_string(bad, make_context()), conv_err);
+}
+
+
+void test_range_parser_refuses_sjis(pqxx::test::context &)
+{
+  pqxx::conversion_context const sjis{
+    make_context(pqxx::encoding_group::sjis)};
+  pqxx::conversion_context const sjis2004{
+    make_context(pqxx::encoding_group::shift_jis_2004)};
+  std::string_view const input{"(0,1)"};
+#ifdef PQXX_ALLOW_UNSAFE_SJIS
+  PQXX_CHECK_EQUAL(
+    *pqxx::from_string<pqxx::range<int>>(input, sjis).upper_bound().value(),
+    1);
+  PQXX_CHECK_EQUAL(
+    *pqxx::from_string<pqxx::range<int>>(input, sjis2004)
+       .upper_bound()
+       .value(),
+    1);
+#else
+  PQXX_CHECK_THROWS(
+    std::ignore = pqxx::from_string<pqxx::range<int>>(input, sjis),
+    pqxx::usage_error);
+  PQXX_CHECK_THROWS(
+    std::ignore = pqxx::from_string<pqxx::range<int>>(input, sjis2004),
+    pqxx::usage_error);
+#endif
 }
 
 
@@ -377,7 +427,9 @@ template<typename TYPE>
 std::string intersect(std::string_view lhs, std::string_view rhs)
 {
   using traits = pqxx::string_traits<pqxx::range<TYPE>>;
-  return pqxx::to_string(traits::from_string(lhs) & traits::from_string(rhs));
+  auto const c{make_context()};
+  return pqxx::to_string(
+    traits::from_string(lhs, c) & traits::from_string(rhs, c));
 }
 
 
@@ -428,7 +480,8 @@ void test_range_conversion(pqxx::test::context &)
 
   for (auto const r : ranges)
   {
-    auto const shortr{pqxx::from_string<pqxx::range<short>>(r)};
+    auto const shortr{
+      pqxx::from_string<pqxx::range<short>>(r, make_context())};
     pqxx::range<int> const intr{shortr};
     PQXX_CHECK_EQUAL(pqxx::to_string(intr), r);
   }
@@ -452,7 +505,7 @@ constexpr void test_range_is_constexpr(pqxx::test::context &)
 void test_range_handles_truncation(pqxx::test::context &)
 {
   PQXX_CHECK_THROWS(
-    std::ignore = pqxx::from_string<pqxx::range<int>>("[1,"),
+    std::ignore = pqxx::from_string<pqxx::range<int>>("[1,", make_context()),
     pqxx::conversion_error);
 }
 
@@ -467,6 +520,7 @@ PQXX_REGISTER_TEST(test_range_to_string);
 PQXX_REGISTER_TEST(test_range_to_string_quotes_bounds);
 PQXX_REGISTER_TEST(test_parse_range);
 PQXX_REGISTER_TEST(test_parse_bad_range);
+PQXX_REGISTER_TEST(test_range_parser_refuses_sjis);
 PQXX_REGISTER_TEST(test_range_intersection);
 PQXX_REGISTER_TEST(test_range_conversion);
 PQXX_REGISTER_TEST(test_range_is_constexpr);

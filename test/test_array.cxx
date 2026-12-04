@@ -389,7 +389,7 @@ void test_generate_escaped_strings(pqxx::test::context &)
 
 #ifdef PQXX_ALLOW_UNSAFE_SJIS
   // In SJIS, a byte that looks like a backslash inside a multibyte character
-  // is not a backslash, and must be escaped.
+  // is not a backslash, and must not be escaped.
   PQXX_CHECK_EQUAL(
     pqxx::to_string(
       std::vector<std::string>{"\x95\\"},
@@ -709,7 +709,7 @@ void test_array_parses_quoted_strings(pqxx::test::context &)
   // A byte value that looks like an ASCII backslash but inside a multibyte
   // character does not count as a backslash.
   pqxx::array<std::string> const b{
-    "{\"\203\\\",\"\\\203\\\"}", pqxx::encoding_group::sjis};
+    "{\"\203\\\",\"\\\203\\\"}", pqxx::encoding_group::two_tier};
   PQXX_CHECK_EQUAL(
     b.at(0),
     "\203\\"
@@ -872,7 +872,7 @@ void test_result_parses_simple_array(pqxx::test::context &)
 void test_array_is_swappable(pqxx::test::context &)
 {
   constexpr auto const enc1{pqxx::encoding_group::ascii_safe},
-    enc2{pqxx::encoding_group::sjis};
+    enc2{pqxx::encoding_group::two_tier};
   pqxx::array<int, 2> left{"{{6},{7}}", enc1}, right{"{{7},{8},{9}}", enc2};
   PQXX_CHECK_EQUAL(left.extent(0), 2u);
   PQXX_CHECK_EQUAL(right.extent(0), 3u);
@@ -1007,6 +1007,27 @@ void test_sql_array_parses_to_container(pqxx::test::context &)
 }
 
 
+void test_array_parser_refuses_sjis(pqxx::test::context &)
+{
+#ifndef PQXX_ALLOW_UNSAFE_SJIS
+  pqxx::encoding_group const sjis{pqxx::encoding_group::sjis},
+    sjis2004{pqxx::encoding_group::shift_jis_2004};
+  std::string_view const sql_array{"{1}"};
+  PQXX_CHECK_THROWS(
+    (std::ignore = pqxx::from_string<std::vector<std::string>>(
+       sql_array, make_context(sjis))),
+    pqxx::usage_error);
+  PQXX_CHECK_THROWS(
+    (std::ignore = pqxx::from_string<std::vector<std::string>>(
+       sql_array, make_context(sjis2004))),
+    pqxx::usage_error);
+  PQXX_CHECK_THROWS((pqxx::array<int, 1>{sql_array, sjis}), pqxx::usage_error);
+  PQXX_CHECK_THROWS(
+    (pqxx::array<int, 1>{sql_array, sjis2004}), pqxx::usage_error);
+#endif
+}
+
+
 PQXX_REGISTER_TEST(test_empty_arrays);
 PQXX_REGISTER_TEST(test_array_null_value);
 PQXX_REGISTER_TEST(test_array_double_quoted_string);
@@ -1040,4 +1061,5 @@ PQXX_REGISTER_TEST(test_generate_nested_array);
 PQXX_REGISTER_TEST(test_generate_escaped_strings);
 PQXX_REGISTER_TEST(test_sparse_arrays);
 PQXX_REGISTER_TEST(test_sql_array_parses_to_container);
+PQXX_REGISTER_TEST(test_array_parser_refuses_sjis);
 } // namespace

@@ -29,6 +29,36 @@ void test_composite(pqxx::test::context &)
 }
 
 
+void test_composite_parser_refuses_sjis(pqxx::test::context &)
+{
+  auto const sjis{make_context(pqxx::encoding_group::sjis)},
+    sjis2004{make_context(pqxx::encoding_group::shift_jis_2004)};
+
+  std::string_view const input{"(1,one)"};
+  int a{};
+  std::string b;
+
+#ifdef PQXX_ALLOW_UNSAFE_SJIS
+  parse_composite(sjis, input, a, b);
+  PQXX_CHECK_EQUAL(a, 1);
+  PQXX_CHECK_EQUAL(b, "one");
+
+  a = 0;
+  b = "zero";
+
+  parse_composite(sjis2004, input, a, b);
+  PQXX_CHECK_EQUAL(a, 1);
+  PQXX_CHECK_EQUAL(b, "one");
+#else
+  PQXX_CHECK_THROWS(
+    pqxx::parse_composite(sjis, input, a, b), pqxx::usage_error);
+  PQXX_CHECK_THROWS(
+    pqxx::parse_composite(sjis2004, input, a, b), pqxx::usage_error);
+// XXX:
+#endif
+}
+
+
 void test_composite_escapes(pqxx::test::context &)
 {
   pqxx::connection cx;
@@ -230,6 +260,7 @@ void test_composite_escaping_respects_encoding(pqxx::test::context &)
 
 
 PQXX_REGISTER_TEST(test_composite);
+PQXX_REGISTER_TEST(test_composite_parser_refuses_sjis);
 PQXX_REGISTER_TEST(test_composite_escapes);
 PQXX_REGISTER_TEST(test_composite_handles_nulls);
 PQXX_REGISTER_TEST(test_composite_renders_to_string);
