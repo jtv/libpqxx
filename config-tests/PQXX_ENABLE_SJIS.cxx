@@ -8,5 +8,6 @@
 // application; libpqxx will remember the setting from the moment you
 // configured the library build.
 #ifndef PQXX_ALLOW_UNSAFE_SJIS
-#error "Not allowing unsafe Shift-JIS (nobody defined PQXX_ALLOW_UNSAFE_SJIS)."
+#  error                                                                      \
+    "Not allowing unsafe Shift-JIS (nobody defined PQXX_ALLOW_UNSAFE_SJIS)."
 #endif
