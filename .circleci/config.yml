@@ -200,7 +200,7 @@ jobs:
           command: ". /tmp/vars.sh && setarch $(uname -m) -R ./test/runner"
 
   # Run tests with Shift-JIS support enabled.
-  test-linux:
+  test-sjis:
     parameters:
       os:
         type: string
