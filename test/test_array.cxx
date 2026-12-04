@@ -387,7 +387,7 @@ void test_generate_escaped_strings(pqxx::test::context &)
     pqxx::to_string(std::vector<std::string>{"x\"y\""}, make_context()),
     "{\"x\\\"y\\\"\"}");
 
-#ifdef PQXX_ALLOW_UNSAFE_SJIS
+#ifdef PQXX_ENABLE_SJIS
   // In SJIS, a byte that looks like a backslash inside a multibyte character
   // is not a backslash, and must not be escaped.
   PQXX_CHECK_EQUAL(
@@ -1009,7 +1009,7 @@ void test_sql_array_parses_to_container(pqxx::test::context &)
 
 void test_array_parser_refuses_sjis(pqxx::test::context &)
 {
-#ifndef PQXX_ALLOW_UNSAFE_SJIS
+#ifndef PQXX_ENABLE_SJIS
   pqxx::encoding_group const sjis{pqxx::encoding_group::sjis},
     sjis2004{pqxx::encoding_group::shift_jis_2004};
   std::string_view const sql_array{"{1}"};

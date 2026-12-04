@@ -128,7 +128,7 @@ void test_stream_reads_arrays(pqxx::test::context &)
   }
   PQXX_CHECK_EQUAL(count, 1);
 
-#ifdef PQXX_ALLOW_UNSAFE_SJIS
+#ifdef PQXX_ENABLE_SJIS
   count = 0;
 
   cx.set_client_encoding("SJIS");
@@ -158,7 +158,7 @@ void test_stream_parses_awkward_strings(pqxx::test::context &)
 {
   pqxx::connection cx;
 
-#ifdef PQXX_ALLOW_UNSAFE_SJIS
+#ifdef PQXX_ENABLE_SJIS
   bool const ascii_db{cx.get_var("server_encoding") == "SQL_ASCII"};
 
   // This is a particularly awkward encoding that we should test.  Its
@@ -183,7 +183,7 @@ void test_stream_parses_awkward_strings(pqxx::test::context &)
       "(5, '\\\\\\\n\\\\')")
     .no_rows();
 
-#ifdef PQXX_ALLOW_UNSAFE_SJIS
+#ifdef PQXX_ENABLE_SJIS
   if (not ascii_db)
   {
     // An SJIS multibyte character that ends in a byte that happens to be the
@@ -211,7 +211,7 @@ void test_stream_parses_awkward_strings(pqxx::test::context &)
   PQXX_CHECK_EQUAL(values.at(4).value_or("empty"), "\t");
   PQXX_CHECK_EQUAL(values.at(5).value_or("empty"), "\\\\\\\n\\\\");
 
-#ifdef PQXX_ALLOW_UNSAFE_SJIS
+#ifdef PQXX_ENABLE_SJIS
   if (not ascii_db)
     PQXX_CHECK_EQUAL(values.at(6).value_or("empty"), "\x81\x5c");
 #endif
@@ -328,7 +328,7 @@ void test_stream_refuses_sjis(pqxx::test::context &)
   std::string_view query{"SELECT generate_series(1, 10)"};
   pqxx::connection cx;
 
-#ifdef PQXX_ALLOW_UNSAFE_SJIS
+#ifdef PQXX_ENABLE_SJIS
   pqxx::work tx{cx};
   cx.set_client_encoding("SJIS");
   for (auto const &i : tx.stream<int>(query)) std::ignore = i;

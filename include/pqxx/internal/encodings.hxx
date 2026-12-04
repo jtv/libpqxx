@@ -401,7 +401,7 @@ PQXX_PURE PQXX_INLINE_ONLY PQXX_HOT
 inline constexpr void
 refuse_jis_parse([[maybe_unused]] encoding_group enc, [[maybe_unused]] sl loc)
 {
-#ifndef PQXX_ALLOW_UNSAFE_SJIS
+#ifndef PQXX_ENABLE_SJIS
   if ((enc == encoding_group::sjis) or (enc == encoding_group::shift_jis_2004))
     throw pqxx::usage_error{
       "Sorry, there's no safe way to parse text in Shift-JIS.  The Yen "

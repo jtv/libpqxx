@@ -161,7 +161,7 @@ void test_find_escapable_chars(pqxx::test::context &)
   constexpr std::string_view fake_backslash{"\x81\x5f"sv},
     fake_tilde{"\x81\xb0"sv}, text{"ab\x81\x5f|\\"sv};
 
-#ifdef PQXX_ALLOW_UNSAFE_SJIS
+#ifdef PQXX_ENABLE_SJIS
   auto const find_2004{pqxx::internal::get_escape_finder<'\\'>(
     group::shift_jis_2004, callsite())};
   // This finder finds the special SJIS-2004 2-byte backslash.
@@ -196,7 +196,7 @@ void test_find_escapable_chars(pqxx::test::context &)
     pqxx::internal::get_char_finder<'\\'>(group::two_tier, callsite())};
   PQXX_CHECK_EQUAL(find_plain(text, 0, callsite()), 5u);
 
-#ifdef PQXX_ALLOW_UNSAFE_SJIS
+#ifdef PQXX_ENABLE_SJIS
   auto const find_char_2004{
     pqxx::internal::get_char_finder<'\\'>(group::shift_jis_2004, callsite())};
   PQXX_CHECK_EQUAL(find_char_2004(text, 0, callsite()), 5u);
