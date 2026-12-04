@@ -1010,20 +1010,21 @@ void test_sql_array_parses_to_container(pqxx::test::context &)
 void test_array_parser_refuses_sjis(pqxx::test::context &)
 {
 #ifndef PQXX_ENABLE_SJIS
-  pqxx::encoding_group const sjis{pqxx::encoding_group::sjis},
-    sjis2004{pqxx::encoding_group::shift_jis_2004};
+  using group = pqxx::encoding_group;
   std::string_view const sql_array{"{1}"};
   PQXX_CHECK_THROWS(
     (std::ignore = pqxx::from_string<std::vector<std::string>>(
-       sql_array, make_context(sjis))),
+       sql_array, make_context(group::sjis))),
     pqxx::usage_error);
   PQXX_CHECK_THROWS(
     (std::ignore = pqxx::from_string<std::vector<std::string>>(
-       sql_array, make_context(sjis2004))),
+       sql_array, make_context(group::shift_jis_2004))),
     pqxx::usage_error);
-  PQXX_CHECK_THROWS((pqxx::array<int, 1>{sql_array, sjis}), pqxx::usage_error);
   PQXX_CHECK_THROWS(
-    (pqxx::array<int, 1>{sql_array, sjis2004}), pqxx::usage_error);
+    (pqxx::array<int, 1>{sql_array, group::sjis}), pqxx::usage_error);
+  PQXX_CHECK_THROWS(
+    (pqxx::array<int, 1>{sql_array, group::shift_jis_2004}),
+    pqxx::usage_error);
 #endif
 }
 
