@@ -10,24 +10,15 @@ namespace pqxx::internal
 {
 template<typename... TYPE>
 inline stream_query<TYPE...>::stream_query(
-  transaction_base &tx, std::string_view query, conversion_context c) :
-        transaction_focus{tx, "stream_query"},
-        m_char_finder{get_finder(tx, c.loc)},
-        m_ctx{c}
+  transaction_base &tx, std::string_view query, char_finder_func *finder,
+  conversion_context c) :
+        transaction_focus{tx, "stream_query"}, m_char_finder{finder}, m_ctx{c}
 {
+  assert(finder != nullptr);
   auto const r{tx.exec(std::format("COPY ({}) TO STDOUT", query), m_ctx.loc)};
   r.expect_columns(sizeof...(TYPE), m_ctx.loc);
   r.expect_rows(0, m_ctx.loc);
   register_me();
-}
-
-
-template<typename... TYPE>
-PQXX_RETURNS_NONNULL inline char_finder_func *
-stream_query<TYPE...>::get_finder(transaction_base const &tx, sl loc)
-{
-  auto const group{tx.conn().get_encoding_group(loc)};
-  return get_char_finder<'\t', '\\'>(group, loc);
 }
 
 

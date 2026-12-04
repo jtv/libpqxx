@@ -122,7 +122,11 @@ void test_esc_raw_unesc_raw(pqxx::transaction_base &t)
 
 void test_esc_like(pqxx::test::context &)
 {
+#ifdef PQXX_ALLOW_UNSAFE_SJIS
+  pqxx::connection cx;
+#else
   pqxx::connection const cx;
+#endif
 
   PQXX_CHECK_EQUAL(cx.esc_like<>(""), "");
   PQXX_CHECK_EQUAL(cx.esc_like<>("abc"), "abc");
