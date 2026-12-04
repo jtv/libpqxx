@@ -404,9 +404,10 @@ refuse_jis_parse([[maybe_unused]] encoding_group enc, [[maybe_unused]] sl loc)
 #ifndef PQXX_ENABLE_SJIS
   if ((enc == encoding_group::sjis) or (enc == encoding_group::shift_jis_2004))
     throw pqxx::usage_error{
-      "Sorry, there's no safe way to parse text in Shift-JIS.  The Yen "
+      "Sorry, there's no safe way to handle text in Shift-JIS.  The Yen "
       "symbol is the same as the ASCII backslash in these encodings, making "
-      "escaping rules indeterminate.  Consider using UTF-8 instead.",
+      "escaping rules indeterminate.  Consider using UTF-8 instead.  "
+      "See the libpqxx README.md for details.",
       loc};
 #endif
 }
