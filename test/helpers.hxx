@@ -163,7 +163,7 @@ using testfunc = void (*)(pqxx::test::context &);
 /// Maximum number of tests in the test suite.
 /** If this should prove insufficient, increase it.
  */
-constexpr inline std::size_t max_tests{1000};
+constexpr inline std::size_t max_tests{500};
 
 
 /// The test suite.
