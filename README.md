@@ -53,6 +53,9 @@ sure that you want to compile with Shift-JIS support, then:
 2. Define the preprocessor macro `PQXX_ALLOW_UNSAFE_SJIS` while configuring
    your build of libpqxx itself.
 
+To parse an SQL text value as a `pqxx::range` using `from_string()`, you now
+_need_ to pass an encoding group.
+
 
 Building libpqxx
 ----------------
