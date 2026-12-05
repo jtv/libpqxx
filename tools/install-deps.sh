@@ -346,7 +346,6 @@ install_ubuntu_valgrind() {
 
 # This function does not support $EXTRA_PACKAGES.
 install_windows() {
-    local arch="mingw-w64-x86_64"
     local cxxpkg
     local msys="/C/tools/msys64"
     local mingw="$msys/mingw64"
@@ -356,10 +355,9 @@ install_windows() {
     cxxpkg="$(compiler_pkg "$1")"
     if [ -n "$cxxpkg" ]
     then
-        cxxpkg="$arch-$cxxpkg"
+        cxxpkg="${MINGW_PACKAGE_PREFIX}-$cxxpkg"
     fi
 
-    echo >&2 "*** 0 ***" # XXX:
     # This dumps an unacceptable amount of garbage to stderr, even with the
     # --limit-output option which AFAICT does nothing to limit output (and
     # why is there no --quiet option?).
@@ -387,18 +385,17 @@ install_windows() {
     # Now bootstrap the rest using the MSYS shell.  It gets a little messy.
     # Some of these may terminate with an error status as part of normal
     # operation!
-    echo >&2 "*** 1 ***" # XXX:
+    export MSYSTEM=UCRT64
     "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu" || true
-    echo >&2 "*** 2 ***" # XXX:
     "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu" || true
     "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu" || true
     "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu"
 
     "$msys/usr/bin/bash.exe" -l -c "
         pacman -S --noconfirm --needed \
-            $arch-cmake \
-            $arch-postgresql \
-            $arch-toolchain \
+            ${MINGW_PACKAGE_PREFIX}-cmake \
+            ${MINGW_PACKAGE_PREFIX}-postgresql \
+            ${MINGW_PACKAGE_PREFIX}-toolchain \
             cmake \
             ninja \
             $cxxpkg \
