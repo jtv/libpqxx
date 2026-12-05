@@ -588,7 +588,7 @@ jobs:
           path: test.log
 
 
-  make-dist-install:
+  make-distcheck:
     parameters:
       compiler:
         type: string
@@ -690,7 +690,7 @@ workflows:
               compiler: ["clang++", "g++"]
               cxx_ver: ["c++23"]
 
-      - make-dist-install:
+      - make-distcheck:
           matrix:
             parameters:
               compiler: ["clang++"]
