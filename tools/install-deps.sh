@@ -378,16 +378,27 @@ install_windows() {
     # <stdlib.h>.
     export PATH="$mingw/bin:$msys:$msys/usr/bin:$PATH"
 
-    # Now bootstrap the rest using the MSYS shell.  We need to run this some
-    # indeterminate number of times.  And one of them may terminate its shell,
-    # so we need to start bash separately for each.
-    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu || true"
-    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu || true"
-    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu || true"
+    # Now bootstrap the rest using the MSYS shell.  It gets a little messy.
+    # Some of these may terminate with an error status as part of normal
+    # operation!
+    echo "*** 1 ***"
     "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu"
+    echo "*** 2 ***"
+    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu || true"
+    echo "*** 3 ***"
+    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu || true"
+    echo "*** 4 ***"
+    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu || true"
+    echo "*** 5 ***"
+    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu || true"
+    echo "*** 6 ***"
+    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu || true"
+    echo "*** 7 ***"
+    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu"
+    echo "*** 8 ***"
 
     "$msys/usr/bin/bash.exe" -l -c "
-        pacman -S --noconfirm \
+        pacman -S --noconfirm --needed \
             $arch-cmake \
             $arch-postgresql \
             $arch-toolchain \
