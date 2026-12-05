@@ -54,9 +54,11 @@ substitute include/pqxx/doc/mainpage.md.template include/pqxx/doc/mainpage.md
 
 autoheader
 libtoolize --force --automake --copy
+mkdir -p config/m4
 aclocal -I . -I config/m4
 automake --add-missing --copy
 autoconf
+autoreconf
 
 # Limit config.h.in to just the macros we want to export.
 #
