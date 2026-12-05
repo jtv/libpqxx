@@ -109,7 +109,7 @@ dnf_install() {
 
 # Install packages using pacman.  Includes database update.
 pacman_install() {
-    pacman -qSuy --needed --noconfirm "$@" >>"$LOG"
+    pacman --noconfirm -qSuy --needed --noconfirm "$@" >>"$LOG"
 }
 
 
@@ -151,12 +151,14 @@ install_alpine() {
 install_archlinux() {
     identify archlinux
 
+    # Do this _before_ installing, because the install may need to terminate
+    # its process.
+    echo "export PGHOST=/run/postgresql"
+
     pacman_install \
         "${PKGS_ARCHLINUX_BASE[@]}" "${PKGS_ARCHLINUX_AUTOTOOLS[@]}" \
         postgresql which \
         "$(compiler_pkg "$1")" "${EXTRA_PACKAGES[@]}"
-
-    echo "export PGHOST=/run/postgresql"
 }
 
 
