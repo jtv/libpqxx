@@ -3,9 +3,10 @@
  - **Forbidding** most handling of Shift-JIS text.  It's not safe!
  - If you're sure you want Shift-JIS, define `PQXX_ALLOW_UNSAFE_SJIS`.
  - Parsing a `pqxx::range` from text now _requires_ an encoding.
- - Fix clashing `std::string_view` linker symbols in MSVC. (#1263)
+ - Revived JOHAB support, now that the server is being fixed.
  - No longer accept empty string as a boolean "false".
  - No longer accept "TRUE", "FALSE", "T", "F" as booleans.
+ - Fix clashing `std::string_view` linker symbols in MSVC. (#1263)
  - Fix attribute ordering for Windows clang build. (#1252)
  - `pqxx::array` now supports default construction and move. (#1245)
  - Fix `params` for smart pointer or `optional` holding binary data. (#1250)
