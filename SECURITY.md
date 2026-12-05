@@ -5,20 +5,25 @@ If you may have found a security problem, report it on the libpqxx GitHub
 project: https://github.com/jtv/libpqxx
 
 You can file an Issue if you are confident that the problem is safe to discuss
-in public.  But if you're not, report it under the "Security and quality" tab.
+in public.  But if you're not, report it under the "Security and quality" tab:
+
+https://github.com/jtv/libpqxx/security
+
+If that is not an option, you can reach the author at jtvjtv@gmail.com
 
 
 What to check first
 -------------------
 
+Sometimes the problem is deeper down in the software stack, such as `libpq`.
+If the vulnerability is actually in `libpq`, report it with the core PostgreSQL
+project: https://www.postgresql.org/docs/current/bug-reporting.html
+
 _If you can,_ please verify that the vulnerability is still present in the
 current version of the `master` branch, and there is no open Pull Request that
 covers it.
 
-(If you are stuck with a vulnerability on an older release but don't want to
-advertise this fact, report it as a vulnerability.)
-
-On a sidenote, bear in mind that libpqxx is ultimately a means of _giving_
+By the way, bear in mind that libpqxx is ultimately a means of _giving_
 applications access to data.  The application itself needs to protect any
 sensitive data it can access.  For example, the fact that libpqxx can give the
 application access to its own database password or information in the database
@@ -44,6 +49,12 @@ What to mention
 
 State the libpqxx version, and if relevant: libpq version, PostgreSQL version,
 operating system, etc.
+
+A _minimal reproduction_ can be the most helpful thing: a little bit of code
+that demonstrates how the problem can happen.  ("Minimal" is key there: a full
+source file will just end up slowing down the fix.  Also, the process of
+paring the reproduction down to its minimum usually reveals a lot about the
+nature of the problem.)
 
 If it's a bug and you know exactly _how_ it could be exploited by an attacker,
 that can sometimes be useful to add, but you don't need to document a full
