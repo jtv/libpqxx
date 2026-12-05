@@ -382,7 +382,7 @@ install_windows() {
     # Some of these may terminate with an error status as part of normal
     # operation!
     echo "*** 1 ***"
-    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu"
+    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu || true"
     echo "*** 2 ***"
     "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu || true"
     echo "*** 3 ***"
