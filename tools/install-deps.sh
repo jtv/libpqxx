@@ -367,8 +367,13 @@ install_windows() {
     # But if we let this run quietly, then it times out.  And we can't let the
     # output go to stdout because that's where we write our variables.  So we
     # let it generate progress information and send the output to stderr.  :-/
-    choco install msys2 --limit-output --stoponfirstfailure -y 2>&1 |
-        tee -a "$LOG" >&2
+    (
+        choco install msys2 --limit-output --stoponfirstfailure -y 2>&1 |
+            tee -a "$LOG" >&2
+    ) || true
+
+    # Hopefully this has set up a working MSYS2.  It seems to terminate with
+    # an error status for no good reason.
 
     # We need the msys version of libpq, because the one we'd get from choco
     # is for MSVC (odd, for a C library).  Ironically Microsoft's own vcpkg is
@@ -382,21 +387,10 @@ install_windows() {
     # Now bootstrap the rest using the MSYS shell.  It gets a little messy.
     # Some of these may terminate with an error status as part of normal
     # operation!
-    echo "*** 1 ***"
     "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu" || true
-    echo "*** 2 ***"
     "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu" || true
-    echo "*** 3 ***"
     "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu" || true
-    echo "*** 4 ***"
-    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu" || true
-    echo "*** 5 ***"
-    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu" || true
-    echo "*** 6 ***"
-    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu" || true
-    echo "*** 7 ***"
     "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu"
-    echo "*** 8 ***"
 
     "$msys/usr/bin/bash.exe" -l -c "
         pacman -S --noconfirm --needed \
