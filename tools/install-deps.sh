@@ -346,6 +346,7 @@ install_ubuntu_valgrind() {
 
 # This function does not support $EXTRA_PACKAGES.
 install_windows() {
+    local arch="mingw-w64-ucrt-x86_64"
     local cxxpkg
     local msys="/C/tools/msys64"
     local mingw="$msys/mingw64"
@@ -355,7 +356,7 @@ install_windows() {
     cxxpkg="$(compiler_pkg "$1")"
     if [ -n "$cxxpkg" ]
     then
-        cxxpkg="${MINGW_PACKAGE_PREFIX}-$cxxpkg"
+        cxxpkg="$arch-$cxxpkg"
     fi
 
     # This dumps an unacceptable amount of garbage to stderr, even with the
@@ -393,9 +394,9 @@ install_windows() {
 
     "$msys/usr/bin/bash.exe" -l -c "
         pacman -S --noconfirm --needed \
-            ${MINGW_PACKAGE_PREFIX}-cmake \
-            ${MINGW_PACKAGE_PREFIX}-postgresql \
-            ${MINGW_PACKAGE_PREFIX}-toolchain \
+            arch}-cmake \
+            arch}-postgresql \
+            arch}-toolchain \
             cmake \
             ninja \
             $cxxpkg \
