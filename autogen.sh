@@ -40,7 +40,16 @@ expand_templates() {
 
 # We have two kinds of templates.  One uses our custom templating tool.  And
 # a few others simply have some substitutions done.
-readarray -t < <(find . -name \*.template) templates
+#
+# Annoyingly, Macs appear to ship with an old version (due to licencing issues)
+# and so readarray doesn't work there.
+if test "$(uname -s)" = "Darwin"
+then
+    templates=("{(@f)$(< <(find . -name \*.template))}")
+else
+    readarray -t < <(find . -name \*.template) templates
+fi
+
 expand_templates "${templates[@]}"
 substitute include/pqxx/version.hxx.template include/pqxx/version.hxx
 substitute include/pqxx/doc/mainpage.md.template include/pqxx/doc/mainpage.md
