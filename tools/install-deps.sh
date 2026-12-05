@@ -394,9 +394,9 @@ install_windows() {
 
     "$msys/usr/bin/bash.exe" -l -c "
         pacman -S --noconfirm --needed \
-            arch}-cmake \
-            arch}-postgresql \
-            arch}-toolchain \
+            $arch-cmake \
+            $arch-postgresql \
+            $arch-toolchain \
             cmake \
             ninja \
             $cxxpkg \
