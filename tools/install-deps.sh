@@ -359,7 +359,7 @@ install_windows() {
         cxxpkg="$arch-$cxxpkg"
     fi
 
-    echo "*** 0 ***"
+    echo >&2 "*** 0 ***" # XXX:
     # This dumps an unacceptable amount of garbage to stderr, even with the
     # --limit-output option which AFAICT does nothing to limit output (and
     # why is there no --quiet option?).
@@ -387,7 +387,9 @@ install_windows() {
     # Now bootstrap the rest using the MSYS shell.  It gets a little messy.
     # Some of these may terminate with an error status as part of normal
     # operation!
+    echo >&2 "*** 1 ***" # XXX:
     "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu" || true
+    echo >&2 "*** 2 ***" # XXX:
     "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu" || true
     "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu" || true
     "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu"
