@@ -1,8 +1,8 @@
 Reporting Vulnerabilities
 =========================
 
-If you may have found a security problem, report it on the libpqxx GitHub
-project: https://github.com/jtv/libpqxx
+If you may have found a security problem, report it on [the libpqxx GitHub
+project](https://github.com/jtv/libpqxx).
 
 You can file an Issue if you are confident that the problem is safe to discuss
 in public.  But if you're not, report it [under the "Security and quality"
@@ -72,8 +72,8 @@ tools and services:
 * Compilers' built-in static analyzers (dozens across three compilers and
   several language versions).
 * Multiple tools built into Valgrind.
-* Anthropic's Project Glasswing: https://www.anthropic.com/glasswing
-* Facebook's Infer static checker: https://fbinfer.com/
+* Anthropic's [Project Glasswing](https://www.anthropic.com/glasswing).
+* Facebook's [Infer](https://fbinfer.com/) static checker.
 
 These can catch a lot of hazards, but _security is never complete._  Your
 contribution is welcome!
