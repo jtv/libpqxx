@@ -64,7 +64,16 @@ substitute include/pqxx/doc/mainpage.md.template include/pqxx/doc/mainpage.md
 ./tools/generate_check_config.py
 
 autoheader
-libtoolize --force --automake --copy
+
+if test "$(uname -s)" = "Darwin"
+then
+    # There's a "libtool" on macOS that has nothing to do with GNU libtool.
+    # So, they renamed GNU libtool.
+    glibtoolize --force --automake --copy
+else
+    libtoolize --force --automake --copy
+fi
+
 mkdir -p config/m4
 aclocal -I . -I config/m4
 automake --add-missing --copy

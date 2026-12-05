@@ -379,6 +379,11 @@ install_windows() {
     export PATH="$mingw/bin:$msys:$msys/usr/bin:$PATH"
 
     # Now bootstrap the rest using the MSYS shell.
+    #
+    # The --noconfirm option, according to the manual, bypasses "any and all
+    # "are you sure?" messages."  But not all, apparently.  So let's try
+    # piping an "echo" through it, in hopes of giving it the "enter key" that
+    # it needs.
     "$msys/usr/bin/bash.exe" -l -c "
 (
     # Grok says we may need to let pacman run 2 upgrades.
@@ -386,14 +391,13 @@ install_windows() {
     pacman -Syu --needed --noconfirm ;
 ) || pacman -Su --needed --noconfirm &&
 
-pacman -S \
+echo | pacman -S --noconfirm \
     $arch-cmake \
     $arch-postgresql \
     $arch-toolchain \
     cmake \
     ninja \
     $cxxpkg \
-    --noconfirm
 " | tee -a "$LOG" >&2
 
     echo "export PGHOST=localhost"
