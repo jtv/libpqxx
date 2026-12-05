@@ -378,27 +378,23 @@ install_windows() {
     # <stdlib.h>.
     export PATH="$mingw/bin:$msys:$msys/usr/bin:$PATH"
 
-    # Now bootstrap the rest using the MSYS shell.
-    #
-    # The --noconfirm option, according to the manual, bypasses "any and all
-    # "are you sure?" messages."  But not all, apparently.  So let's try
-    # piping an "echo" through it, in hopes of giving it the "enter key" that
-    # it needs.
-    "$msys/usr/bin/bash.exe" -l -c "
-(
-    # Grok says we may need to let pacman run 2 upgrades.
-    pacman -Sy --needed --noconfirm &&
-    pacman -Syu --needed --noconfirm ;
-) || pacman -Su --needed --noconfirm &&
+    # Now bootstrap the rest using the MSYS shell.  We need to run this some
+    # indeterminate number of times.  And one of them may terminate its shell,
+    # so we need to start bash separately for each.
+    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu || true"
+    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu || true"
+    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu || true"
+    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu"
 
-echo | pacman -S --noconfirm \
-    $arch-cmake \
-    $arch-postgresql \
-    $arch-toolchain \
-    cmake \
-    ninja \
-    $cxxpkg \
-" | tee -a "$LOG" >&2
+    "$msys/usr/bin/bash.exe" -l -c "
+        pacman -S --noconfirm \
+            $arch-cmake \
+            $arch-postgresql \
+            $arch-toolchain \
+            cmake \
+            ninja \
+            $cxxpkg \
+        " | tee -a "$LOG" >&2
 
     echo "export PGHOST=localhost"
     echo "export PATH='$PATH'"
