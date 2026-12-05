@@ -162,7 +162,45 @@ void test_field_ref_initialises_from_field(pqxx::test::context &)
 }
 
 
+// Try parsing an array in the given encoding.
+void check_field_as_array(pqxx::connection &cx)
+{
+  pqxx::work tx{cx};
+
+  auto const r{tx.exec("SELECT '{1}'::int[]").one_row()};
+  pqxx::field const f{r.at(0)};
+
+#include "pqxx/internal/ignore-deprecated-pre.hxx"
+  auto p{f.as_array()};
+#include "pqxx/internal/ignore-deprecated-post.hxx"
+  auto const [j, s]{p.get_next()};
+  PQXX_CHECK_EQUAL(
+    static_cast<int>(j),
+    static_cast<int>(pqxx::array_parser::juncture::row_start));
+  PQXX_CHECK_EQUAL(s, "");
+}
+
+
+void test_field_as_array_refuses_jis(pqxx::test::context &)
+{
+  pqxx::connection cx;
+
+#ifdef PQXX_ENABLE_SJIS
+  cx.set_client_encoding("SJIS");
+  check_field_as_array(cx);
+  cx.set_client_encoding("SHIFT_JIS_2004");
+  check_field_as_array(cx);
+#else
+  cx.set_client_encoding("SJIS");
+  PQXX_CHECK_THROWS(check_field_as_array(cx), pqxx::usage_error);
+  cx.set_client_encoding("SHIFT_JIS_2004");
+  PQXX_CHECK_THROWS(check_field_as_array(cx), pqxx::usage_error);
+#endif
+}
+
+
 PQXX_REGISTER_TEST(test_field);
 PQXX_REGISTER_TEST(test_field_converts_binary);
 PQXX_REGISTER_TEST(test_field_ref_initialises_from_field);
+PQXX_REGISTER_TEST(test_field_as_array_refuses_jis);
 } // namespace

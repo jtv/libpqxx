@@ -484,10 +484,10 @@ template<typename TYPE> struct string_traits<range<TYPE>> final
   }
 
   [[nodiscard]] static inline range<TYPE>
-  from_string(std::string_view text, sl loc = sl::current())
+  from_string(std::string_view text, ctx c = {})
   {
     if (std::size(text) < 3)
-      throw pqxx::conversion_error{err_bad_input(text), loc};
+      throw pqxx::conversion_error{err_bad_input(text), c.loc};
     switch (text[0])
     {
     case '[':
@@ -501,11 +501,11 @@ template<typename TYPE> struct string_traits<range<TYPE>> final
         (text[2] != 'p' and text[2] != 'P') or
         (text[3] != 't' and text[3] != 'T') or
         (text[4] != 'y' and text[4] != 'Y'))
-        throw pqxx::conversion_error{err_bad_input(text), loc};
+        throw pqxx::conversion_error{err_bad_input(text), c.loc};
       return {};
       break;
 
-    default: throw pqxx::conversion_error{err_bad_input(text), loc};
+    default: throw pqxx::conversion_error{err_bad_input(text), c.loc};
     }
 
     // The field parser uses this to track which field it's parsing, and
@@ -526,16 +526,16 @@ template<typename TYPE> struct string_traits<range<TYPE>> final
     // We reuse the same field parser we use for composite values and arrays.
     auto const field_parser{
       pqxx::internal::specialize_parse_composite_field<std::optional<TYPE>>(
-        conversion_context{encoding_group::ascii_safe, loc})};
-    field_parser(index, text, pos, lower, last, loc);
-    field_parser(index, text, pos, upper, last, loc);
+        c)};
+    field_parser(index, text, pos, lower, last, c.loc);
+    field_parser(index, text, pos, upper, last, c.loc);
 
     // We need one more character: the closing parenthesis or bracket.
     if (pos != std::size(text))
-      throw pqxx::conversion_error{err_bad_input(text), loc};
+      throw pqxx::conversion_error{err_bad_input(text), c.loc};
     char const closing{text[pos - 1]};
     if (closing != ')' and closing != ']')
-      throw pqxx::conversion_error{err_bad_input(text), loc};
+      throw pqxx::conversion_error{err_bad_input(text), c.loc};
 
     range_bound<TYPE> lower_bound{no_bound{}}, upper_bound{no_bound{}};
     if (lower)
