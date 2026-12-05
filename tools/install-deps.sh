@@ -359,6 +359,7 @@ install_windows() {
         cxxpkg="$arch-$cxxpkg"
     fi
 
+    echo "*** 0 ***"
     # This dumps an unacceptable amount of garbage to stderr, even with the
     # --limit-output option which AFAICT does nothing to limit output (and
     # why is there no --quiet option?).
@@ -382,17 +383,17 @@ install_windows() {
     # Some of these may terminate with an error status as part of normal
     # operation!
     echo "*** 1 ***"
-    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu || true"
+    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu" || true
     echo "*** 2 ***"
-    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu || true"
+    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu" || true
     echo "*** 3 ***"
-    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu || true"
+    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu" || true
     echo "*** 4 ***"
-    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu || true"
+    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu" || true
     echo "*** 5 ***"
-    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu || true"
+    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu" || true
     echo "*** 6 ***"
-    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu || true"
+    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu" || true
     echo "*** 7 ***"
     "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu"
     echo "*** 8 ***"
