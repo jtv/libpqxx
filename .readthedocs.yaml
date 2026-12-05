@@ -14,10 +14,12 @@ build:
     python: "3.12"
   apt_packages:
     - "autoconf"
+    - "autoconf-archive"
     - "automake"
     - "build-essential"
     - "graphviz"
     - "libpq-dev"
+    - "libtool"
     - "make"
   jobs:
     pre_build:
