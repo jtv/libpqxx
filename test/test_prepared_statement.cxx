@@ -323,28 +323,29 @@ void test_prepped_fails_if_too_few_params(pqxx::test::context &)
   // Disabling this after finding a config where it momentarily knocks the
   // database out of commission, breaking subsequent tests.
   // TODO: Can we reinstate this in any way?
-/*
-  pqxx::connection cx;
-  pqxx::transaction tx{cx};
-  cx.prepare("broken1", "SELECT $1::int + $2::int");
-  try
-  {
-    // This passes too few parameters for the statement.
-    tx.exec(pqxx::prepped{"broken1"}, pqxx::params{tx, 10});
-    throw pqxx::test::test_failure{"No error for passing too few parameters."};
-  }
-  catch (pqxx::failure const &error)
-  {
-    // This used to throw a protocol_violation.  As of PostgreSQL 19, it
-    // seems to throw a broken_connection.  I guess they found a better way
-    // to check for that condition.
-    //
-    // Main thing though is that this throws a pretty serious error, perhaps
-    // more serious than the mistake deserves.  The connection is no longer
-    // usable.
-    PQXX_CHECK(error.poisons_connection());
-  }
-*/
+  /*
+    pqxx::connection cx;
+    pqxx::transaction tx{cx};
+    cx.prepare("broken1", "SELECT $1::int + $2::int");
+    try
+    {
+      // This passes too few parameters for the statement.
+      tx.exec(pqxx::prepped{"broken1"}, pqxx::params{tx, 10});
+      throw pqxx::test::test_failure{"No error for passing too few
+    parameters."};
+    }
+    catch (pqxx::failure const &error)
+    {
+      // This used to throw a protocol_violation.  As of PostgreSQL 19, it
+      // seems to throw a broken_connection.  I guess they found a better way
+      // to check for that condition.
+      //
+      // Main thing though is that this throws a pretty serious error, perhaps
+      // more serious than the mistake deserves.  The connection is no longer
+      // usable.
+      PQXX_CHECK(error.poisons_connection());
+    }
+  */
 }
 
 
@@ -353,21 +354,21 @@ void test_prepped_fails_if_too_many_params(pqxx::test::context &)
   // Disabling this after finding a config where it momentarily knocks the
   // database out of commission, breaking subsequent tests.
   // TODO: Can we reinstate this in any way?
-/*
-  pqxx::connection cx;
-  pqxx::transaction tx{cx};
-  cx.prepare("broken2", "SELECT $1::int + $2::int");
-  try
-  {
-    tx.exec(pqxx::prepped{"broken2"}, {5, 4, 3});
-    throw pqxx::test::test_failure{
-      "No error for passing too many parameters."};
-  }
-  catch (pqxx::failure const &error)
-  {
-    PQXX_CHECK(error.poisons_connection());
-  }
-*/
+  /*
+    pqxx::connection cx;
+    pqxx::transaction tx{cx};
+    cx.prepare("broken2", "SELECT $1::int + $2::int");
+    try
+    {
+      tx.exec(pqxx::prepped{"broken2"}, {5, 4, 3});
+      throw pqxx::test::test_failure{
+        "No error for passing too many parameters."};
+    }
+    catch (pqxx::failure const &error)
+    {
+      PQXX_CHECK(error.poisons_connection());
+    }
+  */
 }
 
 
