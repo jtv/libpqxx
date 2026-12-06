@@ -41,6 +41,15 @@ Upgrade notes
 **The 8.x versions require at least C++20.**  Make sure your compiler is up to
 date.
 
+**8.1 removes the configure script and many other generated files from the
+repo.**  These are still in the distribution tarball, but to conform with
+standard security practice, they're no longer version-controlled in git.  You
+can still get them from the distribution tarballs on GitHub, but it's probably
+best to re-generate them for your specific system by running the `autogen.sh`
+script.  This will require a number of extra packages to be installed,
+particularly `autoconf`, `automake`, `libtool`. and the stream editor `sed`
+(which comes as standard on most Unix-like systems).
+
 
 Building libpqxx
 ----------------

@@ -1,9 +1,16 @@
+aclocal.m4
 autom4te.cache
+config/compile
+config/depcomp
+config/ltmain.sh
+config/m4
+config/missing
 build-*.out
 CMakeFiles/CMakeTmp
 confdefs.h
 config.log
 config.status
+configure
 configure~
 conftest
 conftest.cpp
@@ -14,6 +21,8 @@ libpqxx-*.tar.gz
 libtool
 pqxx-config
 win32/common
+**/Makefile
+**/Makefile.in
 **/*.out
 **/.*.swp
 **/.swp

@@ -318,24 +318,56 @@ void test_placeholders_generates_names(pqxx::test::context &)
 }
 
 
-void test_wrong_number_of_params(pqxx::test::context &)
+void test_prepped_fails_if_too_few_params(pqxx::test::context &)
 {
+  // Disabling this after finding a config where it momentarily knocks the
+  // database out of commission, breaking subsequent tests.
+  // TODO: Can we reinstate this in any way?
+/*
+  pqxx::connection cx;
+  pqxx::transaction tx{cx};
+  cx.prepare("broken1", "SELECT $1::int + $2::int");
+  try
   {
-    pqxx::connection conn1;
-    pqxx::transaction tx1{conn1};
-    conn1.prepare("broken1", "SELECT $1::int + $2::int");
-    PQXX_CHECK_THROWS(
-      tx1.exec(pqxx::prepped{"broken1"}, pqxx::params{tx1, 10}),
-      pqxx::protocol_violation);
+    // This passes too few parameters for the statement.
+    tx.exec(pqxx::prepped{"broken1"}, pqxx::params{tx, 10});
+    throw pqxx::test::test_failure{"No error for passing too few parameters."};
   }
+  catch (pqxx::failure const &error)
+  {
+    // This used to throw a protocol_violation.  As of PostgreSQL 19, it
+    // seems to throw a broken_connection.  I guess they found a better way
+    // to check for that condition.
+    //
+    // Main thing though is that this throws a pretty serious error, perhaps
+    // more serious than the mistake deserves.  The connection is no longer
+    // usable.
+    PQXX_CHECK(error.poisons_connection());
+  }
+*/
+}
 
+
+void test_prepped_fails_if_too_many_params(pqxx::test::context &)
+{
+  // Disabling this after finding a config where it momentarily knocks the
+  // database out of commission, breaking subsequent tests.
+  // TODO: Can we reinstate this in any way?
+/*
+  pqxx::connection cx;
+  pqxx::transaction tx{cx};
+  cx.prepare("broken2", "SELECT $1::int + $2::int");
+  try
   {
-    pqxx::connection conn2;
-    pqxx::transaction tx2{conn2};
-    conn2.prepare("broken2", "SELECT $1::int + $2::int");
-    PQXX_CHECK_THROWS(
-      tx2.exec(pqxx::prepped{"broken2"}, {5, 4, 3}), pqxx::protocol_violation);
+    tx.exec(pqxx::prepped{"broken2"}, {5, 4, 3});
+    throw pqxx::test::test_failure{
+      "No error for passing too many parameters."};
   }
+  catch (pqxx::failure const &error)
+  {
+    PQXX_CHECK(error.poisons_connection());
+  }
+*/
 }
 
 
@@ -404,7 +436,8 @@ void test_prepped_query_does_not_need_terminating_zero(pqxx::test::context &)
 
 PQXX_REGISTER_TEST(test_prepared_statements);
 PQXX_REGISTER_TEST(test_placeholders_generates_names);
-PQXX_REGISTER_TEST(test_wrong_number_of_params);
+PQXX_REGISTER_TEST(test_prepped_fails_if_too_few_params);
+PQXX_REGISTER_TEST(test_prepped_fails_if_too_many_params);
 PQXX_REGISTER_TEST(test_query_prepped);
 PQXX_REGISTER_TEST(test_query_value_prepped);
 PQXX_REGISTER_TEST(test_for_query_prepped);

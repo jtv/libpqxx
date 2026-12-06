@@ -491,6 +491,7 @@ inline void check_succeeds(
 }
 
 
+// TODO: Can we make this return the exception instead?
 template<typename EXC, std::invocable F>
 inline constexpr bool check_throws(
   F &&f, char const text[],

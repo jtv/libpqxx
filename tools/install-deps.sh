@@ -109,7 +109,7 @@ dnf_install() {
 
 # Install packages using pacman.  Includes database update.
 pacman_install() {
-    pacman -qSuy --needed --noconfirm "$@" >>"$LOG"
+    pacman --noconfirm -qSuy --needed --noconfirm "$@" >>"$LOG"
 }
 
 
@@ -151,12 +151,14 @@ install_alpine() {
 install_archlinux() {
     identify archlinux
 
+    # Do this _before_ installing, because the install may need to terminate
+    # its process.
+    echo "export PGHOST=/run/postgresql"
+
     pacman_install \
         "${PKGS_ARCHLINUX_BASE[@]}" "${PKGS_ARCHLINUX_AUTOTOOLS[@]}" \
         postgresql which \
         "$(compiler_pkg "$1")" "${EXTRA_PACKAGES[@]}"
-
-    echo "export PGHOST=/run/postgresql"
 }
 
 
@@ -344,10 +346,10 @@ install_ubuntu_valgrind() {
 
 # This function does not support $EXTRA_PACKAGES.
 install_windows() {
-    local arch="mingw-w64-x86_64"
+    local arch="mingw-w64-ucrt-x86_64"
     local cxxpkg
     local msys="/C/tools/msys64"
-    local mingw="$msys/mingw64"
+    local mingw="$msys/ucrt64"
 
     identify windows
 
@@ -364,8 +366,13 @@ install_windows() {
     # But if we let this run quietly, then it times out.  And we can't let the
     # output go to stdout because that's where we write our variables.  So we
     # let it generate progress information and send the output to stderr.  :-/
-    choco install msys2 --limit-output --stoponfirstfailure -y 2>&1 |
-        tee -a "$LOG" >&2
+    (
+        choco install msys2 --limit-output --stoponfirstfailure -y 2>&1 |
+            tee -a "$LOG" >&2
+    ) || true
+
+    # Hopefully this has set up a working MSYS2.  It seems to terminate with
+    # an error status for no good reason.
 
     # We need the msys version of libpq, because the one we'd get from choco
     # is for MSVC (odd, for a C library).  Ironically Microsoft's own vcpkg is
@@ -376,27 +383,32 @@ install_windows() {
     # <stdlib.h>.
     export PATH="$mingw/bin:$msys:$msys/usr/bin:$PATH"
 
-    # Now bootstrap the rest using the MSYS shell.
+    # Now bootstrap the rest using the MSYS shell.  It gets a little messy.
+    # Some of these may terminate with an error status as part of normal
+    # operation!
+    export MSYSTEM=UCRT64
+    (
+        "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu" || true
+        "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu" || true
+        "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu" || true
+        "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu"
+    ) | tee -a "$LOG" >&2
+
     "$msys/usr/bin/bash.exe" -l -c "
-(
-    # Grok says we may need to let pacman run 2 upgrades.
-    pacman -Sy --needed --noconfirm &&
-    pacman -Syu --needed --noconfirm ;
-) || pacman -Su --needed --noconfirm &&
+        pacman -S --noconfirm --needed \
+            $arch-cmake \
+            $arch-ninja \
+            $arch-postgresql \
+            $arch-toolchain \
+            $cxxpkg \
+        " | tee -a "$LOG" >&2
 
-pacman -S \
-    $arch-cmake \
-    $arch-postgresql \
-    $arch-toolchain \
-    cmake \
-    ninja \
-    $cxxpkg \
-    --noconfirm
-" | tee -a "$LOG" >&2
-
-    echo "export PGHOST=localhost"
-    echo "export PATH='$PATH'"
-    echo "export PGBIN='$mingw/bin/'"
+cat <<EOF
+    export PGHOST=localhost
+    export PATH='$PATH'
+    export MSYSTEM=UCRT64
+    export PGBIN='$mingw/bin/'
+EOF
 }
 
 
