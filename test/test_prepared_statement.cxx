@@ -320,6 +320,10 @@ void test_placeholders_generates_names(pqxx::test::context &)
 
 void test_prepped_fails_if_too_few_params(pqxx::test::context &)
 {
+  // Disabling this after finding a config where this momentarily knocks the
+  // server out, breaking the subsequent tests.
+  // TODO: Can we reinstate this in any way?
+/*
   pqxx::connection cx;
   pqxx::transaction tx{cx};
   cx.prepare("broken1", "SELECT $1::int + $2::int");
@@ -340,6 +344,7 @@ void test_prepped_fails_if_too_few_params(pqxx::test::context &)
     // usable.
     PQXX_CHECK(error.poisons_connection());
   }
+*/
 }
 
 
