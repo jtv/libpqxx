@@ -326,6 +326,7 @@ void test_wrong_number_of_params(pqxx::test::context &)
     conn1.prepare("broken1", "SELECT $1::int + $2::int");
     try
     {
+      // This passes too few parameters for the statement.
       tx1.exec(pqxx::prepped{"broken1"}, pqxx::params{tx1, 10});
       throw pqxx::test::test_failure{
         "No error for passing too few parameters."};
@@ -343,6 +344,7 @@ void test_wrong_number_of_params(pqxx::test::context &)
     }
   }
 
+  // It also fails with _too many_ parameters.
   {
     pqxx::connection conn2;
     pqxx::transaction tx2{conn2};
