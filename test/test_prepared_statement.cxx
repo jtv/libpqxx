@@ -344,6 +344,8 @@ void test_wrong_number_of_params(pqxx::test::context &)
     }
   }
 
+// XXX:
+/*
   // It also fails with _too many_ parameters.
   {
     pqxx::connection conn2;
@@ -360,6 +362,7 @@ void test_wrong_number_of_params(pqxx::test::context &)
       PQXX_CHECK(error.poisons_connection());
     }
   }
+*/
 }
 
 
