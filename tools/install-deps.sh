@@ -353,6 +353,10 @@ install_windows() {
 
     identify windows
 
+    echo "export PGHOST=localhost"
+    echo "export PATH='$PATH'"
+    echo "export PGBIN='$mingw/bin/'"
+
     cxxpkg="$(compiler_pkg "$1")"
     if [ -n "$cxxpkg" ]
     then
@@ -387,10 +391,12 @@ install_windows() {
     # Some of these may terminate with an error status as part of normal
     # operation!
     export MSYSTEM=UCRT64
-    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu" || true
-    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu" || true
-    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu" || true
-    "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu"
+    (
+        "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu" || true
+        "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu" || true
+        "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu" || true
+        "$msys/usr/bin/bash.exe" -l -c "pacman --noconfirm -Syuu"
+    ) | tee -a "$LOG" >&2
 
     "$msys/usr/bin/bash.exe" -l -c "
         pacman -S --noconfirm --needed \
@@ -401,10 +407,6 @@ install_windows() {
             ninja \
             $cxxpkg \
         " | tee -a "$LOG" >&2
-
-    echo "export PGHOST=localhost"
-    echo "export PATH='$PATH'"
-    echo "export PGBIN='$mingw/bin/'"
 }
 
 
