@@ -40,8 +40,14 @@ expand_templates() {
 
 # We have two kinds of templates.  One uses our custom templating tool.  And
 # a few others simply have some substitutions done.
-readarray -t < <(find . -name \*.template) templates
-expand_templates "${templates[@]}"
+#
+# Annoyingly, Macs appear to ship with an old version (due to licencing
+# issues) and so readarray doesn't work there.
+while IFS= read -r template
+do
+    expand_templates "$template"
+done < <(find . -name '*.template')
+
 substitute include/pqxx/version.hxx.template include/pqxx/version.hxx
 substitute include/pqxx/doc/mainpage.md.template include/pqxx/doc/mainpage.md
 
@@ -52,11 +58,22 @@ substitute include/pqxx/doc/mainpage.md.template include/pqxx/doc/mainpage.md
 # Generate autoconf and CMake configuration for our feature test snippets.
 ./tools/generate_check_config.py
 
-autoheader
-libtoolize --force --automake --copy
+mkdir -p config/m4
+
+if test "$(uname -s)" = "Darwin"
+then
+    # There's a "libtool" on macOS that has nothing to do with GNU libtool.
+    # So, they renamed GNU libtool.
+    LIBTOOLIZE=glibtoolize
+else
+    LIBTOOLIZE=libtoolize
+fi
+
+$LIBTOOLIZE --force --automake --copy
 aclocal -I . -I config/m4
-automake --add-missing --copy
 autoconf
+autoheader
+automake --add-missing --copy
 
 # Limit config.h.in to just the macros we want to export.
 #

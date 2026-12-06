@@ -51,7 +51,7 @@ public:
 
 namespace pqxx
 {
-/// transaction Standard back-end transaction, templatised on isolation level.
+/// Standard back-end transaction, templatised on isolation level.
 /** @ingroup transactions
  * This is the type you'll normally want to use to represent a transaction on
  * the database.

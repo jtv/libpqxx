@@ -2,8 +2,12 @@
 # package installed.  (The configure script itself does not require it though.)
 
 AC_PREREQ([2.71])
-AC_INIT([libpqxx],[m4_esyscmd_s([./tools/extract_version.py])],
+AC_CONFIG_AUX_DIR(config)
+AC_INIT([libpqxx],[m4_esyscmd_s([tools/extract_version.py])],
 	[Jeroen T. Vermeulen])
+AM_INIT_AUTOMAKE
+AC_PROG_CXX
+AX_CXX_COMPILE_STDCXX([20])
 
 # Suppress checks for standard C headers.  One, we're not doing C here; two,
 # if you don't have these, chances are your system is in no shape to build
@@ -13,14 +17,10 @@ m4_define([AC_INCLUDES_DEFAULT], [])
 
 AC_LANG(C++)
 
-AX_CXX_COMPILE_STDCXX([20])
-
 AC_CONFIG_SRCDIR([src/connection.cxx])
-AC_CONFIG_AUX_DIR(config)
 AC_CONFIG_MACRO_DIR([config/m4])
-AM_INIT_AUTOMAKE([subdir-objects])
 
-PQXX_ABI=m4_esyscmd_s([./tools/extract_version.py --abi])
+PQXX_ABI=m4_esyscmd_s([python3 tools/extract_version.py --abi])
 AC_SUBST(PQXXVERSION, $PACKAGE_VERSION)
 AC_SUBST(PQXX_ABI)
 
@@ -36,7 +36,6 @@ AC_DEFUN([read_test], [AC_LANG_SOURCE(
 
 
 # Checks for programs.
-AC_PROG_CXX
 AC_PROG_INSTALL
 AC_DISABLE_SHARED
 LT_INIT

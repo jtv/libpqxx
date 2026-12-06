@@ -54,13 +54,12 @@ jobs:
 
       - run:
           name: Autogen
-          command: ". /tmp/vars.sh && autoreconf"
+          command: ". /tmp/vars.sh && ./autogen.sh"
       - run:
           name: Configure
           command: ". /tmp/vars.sh && ./configure \
                 --enable-maintainer-mode --enable-audit \
                 --enable-shared --disable-static \
-                CXX=<< parameters.compiler >> \
                 CXXFLAGS=\"-O1 -std=<< parameters.cxx_ver >>\""
       - store_artifacts:
           path: config.log
@@ -109,13 +108,12 @@ jobs:
 
       - run:
           name: Autogen
-          command: ". /tmp/vars.sh && autoreconf"
+          command: ". /tmp/vars.sh && ./autogen.sh"
       - run:
           name: Configure
           command: ". /tmp/vars.sh && ./configure \
                 --enable-maintainer-mode --enable-audit \
                 --enable-shared --disable-static \
-                CXX=clang++ \
                 CXXFLAGS=\"-O1 -std=<< parameters.cxx_ver >> -stdlib=libc++\" \
                 LDFLAGS=-stdlib=libc++"
       - store_artifacts:
@@ -167,7 +165,7 @@ jobs:
           command: "sudo service postgresql stop"
       - run:
           name: Autogen
-          command: ". /tmp/vars.sh && autoreconf"
+          command: ". /tmp/vars.sh && ./autogen.sh"
       - run:
           # Disable address space randomization (ASLR) because it thwarts the
           # thread sanitizer.  This is why we need to run this test in a full
@@ -178,7 +176,6 @@ jobs:
           name: Configure
           command: ". /tmp/vars.sh && \
               setarch $(uname -m) -R ./configure --enable-maintainer-mode \
-                  CXX=<< parameters.compiler >> \
                   CXXFLAGS=\"\
                       -O0 -std=<< parameters.cxx_ver >> -fsanitize=thread\""
       - store_artifacts:
@@ -228,34 +225,38 @@ jobs:
           command: "./tools/install-deps.sh macos << parameters.compiler >> \
               >/tmp/vars.sh"
           max_auto_reruns: 3
+          shell: bash
       - store_artifacts:
           path: "/tmp/install.log"
       - store_artifacts:
           path: "/tmp/vars.sh"
       - run:
           name: Configure
-          command: ". /tmp/vars.sh && autoreconf && ./configure \
+          command: ". /tmp/vars.sh && ./autogen.sh && ./configure \
                 --enable-maintainer-mode --enable-audit \
                 --enable-shared --disable-static \
                 CPPFLAGS=\"-I/opt/homebrew/opt/libpq/include/\" \
-                CXX=<< parameters.compiler >> \
                 CXXFLAGS=\"-O1 -std=<< parameters.cxx_ver >>\" \
                 LDFLAGS=\"-L/opt/homebrew/opt/libpq/lib\""
+          shell: bash
       - store_artifacts:
           path: config.log
       - store_artifacts:
           path: include/pqxx
       - run:
           name: Make
-          command: make -j4
+          command: ". /tmp/vars.sh && make -j4"
+          shell: bash
       - run:
           name: Start database
           command: ". /tmp/vars.sh && ./tools/run-test-postgres.sh"
+          shell: bash
       - store_artifacts:
           path: postgres.log
       - run:
           name: Test
           command: ". /tmp/vars.sh && make -j4 check"
+          shell: bash
       - store_artifacts:
           path: test-suite.log
       - store_artifacts:
@@ -264,8 +265,6 @@ jobs:
           path: examples
 
 
-  # Windows builds are very incomplete for now.  No MSVC, no gcc, no database.
-  # Couldn't get them working on CircleCI.
   test-windows:
     parameters:
       compiler:
@@ -282,8 +281,9 @@ jobs:
           command: "./tools/install-deps.sh \
               windows << parameters.compiler >> >/tmp/vars.sh"
           shell: bash.exe
-          # Installation of dependencies on Windows often times out.
-          max_auto_reruns: 3
+          # Installation of dependencies on Windows often times out, and
+          # there's even a step where it has to terminate its main process.
+          max_auto_reruns: 5
       - store_artifacts:
           path: "/tmp/install.log"
       - store_artifacts:
@@ -294,8 +294,11 @@ jobs:
           #
           # Beware though: the two shells seem to have different ideas about
           # how to translate "/tmp" to the Windows filesystem.
-          command: ". /tmp/vars.sh && bash.exe -c \" \
-            CXX=<< parameters.compiler >> \
+          #
+          # The CHERE_INVOKING is a Cygwin extension that stops this login
+          # shell from cd'ing into the home directory.
+          command: ". /tmp/vars.sh && \
+            CHERE_INVOKING=1 /C/tools/msys64/usr/bin/bash.exe -c \" \
             CXXFLAGS='-O1 -std=<< parameters.cxx_ver >>' \
             cmake -G Ninja . -DBUILD_TOOLS=1\""
           shell: bash.exe
@@ -348,7 +351,7 @@ jobs:
             . /tmp/vars.sh && \
             mkdir -p /tmp/pqxx && \
             cd /tmp/pqxx && \
-            CXX=clang++ CXXFLAGS='-O0 \
+            CXXFLAGS='-O0 \
               -std=<< parameters.cxx_ver >>' cmake \"$SRC\" -DBUILD_TOOLS=1"
       - run:
           name: Analyse
@@ -427,9 +430,8 @@ jobs:
           # out-of-line versions of certain inline functions.  The out-of-line
           # code leads gcov to report a lot of lines as uncovered even if they
           # actually are.
-          command: ". /tmp/vars.sh && autoreconf && \
+          command: ". /tmp/vars.sh && ./autogen.sh && \
               ./configure \
-                  CXX=g++ \
                   CXXFLAGS='-O0 -g -std=<< parameters.cxx_ver >> --coverage \
                       -DPQXX_COVERAGE \
                       -fpath-coverage-limit=2000000 \
@@ -483,7 +485,7 @@ jobs:
           path: "/tmp/vars.sh"
       - run:
           name: Configure
-          command: ". /tmp/vars.sh && autoreconf && \
+          command: ". /tmp/vars.sh && ./autogen.sh && \
             ./configure CXXFLAGS='-O0 -g -std=<< parameters.cxx_ver >>'"
       - store_artifacts:
           path: "config.log"
@@ -550,7 +552,6 @@ jobs:
           # I see no good way around this.  So I went with the workaround of
           # defining a macro for "avoid testing anything that breaks Valgrind."
           command: ". /tmp/vars.sh && \
-              CXX='<< parameters.compiler >>' \
               CXXFLAGS='-O<< parameters.opt >> \
               -std=<< parameters.cxx_ver >> \
               -DPQXX_VALGRIND' \
@@ -583,7 +584,7 @@ jobs:
           path: test.log
 
 
-  make-dist-install:
+  make-distcheck:
     parameters:
       compiler:
         type: string
@@ -608,31 +609,14 @@ jobs:
           command: ". /tmp/vars.sh && ./tools/run-test-postgres.sh postgres"
       - run:
           name: Autogen
-          command: ". /tmp/vars.sh && autoreconf"
+          command: ". /tmp/vars.sh && ./autogen.sh"
       - run:
           name: Configure
+          command: ". /tmp/vars.sh && ./configure CXXFLAGS=-O0"
+      - run:
+          name: Make distcheck
           command: ". /tmp/vars.sh && \
-                ./configure CXX=<< parameters.compiler >> CXXFLAGS=-O0"
-      - run:
-          name: Make dist
-          command: ". /tmp/vars.sh && make -j4 dist"
-      - run:
-          name: Extract tarball
-          command: "tar --one-top-level=unpacked -xf libpqxx-*.*.tar*"
-      - run:
-          name: Build from extracted tarball, install
-          command: ". /tmp/vars.sh && \
-                cd unpacked/libpqxx-* && \
-                ./configure CXX=<< parameters.compiler >> CXXFLAGS=-O0 && \
-                make -j4 && make install"
-      - run:
-          name: Build using just the installed headers & binary
-          command: ". /tmp/vars.sh && \
-                mkdir client && \
-                cd client && \
-                cp ../examples/quick_example.cxx clnt.cxx && \
-                << parameters.compiler >> -std=c++20 clnt.cxx -lpqxx -lpq && \
-                ./a.out"
+              make -j4 distcheck DISTCHECK_CONFIGURE_FLAGS=CXXFLAGS=-O0"
 
 
 workflows:
@@ -702,7 +686,7 @@ workflows:
               compiler: ["clang++", "g++"]
               cxx_ver: ["c++23"]
 
-      - make-dist-install:
+      - make-distcheck:
           matrix:
             parameters:
               compiler: ["clang++"]

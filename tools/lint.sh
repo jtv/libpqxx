@@ -18,8 +18,12 @@ then
     exit 0
 fi
 
-SRCDIR="${srcdir:-$(dirname "${BASH_SOURCE[0]}")/..}"
-PQXXVERSION="$(cd "$SRCDIR" && "$SRCDIR/tools/extract_version.py")"
+
+# Make the path absolute, so it stays valid no matter where we cd.  Export it,
+# because our Python tools also look at $srcdir.
+SRCDIR="$(cd "${srcdir:-$(dirname "${BASH_SOURCE[0]}")/..}" && pwd)"
+export srcdir="$SRCDIR"
+PQXXVERSION="$("$SRCDIR/tools/extract_version.py")"
 
 ARGS="${1:-}"
 
@@ -37,7 +41,7 @@ have_command() {
 #
 # MD files are different.  I love me some Unicode in there.  They're UTF-8.
 check_ascii() {
-    "$SRCDIR/tools/check_ascii.py" -v
+    "$SRCDIR/tools/check_ascii.py" -v --srcdir="$SRCDIR"
 }
 
 
@@ -172,14 +176,14 @@ pylint() {
 
     if have_command ruff
     then
-        ruff check -q "$SRCDIR"
+        ruff check --no-cache -q "$SRCDIR"
     else
-        uv -q run --with=ruff==0.16.1 ruff check -q "$SRCDIR"
+        uv -q run --with=ruff==0.16.1 ruff check --no-cache -q "$SRCDIR"
     fi
 
     if have_command pyrefly
     then
-        pyrefly check .
+        pyrefly check "$SRCDIR"
     else
         uv -q run --with=pyrefly==0.50.1 pyrefly check --summary=none "$SRCDIR"
     fi
