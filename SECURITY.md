@@ -1,13 +1,12 @@
 Reporting Vulnerabilities
 =========================
 
-If you may have found a security problem, report it on the libpqxx GitHub
-project: https://github.com/jtv/libpqxx
+If you may have found a security problem, report it on [the libpqxx GitHub
+project](https://github.com/jtv/libpqxx).
 
 You can file an Issue if you are confident that the problem is safe to discuss
-in public.  But if you're not, report it under the "Security and quality" tab:
-
-https://github.com/jtv/libpqxx/security
+in public.  But if you're not, report it [under the "Security and quality"
+tab](https://github.com/jtv/libpqxx/security).
 
 If that is not an option, you can reach the author at jtvjtv@gmail.com
 
@@ -16,8 +15,9 @@ What to check first
 -------------------
 
 Sometimes the problem is deeper down in the software stack, such as `libpq`.
-If the vulnerability is actually in `libpq`, report it with the core PostgreSQL
-project: https://www.postgresql.org/docs/current/bug-reporting.html
+If the vulnerability is actually in `libpq`, [report it with the core
+PostgreSQL project](
+    https://www.postgresql.org/docs/current/bug-reporting.html).
 
 _If you can,_ please verify that the vulnerability is still present in the
 current version of the `master` branch, and there is no open Pull Request that
@@ -72,8 +72,8 @@ tools and services:
 * Compilers' built-in static analyzers (dozens across three compilers and
   several language versions).
 * Multiple tools built into Valgrind.
-* Anthropic's Project Glasswing: https://www.anthropic.com/glasswing
-* Facebook's Infer static checker: https://fbinfer.com/
+* Anthropic's [Project Glasswing](https://www.anthropic.com/glasswing).
+* Facebook's [Infer](https://fbinfer.com/) static checker.
 
 These can catch a lot of hazards, but _security is never complete._  Your
 contribution is welcome!
