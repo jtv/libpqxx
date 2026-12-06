@@ -481,8 +481,8 @@ case "$PROFILE" in
         ;;
 esac
 
-    # Some variable definitions that we may need regardless of OS.
-    cat <<EOF
+# Some variable definitions that we may need regardless of OS.
+cat <<EOF
 export PGDATA=/tmp/db
 export CXX="$COMPILER"
 EOF

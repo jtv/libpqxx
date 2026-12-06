@@ -616,9 +616,7 @@ jobs:
       - run:
           name: Make distcheck
           command: ". /tmp/vars.sh && \
-              PQXX_LINT=skip make -j4 distcheck \
-              DISTCHECK_CONFIGURE_FLAGS='CXX=\"<< parameters.compiler >>\" \
-                  CXXFLAGS=\"-O0 -std=c++<< parameters.cxx_ver >>\"'"
+              make -j4 distcheck DISTCHECK_CONFIGURE_FLAGS=CXXFLAGS=-O0"
 
 
 workflows:
