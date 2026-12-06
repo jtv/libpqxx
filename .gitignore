@@ -30,7 +30,7 @@
 
 Makefile
 Makefile.in
-out
+*.out
 .*.swp
 .swp
 *.tmp
