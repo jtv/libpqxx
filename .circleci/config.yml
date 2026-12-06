@@ -325,7 +325,7 @@ jobs:
           path: postgres-start-stderr.log
       - run:
           name: Test
-          command: ". /tmp/vars.sh && ./test/runner -j1 test_prepped_fails_if_too_few_params test_prepped_fails_if_too_many_params"
+          command: ". /tmp/vars.sh && ./test/runner -j1 test_"
           shell: bash.exe
       - store_artifacts:
           path: test-suite.log
