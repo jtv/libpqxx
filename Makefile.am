@@ -227,6 +227,7 @@ PQXX_EXAMPLES = \
   examples/from_readme \
   examples/getting_started_1 \
   examples/getting_started_2 \
+  examples/minimal \
   examples/quick_example \
   examples/simple_queries \
   # (End of list)
@@ -243,6 +244,8 @@ examples_getting_started_1_SOURCES = examples/getting_started_1.cxx
 examples_getting_started_1_LDADD = $(top_builddir)/src/libpqxx.la ${POSTGRES_LIB}
 examples_getting_started_2_SOURCES = examples/getting_started_2.cxx
 examples_getting_started_2_LDADD = $(top_builddir)/src/libpqxx.la ${POSTGRES_LIB}
+examples_minimal_SOURCES = examples/minimal.cxx
+examples_minimal_LDADD = $(top_builddir)/src/libpqxx.la ${POSTGRES_LIB}
 examples_quick_example_SOURCES = examples/quick_example.cxx
 examples_quick_example_LDADD = $(top_builddir)/src/libpqxx.la ${POSTGRES_LIB}
 examples_simple_queries_SOURCES = examples/simple_queries.cxx

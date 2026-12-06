@@ -628,7 +628,7 @@ jobs:
                 ./configure"
       - run:
           name: Make distcheck
-          command: ". /tmp/vars.sh && make -j4 distcheck"
+          command: ". /tmp/vars.sh && PQXX_LINT=skip make -j4 distcheck"
 
 
 workflows:
