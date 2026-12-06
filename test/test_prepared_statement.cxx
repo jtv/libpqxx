@@ -324,17 +324,40 @@ void test_wrong_number_of_params(pqxx::test::context &)
     pqxx::connection conn1;
     pqxx::transaction tx1{conn1};
     conn1.prepare("broken1", "SELECT $1::int + $2::int");
-    PQXX_CHECK_THROWS(
-      tx1.exec(pqxx::prepped{"broken1"}, pqxx::params{tx1, 10}),
-      pqxx::protocol_violation);
+    try
+    {
+      tx1.exec(pqxx::prepped{"broken1"}, pqxx::params{tx1, 10});
+      throw pqxx::test::test_failure{
+        "No error for passing too few parameters."};
+    }
+    catch (pqxx::failure const &error)
+    {
+      // This used to throw a protocol_violation.  As of PostgreSQL 19, it
+      // seems to throw a broken_connection.  I guess they found a better way
+      // to check for that condition.
+      //
+      // Main thing though is that this throws a pretty serious error, perhaps
+      // more serious than the mistake deserves.  The connection is no longer
+      // usable.
+      PQXX_CHECK(error.poisons_connection());
+    }
   }
 
   {
     pqxx::connection conn2;
     pqxx::transaction tx2{conn2};
     conn2.prepare("broken2", "SELECT $1::int + $2::int");
-    PQXX_CHECK_THROWS(
-      tx2.exec(pqxx::prepped{"broken2"}, {5, 4, 3}), pqxx::protocol_violation);
+    try
+    {
+      tx2.exec(pqxx::prepped{"broken2"}, {5, 4, 3});
+      throw pqxx::test::test_failure{
+        "No error for passing too many parameters."};
+    }
+    catch (pqxx::failure const &error)
+    {
+      // The connection is no longer usable after this kind of error.
+      PQXX_CHECK(error.poisons_connection());
+    }
   }
 }
 
