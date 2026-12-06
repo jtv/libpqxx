@@ -350,6 +350,10 @@ void test_prepped_fails_if_too_few_params(pqxx::test::context &)
 
 void test_prepped_fails_if_too_many_params(pqxx::test::context &)
 {
+  // Disabling this after finding a config where it momentarily knocks the
+  // database out of commission, breaking subsequent tests.
+  // TODO: Can we reinstate this in any way?
+/*
   pqxx::connection cx;
   pqxx::transaction tx{cx};
   cx.prepare("broken2", "SELECT $1::int + $2::int");
@@ -363,6 +367,7 @@ void test_prepped_fails_if_too_many_params(pqxx::test::context &)
   {
     PQXX_CHECK(error.poisons_connection());
   }
+*/
 }
 
 
