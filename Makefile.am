@@ -78,6 +78,10 @@ tools_benchmark_LDADD = $(top_builddir)/src/libpqxx.la ${POSTGRES_LIB}
 
 DISTCLEANFILES = include/pqxx/internal/config.h
 
+# (The installcheck target writes a transient file called installcheck_client.
+# The target _should_ also clean it up.  But in case anything fails...)
+CLEANFILES = installcheck_client
+
 MAINTAINERCLEANFILES = \
     Makefile.in aclocal.m4 config.log configure stamp-h.in \
     config/config.guess config/config.sub config/install-sh config/ltmain.sh \
@@ -288,7 +292,7 @@ dist-hook:
 # Check for a working install: Build a minimal client application using the
 # libpqxx installed on the system, and run it against the database.
 #
-# This runs as partof "make installcheck" (which in turn runs as part of
+# This runs as part of "make installcheck" (which in turn runs as part of
 # "make distcheck").
 installcheck-local:
 	$(CXX) $(CXXFLAGS) $(CPPFLAGS) -I$(DESTDIR)$(includedir) \
@@ -296,4 +300,4 @@ installcheck-local:
 	    -L$(DESTDIR)$(libdir) -Wl,-rpath,$(DESTDIR)$(libdir) \
 	    $(LDFLAGS) -lpqxx -lpq -o installcheck_client
 	./installcheck_client
-	$(RM) isntallcheck_client
+	rm -f installcheck_client
