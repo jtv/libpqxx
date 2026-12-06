@@ -1,10 +1,15 @@
 aclocal.m4
 autom4te.cache
 config/compile
+config/config.guess
+config/config.sub
 config/depcomp
+config/install-sh
 config/ltmain.sh
 config/m4
 config/missing
+config/mkinstalldirs
+config/test-driver
 build-*.out
 CMakeFiles/CMakeTmp
 confdefs.h
