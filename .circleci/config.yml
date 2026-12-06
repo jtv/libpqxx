@@ -287,8 +287,9 @@ jobs:
           command: "./tools/install-deps.sh \
               windows << parameters.compiler >> >/tmp/vars.sh"
           shell: bash.exe
-          # Installation of dependencies on Windows often times out.
-          max_auto_reruns: 3
+          # Installation of dependencies on Windows often times out, and
+          # there's even a step where it has to terminate its main process.
+          max_auto_reruns: 5
       - store_artifacts:
           path: "/tmp/install.log"
       - store_artifacts:

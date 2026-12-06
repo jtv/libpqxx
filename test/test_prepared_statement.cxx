@@ -355,7 +355,6 @@ void test_wrong_number_of_params(pqxx::test::context &)
     }
     catch (pqxx::failure const &error)
     {
-      // The connection is no longer usable after this kind of error.
       PQXX_CHECK(error.poisons_connection());
     }
   }
