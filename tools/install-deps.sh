@@ -109,7 +109,7 @@ dnf_install() {
 
 # Install packages using pacman.  Includes database update.
 pacman_install() {
-    pacman --noconfirm -qSuy --needed --noconfirm "$@" >>"$LOG"
+    pacman --noconfirm -qSuy --needed "$@" >>"$LOG"
 }
 
 

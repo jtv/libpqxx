@@ -627,7 +627,7 @@ jobs:
                 ./configure
       - run:
           name: Make distcheck
-          command: ". /tmp/vars.sh && make -j4 dist distcheck"
+          command: ". /tmp/vars.sh && make -j4 distcheck"
 
 
 workflows:
