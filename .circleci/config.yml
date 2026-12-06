@@ -622,6 +622,8 @@ jobs:
           command: ". /tmp/vars.sh && \
                 export CXX=<< parameters.compiler >>  && \
                 export CXXFLAGS=-O0 \
+                export 
+                    DISTCHECK_CONFIGURE_FLAGS=\"CXX=$CXX CXXFLAGS=$CXXFLAGS\" \
                 ./configure
       - run:
           name: Make distcheck
