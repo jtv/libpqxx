@@ -20,8 +20,9 @@
 # * ubuntu-valgrind (for running Valgrind tests)
 # * windows
 #
-# The script may output shell commands that you'll need to run in your own
-# shell process, to set variables and such.
+# The script outputs shell commands that you'll need to "source" in your own
+# shell process, to set variables and such.  It sets CXX to the C++ compiler,
+# and variables controlling the database.
 #
 # It also logs package installation to /tmp/install.log.
 
@@ -480,7 +481,11 @@ case "$PROFILE" in
         ;;
 esac
 
-echo "export PGDATA=/tmp/db"
+    # Some variable definitions that we may need regardless of OS.
+    cat <<EOF
+export PGDATA=/tmp/db
+export CXX="$COMPILER"
+EOF
 
 # Skip routine lint check except in the actual lint run.
 case "$PROFILE" in
