@@ -620,7 +620,9 @@ jobs:
       - run:
           name: Configure
           command: ". /tmp/vars.sh && \
-                ./configure CXX=<< parameters.compiler >> CXXFLAGS=-O0"
+                export CXX=<< parameters.compiler >>  && \
+                export CXXFLAGS=-O0 \
+                ./configure
       - run:
           name: Make distcheck
           command: ". /tmp/vars.sh && make -j4 dist distcheck"
