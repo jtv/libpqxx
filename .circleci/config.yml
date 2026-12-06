@@ -622,9 +622,10 @@ jobs:
           command: ". /tmp/vars.sh && \
                 export CXX=<< parameters.compiler >>  && \
                 export CXXFLAGS=-O0 \
-                export 
+                export \
                     DISTCHECK_CONFIGURE_FLAGS=\"CXX=$CXX CXXFLAGS=$CXXFLAGS\" \
-                ./configure
+                    && \
+                ./configure"
       - run:
           name: Make distcheck
           command: ". /tmp/vars.sh && make -j4 distcheck"
