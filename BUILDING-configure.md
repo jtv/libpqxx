@@ -16,14 +16,27 @@ server. Methods for installing the `libpq` library will vary depending
 on your operating system and individual setup.
 
 It also requires Python 3, which comes pre-installed on many systems.  And, you
-may need various standard Unix or GNU command-line utilities.
+may need various standard Unix or GNU command-line utilities such as `sed`.
+
+Finally, make sure you have `autoconf`, `autoconf-archive` (a package of
+add-on macros for `autoconf`), `automake`, and `libtool`.
 
 
 Quick start
 -----------
 
-Once you have downloaded the `libpqxx` source code, you can build and
-install it quickly by entering the following commands:
+If you're starting from the git repo, the basic build files such as the
+`configure` script won't be present yet and you'll have to generate them by
+running the `autogen.sh` script:
+
+```shell
+    ./autogen.sh
+```
+
+This is not needed if you are starting from a downloaded tarball.
+
+If you have the `configure` script, you can build and install libpqxx quickly
+by entering the following commands:
 
 ```shell
     ./configure --disable-shared
@@ -44,12 +57,31 @@ Stages
 I'll explain the main build steps in more detail below, but here's a quick
 overview:
 
-1. Configure
-2. Compile
-3. Test
-4. Install
+1. Generate
+2. Configure
+3. Compile
+4. Test
+5. Install
 
 The Test step is optional.
+
+
+Generate
+--------
+
+This step is not needed if you're starting from a downloaded tarball, but it
+is necessary if what you have is the libpqxx source tree straight from
+revision control.
+
+Run the `autogen.sh` script to generate `configure` and related files, no
+argments needed.
+
+```shell
+    ./autogen.sh
+```
+
+Be prepared for some hiccups here: `autogen.sh` calls quite a few tools, all
+of which will need to be present on your system.
 
 
 Configure
