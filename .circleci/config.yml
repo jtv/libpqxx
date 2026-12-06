@@ -299,7 +299,11 @@ jobs:
           #
           # Beware though: the two shells seem to have different ideas about
           # how to translate "/tmp" to the Windows filesystem.
-          command: ". /tmp/vars.sh && bash.exe -c \" \
+          #
+          # The CHERE_INVOKING is a Cygwin extension that stops this login
+          # shell from cd'ing into the home directory.
+          command: ". /tmp/vars.sh && \
+            CHERE_INVOKING=1 /C/tools/msys64/usr/bin/bash.exe -c \" \
             CXX=<< parameters.compiler >> \
             CXXFLAGS='-O1 -std=<< parameters.cxx_ver >>' \
             cmake -G Ninja . -DBUILD_TOOLS=1\""

@@ -349,13 +349,9 @@ install_windows() {
     local arch="mingw-w64-ucrt-x86_64"
     local cxxpkg
     local msys="/C/tools/msys64"
-    local mingw="$msys/mingw64"
+    local mingw="$msys/ucrt64"
 
     identify windows
-
-    echo "export PGHOST=localhost"
-    echo "export PATH='$PATH'"
-    echo "export PGBIN='$mingw/bin/'"
 
     cxxpkg="$(compiler_pkg "$1")"
     if [ -n "$cxxpkg" ]
@@ -401,12 +397,18 @@ install_windows() {
     "$msys/usr/bin/bash.exe" -l -c "
         pacman -S --noconfirm --needed \
             $arch-cmake \
+            $arch-ninja \
             $arch-postgresql \
             $arch-toolchain \
-            cmake \
-            ninja \
             $cxxpkg \
         " | tee -a "$LOG" >&2
+
+cat <<EOF
+    export PGHOST=localhost
+    export PATH='$PATH'
+    export MSYSTEM=UCRT64
+    export PGBIN='$mingw/bin/'
+EOF
 }
 
 
