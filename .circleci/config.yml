@@ -325,7 +325,7 @@ jobs:
           path: postgres-start-stderr.log
       - run:
           name: Test
-          command: ". /tmp/vars.sh && ./test/runner -j1 test_"
+          command: ". /tmp/vars.sh && ./test/runner"
           shell: bash.exe
       - store_artifacts:
           path: test-suite.log

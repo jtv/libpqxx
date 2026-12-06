@@ -320,8 +320,8 @@ void test_placeholders_generates_names(pqxx::test::context &)
 
 void test_prepped_fails_if_too_few_params(pqxx::test::context &)
 {
-  // Disabling this after finding a config where this momentarily knocks the
-  // server out, breaking the subsequent tests.
+  // Disabling this after finding a config where it momentarily knocks the
+  // database out of commission, breaking subsequent tests.
   // TODO: Can we reinstate this in any way?
 /*
   pqxx::connection cx;
