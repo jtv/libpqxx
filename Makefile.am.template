@@ -52,8 +52,9 @@ DISTCLEANFILES = include/pqxx/internal/config.h
 # The target _should_ also clean it up.  But in case anything fails...)
 CLEANFILES = installcheck_client
 
+# In this project, even the main Makefile.am is generated.
 MAINTAINERCLEANFILES = \
-    Makefile.in aclocal.m4 config.log configure stamp-h.in \
+    Makefile.am Makefile.in aclocal.m4 config.log configure stamp-h.in \
     config/config.guess config/config.sub config/install-sh config/ltmain.sh \
     config/missing config/mkinstalldirs include/pqxx/internal/config.h.in \
     include/pqxx/Makefile.in include/pqxx/stamp-h.in

@@ -24,6 +24,7 @@ include/pqxx/config.h.in~
 libpqxx.pc
 libpqxx-*.tar.gz
 libtool
+Makefile.am
 pqxx-config
 win32/common
 **/Makefile
