@@ -173,4 +173,4 @@ installcheck-local:
 	    -L$(DESTDIR)$(libdir) -Wl,-rpath,$(DESTDIR)$(libdir) \
 	    $(LDFLAGS) -lpqxx -lpq -o installcheck_client
 	./installcheck_client
-	$(RM) isntallcheck_client
+	$(RM) installcheck_client
