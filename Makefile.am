@@ -283,3 +283,17 @@ dist-hook:
 	then \
 	    cp -pR doc/doxygen-html $(top_distdir)/doc/html ; \
 	fi
+
+
+# Check for a working install: Build a minimal client application using the
+# libpqxx installed on the system, and run it against the database.
+#
+# This runs as partof "make installcheck" (which in turn runs as part of
+# "make distcheck").
+installcheck-local:
+	$(CXX) $(CXXFLAGS) $(CPPFLAGS) -I$(DESTDIR)$(includedir) \
+	    $(srcdir)/examples/minimal.cxx \
+	    -L$(DESTDIR)$(libdir) -Wl,-rpath,$(DESTDIR)$(libdir) \
+	    $(LDFLAGS) -lpqxx -lpq -o installcheck_client
+	./installcheck_client
+	$(RM) isntallcheck_client
