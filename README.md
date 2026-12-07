@@ -291,3 +291,8 @@ kind of binary did you get?
 Actually the same thing _can_ happen with other compilers: most compilers have
 options that change the code they produce in incompatible ways.  Mixing files
 from different kinds of builds can lead to link errors, or worse, crashes.
+
+-----
+
+[![OpenSSF Baseline](https://www.bestpractices.dev/projects/17513/baseline)](https://www.bestpractices.dev/projects/17513)
+
