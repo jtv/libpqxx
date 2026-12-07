@@ -294,5 +294,9 @@ from different kinds of builds can lead to link errors, or worse, crashes.
 
 -----
 
-[![OpenSSF Baseline](https://www.bestpractices.dev/projects/17513/baseline)](https://www.bestpractices.dev/projects/17513)
-
+[![OpenSSF Baseline](
+    https://www.bestpractices.dev/projects/17513/baseline)](
+    https://www.bestpractices.dev/projects/17513)
+[![OpenSSF Scorecard](
+    https://api.scorecard.dev/projects/github.com/jtv/libpqxx/badge)](
+    https://scorecard.dev/viewer/?uri=github.com/jtv/libpqxx)
