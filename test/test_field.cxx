@@ -181,7 +181,7 @@ void check_field_as_array(pqxx::connection &cx)
 }
 
 
-void test_field_as_array_refuses_jis(pqxx::test::context &)
+void test_field_as_array_refuses_sjis(pqxx::test::context &)
 {
   pqxx::connection cx;
 
@@ -202,5 +202,5 @@ void test_field_as_array_refuses_jis(pqxx::test::context &)
 PQXX_REGISTER_TEST(test_field);
 PQXX_REGISTER_TEST(test_field_converts_binary);
 PQXX_REGISTER_TEST(test_field_ref_initialises_from_field);
-PQXX_REGISTER_TEST(test_field_as_array_refuses_jis);
+PQXX_REGISTER_TEST(test_field_as_array_refuses_sjis);
 } // namespace

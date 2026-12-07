@@ -118,7 +118,7 @@ public:
     std::string_view data, encoding_group enc, sl loc = sl::current()) :
           m_ctx{enc, loc}
   {
-    pqxx::internal::refuse_jis_parse(enc, loc);
+    pqxx::internal::refuse_sjis_parse(enc, loc);
     using group = encoding_group;
     switch (enc)
     {
