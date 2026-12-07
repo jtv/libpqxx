@@ -38,8 +38,9 @@ Klaus ([@klaussilveira](https://github.com/klaussilveira)).  Thank you, Klaus!
 Upgrade notes
 -------------
 
-**The 8.x versions require at least C++20.**  Make sure your compiler is up to
-date.
+**As of 8.0, the minimum language version is C++20.**  Make sure your compiler
+is up to date.  If necessary, pass a compiler option to ensure C++20 or
+better.
 
 **8.1 removes the configure script and many related generated files from the
 repo.**  These are still in the distribution tarball, but to conform with
