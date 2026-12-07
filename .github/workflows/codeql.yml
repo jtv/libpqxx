@@ -36,6 +36,15 @@ jobs:
         uses: "\
             step-security/harden-runner@\
             a0aec960f8e7f7f2a0335a089fb53d28a4bedeab"
+        with:
+            egress_policy: block
+            allowed-endpoints: >
+                archive.ubuntu.com:443
+                *.archive.ubuntu.com:443
+                github.com:443
+                security.ubuntu.com:443
+                *.security.ubuntu.com:443
+
       - name: Checkout
         # v5.1.0
         uses: "actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09"
