@@ -63,6 +63,15 @@ This will require a number of extra packages to be installed, particularly
 `autoconf`, `autoconf-archive`, `automake`, `libtool`, `python3`, and the
 stream editor `sed` (which comes as standard on most Unix-like systems).
 
+As of 8.1, **you must specify an encoding when you parse a `pqxx::range`.**
+The `from_string()` function for `pqxx::range` types previously took a
+`std::source_location` (or `pqxx::sl` for short) argument.  But now it needs a
+`pqxx::conversion_context`.
+
+If you pass a `source_location` as before, that will convert implicitly to a
+`conversion_context`, but it won't have an encoding set.  You will see an error
+about trying to parse an array or composite without knowing its text encoding.
+
 
 Building libpqxx
 ----------------
