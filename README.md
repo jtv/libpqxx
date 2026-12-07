@@ -302,3 +302,12 @@ from different kinds of builds can lead to link errors, or worse, crashes.
 [![OpenSSF Scorecard](
     https://api.scorecard.dev/projects/github.com/jtv/libpqxx/badge)](
     https://scorecard.dev/viewer/?uri=github.com/jtv/libpqxx)
+[![LFX Health Score](
+https://insights.linuxfoundation.org/api/badge/health-score?project=jtv-libpqxx
+)](https://insights.linuxfoundation.org/project/jtv-libpqxx)
+[![LFX Contributors](
+https://insights.linuxfoundation.org/api/badge/contributors?project=jtv-libpqxx
+)](https://insights.linuxfoundation.org/project/jtv-libpqxx)
+[![LFX Active Contributors](
+https://insights.linuxfoundation.org/api/badge/active-contributors?project=jtv-libpqxx
+)](https://insights.linuxfoundation.org/project/jtv-libpqxx)
