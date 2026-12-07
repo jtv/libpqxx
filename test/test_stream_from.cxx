@@ -374,6 +374,37 @@ void test_stream_from_parses_awkward_strings(pqxx::test::context &)
   if (not ascii_db)
     PQXX_CHECK_EQUAL(values.at(4).value_or("empty"), "\x81\x5c");
 }
+
+
+void check_stream_int(pqxx::connection &cx, int expect)
+{
+  std::string const query{std::format("SELECT {}", expect)};
+  pqxx::work tx{cx};
+  auto stream{pqxx::stream_from::query(tx, query)};
+  auto const got{stream.read_row()};
+  PQXX_CHECK(got != nullptr);
+  PQXX_CHECK_EQUAL(got->size(), 1u);
+  PQXX_CHECK_EQUAL(got->at(0), pqxx::to_string(expect));
+}
+
+
+void test_stream_from_refuses_sjis(pqxx::test::context &)
+{
+  pqxx::connection cx;
+  cx.set_client_encoding("SJIS");
+#ifdef PQXX_ENABLE_SJIS
+  check_stream_int(cx, 22);
+#else
+  PQXX_CHECK_THROWS(check_stream_int(cx, 22), pqxx::usage_error);
+#endif
+
+  cx.set_client_encoding("SHIFT_JIS_2004");
+#ifdef PQXX_ENABLE_SJIS
+  check_stream_int(cx, 23);
+#else
+  PQXX_CHECK_THROWS(check_stream_int(cx, 23), pqxx::usage_error);
+#endif
+}
 #include "pqxx/internal/ignore-deprecated-post.hxx"
 
 
@@ -382,4 +413,5 @@ PQXX_REGISTER_TEST(test_stream_from_does_escaping);
 PQXX_REGISTER_TEST(test_stream_from_does_iteration);
 PQXX_REGISTER_TEST(test_stream_from_read_row);
 PQXX_REGISTER_TEST(test_stream_from_parses_awkward_strings);
+PQXX_REGISTER_TEST(test_stream_from_refuses_sjis);
 } // namespace

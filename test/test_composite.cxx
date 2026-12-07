@@ -39,14 +39,14 @@ void test_composite_parser_refuses_sjis(pqxx::test::context &)
   std::string b;
 
 #ifdef PQXX_ENABLE_SJIS
-  parse_composite(sjis, input, a, b);
+  pqxx::parse_composite(sjis, input, a, b);
   PQXX_CHECK_EQUAL(a, 1);
   PQXX_CHECK_EQUAL(b, "one");
 
   a = 0;
   b = "zero";
 
-  parse_composite(sjis2004, input, a, b);
+  pqxx::parse_composite(sjis2004, input, a, b);
   PQXX_CHECK_EQUAL(a, 1);
   PQXX_CHECK_EQUAL(b, "one");
 #else

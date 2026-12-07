@@ -39,16 +39,25 @@ Klaus ([@klaussilveira](https://github.com/klaussilveira)).  Thank you, Klaus!
 Upgrade notes
 -------------
 
-As of 8.1, **support for the Shift-JIS encodings is disabled** by default.
+As of 8.1, most **support for the Shift-JIS encodings is disabled** by default.
 These encodings are unsafe because they reassign the code for the ASCII
 backslash to the Yen currency symbol, and there's often no way to tell it apart
 from a backslash inserted by the database to escape a character.  If you are
 sure that you want to compile with Shift-JIS support, then:
 
-1. Make sure your database never has a Yen in a place where it may be mistaken
-   for a backslash.  Treat this as a security hazard!
+1. Make sure your database never has a Yen symbol in a place where it may be
+   mistaken for a backslash.  Treat this as a security hazard!
 2. Define the preprocessor macro `PQXX_ALLOW_UNSAFE_SJIS` while configuring
    your build of libpqxx itself.
+
+Here's how you define that macro:
+
+* _When using `configure`:_ Add `-DPQXX_ALLOW_UNSAFE_SJIS` (including the
+  dash at the beginning) to the variable `CXXFLAGS`.  You can simply pass
+  `CXXFLAGS` on the `configure` command line: `./configure CXXFLAGS="..."`.
+* _When using CMake:_ Pass `-DCMAKE_CXX_FLAGS=-DPQXX_ALLOW_UNSAFE_SJIS` on the
+  `cmake` command line.  If you're already defining `CMAKE_CXX_FLAGS`, keep
+  what you have but add `-DPQXX_ALLOW_UNSAFE_SJIS` to its definition.
 
 **8.1 removes the configure script and many related generated files from the
 repo.**  These are still in the distribution tarball, but to conform with

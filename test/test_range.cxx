@@ -321,7 +321,6 @@ void test_range_to_string_quotes_bounds(pqxx::test::context &)
     pqxx::to_string(
       katakana, pqxx::conversion_context{pqxx::encoding_group::sjis}),
     "[\"\x83\x5c\",\"\x83\x5c\\\\\"]");
-
 #endif
 }
 

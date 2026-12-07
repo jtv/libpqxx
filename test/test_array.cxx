@@ -1007,7 +1007,7 @@ void test_sql_array_parses_to_container(pqxx::test::context &)
 }
 
 
-void test_array_parser_refuses_sjis(pqxx::test::context &)
+void test_array_from_string_refuses_sjis(pqxx::test::context &)
 {
 #ifndef PQXX_ENABLE_SJIS
   using group = pqxx::encoding_group;
@@ -1062,5 +1062,5 @@ PQXX_REGISTER_TEST(test_generate_nested_array);
 PQXX_REGISTER_TEST(test_generate_escaped_strings);
 PQXX_REGISTER_TEST(test_sparse_arrays);
 PQXX_REGISTER_TEST(test_sql_array_parses_to_container);
-PQXX_REGISTER_TEST(test_array_parser_refuses_sjis);
+PQXX_REGISTER_TEST(test_array_from_string_refuses_sjis);
 } // namespace

@@ -574,14 +574,11 @@ template<>
 constexpr pqxx::zview encoding_name<pqxx::encoding_group::two_tier>{"BIG5"};
 template<>
 constexpr pqxx::zview encoding_name<pqxx::encoding_group::gb18030>{"gb18030"};
-
-#ifdef PQXX_ENABLE_SJIS
 template<>
 constexpr pqxx::zview encoding_name<pqxx::encoding_group::sjis>{"SJIS"};
 template<>
 constexpr pqxx::zview encoding_name<pqxx::encoding_group::shift_jis_2004>{
   "SHIFT_JIS_2004"};
-#endif
 
 
 /// A Japanese greeting in various encodings.
@@ -647,6 +644,13 @@ void test_stream_to_transcodes(pqxx::test::context &)
 #ifdef PQXX_ENABLE_SJIS
   check_stream_to_encodes<pqxx::encoding_group::sjis>(cx);
   check_stream_to_encodes<pqxx::encoding_group::shift_jis_2004>(cx);
+#else
+  PQXX_CHECK_THROWS(
+    check_stream_to_encodes<pqxx::encoding_group::sjis>(cx),
+    pqxx::usage_error);
+  PQXX_CHECK_THROWS(
+    check_stream_to_encodes<pqxx::encoding_group::shift_jis_2004>(cx),
+    pqxx::usage_error);
 #endif
 }
 
