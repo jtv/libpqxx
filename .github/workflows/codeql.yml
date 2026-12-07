@@ -9,6 +9,9 @@ name: "CodeQL"
   schedule:
     - cron: "33 21 * * 6"
 
+permissions:
+  contents: read
+
 jobs:
   analyze:
     name: Analyze
@@ -28,11 +31,28 @@ jobs:
             build-mode: none
 
     steps:
+      - name: Harden the runner (Audit all outbound calls)
+        # v2.24.0
+        uses: "\
+            step-security/harden-runner@\
+            a0aec960f8e7f7f2a0335a089fb53d28a4bedeab"
+        with:
+          egress_policy: block
+          allowed-endpoints: >
+            archive.ubuntu.com:443
+            *.archive.ubuntu.com:443
+            github.com:443
+            security.ubuntu.com:443
+            *.security.ubuntu.com:443
+
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@v4
+        # v4.39.5
+        uses: "\
+            github/codeql-action/init@\
+            915412ff23e8b7659517e607487dbeae018f2934"
         with:
           config-file: ./.github/codeql-config.yml
           languages: ${{ matrix.language }}
@@ -46,6 +66,9 @@ jobs:
             make -j2
 
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v4
+        # v4.39.5
+        uses: "\
+            github/codeql-action/analyze@\
+            915412ff23e8b7659517e607487dbeae018f2934"
         with:
           category: "/language:${{ matrix.language }}"

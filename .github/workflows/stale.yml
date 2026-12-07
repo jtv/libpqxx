@@ -15,7 +15,23 @@ jobs:
       issues: write
       pull-requests: write
     steps:
-      - uses: actions/stale@v10
+      - name: Harden the runner (Audit all outbound calls)
+        # v2.24.0
+        uses: "\
+            step-security/harden-runner@\
+            a0aec960f8e7f7f2a0335a089fb53d28a4bedeab"
+        with:
+          egress-policy: audit
+          allowed-endpoints: >
+            archive.ubuntu.com:443
+            *.archive.ubuntu.com:443
+            github.com:443
+            security.ubuntu.com:443
+            *.security.ubuntu.com:443
+
+      - name: Check
+        # v11.0.0
+        uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           stale-issue-message: \
