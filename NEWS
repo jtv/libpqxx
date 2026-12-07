@@ -2,7 +2,7 @@
  - **Remove generated scripts and such from the repo.**  See `README.md`.
  - **Forbidding** most handling of Shift-JIS text.  It's not safe!
  - If you're sure you want Shift-JIS, define `PQXX_ALLOW_UNSAFE_SJIS`.
- - Parsing a `pqxx::range` from text now _requires_ an encoding.
+ - `pqxx::from_string<pqxx::range<...>>()` now _requires_ an encoding.
  - Revived JOHAB support, now that the server is being fixed.
  - No longer accept empty string as a boolean "false".
  - No longer accept "TRUE", "FALSE", "T", "F" as booleans.
