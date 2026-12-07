@@ -38,7 +38,7 @@ jobs:
             a0aec960f8e7f7f2a0335a089fb53d28a4bedeab"
       - name: Checkout
         # v5.1.0
-        uses: "actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09"
+        uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
 
       - name: Initialize CodeQL
         # v4.39.5
