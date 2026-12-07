@@ -17,7 +17,8 @@ Documentation on Read The Docs: [
 
 Compiling this package requires PostgreSQL to be installed -- or at least the C
 headers and library for client development.  The library builds on top of
-PostgreSQL's standard C API, libpq, though your code won't notice.
+PostgreSQL's standard C API, libpq, though your code won't notice.  You won't
+need the libpq headers to build your libpqxx application.
 
 If you're getting the code straight from the Git repo, the head of the `master`
 branch represents the current _development version._  Releases are tags on
@@ -38,8 +39,9 @@ Klaus ([@klaussilveira](https://github.com/klaussilveira)).  Thank you, Klaus!
 Upgrade notes
 -------------
 
-**The 8.x versions require at least C++20.**  Make sure your compiler is up to
-date.
+**As of 8.0, the minimum language version is C++20.**  Make sure your compiler
+is up to date.  If necessary, pass a compiler option to ensure C++20 or
+better.
 
 **8.1 removes the configure script and many related generated files from the
 repo.**  These are still in the distribution tarball, but to conform with
@@ -294,5 +296,18 @@ from different kinds of builds can lead to link errors, or worse, crashes.
 
 -----
 
-[![OpenSSF Baseline](https://www.bestpractices.dev/projects/17513/baseline)](https://www.bestpractices.dev/projects/17513)
-
+[![OpenSSF Baseline](
+    https://www.bestpractices.dev/projects/17513/baseline)](
+    https://www.bestpractices.dev/projects/17513)
+[![OpenSSF Scorecard](
+    https://api.scorecard.dev/projects/github.com/jtv/libpqxx/badge)](
+    https://scorecard.dev/viewer/?uri=github.com/jtv/libpqxx)
+[![LFX Health Score](
+https://insights.linuxfoundation.org/api/badge/health-score?project=jtv-libpqxx
+)](https://insights.linuxfoundation.org/project/jtv-libpqxx)
+[![LFX Contributors](
+https://insights.linuxfoundation.org/api/badge/contributors?project=jtv-libpqxx
+)](https://insights.linuxfoundation.org/project/jtv-libpqxx)
+[![LFX Active Contributors](
+https://insights.linuxfoundation.org/api/badge/active-contributors?project=jtv-libpqxx
+)](https://insights.linuxfoundation.org/project/jtv-libpqxx)
