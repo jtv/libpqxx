@@ -17,7 +17,8 @@ Documentation on Read The Docs: [
 
 Compiling this package requires PostgreSQL to be installed -- or at least the C
 headers and library for client development.  The library builds on top of
-PostgreSQL's standard C API, libpq, though your code won't notice.
+PostgreSQL's standard C API, libpq, though your code won't notice.  You won't
+need the libpq headers to build your libpqxx application.
 
 If you're getting the code straight from the Git repo, the head of the `master`
 branch represents the current _development version._  Releases are tags on
