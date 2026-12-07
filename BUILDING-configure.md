@@ -74,7 +74,7 @@ is necessary if what you have is the libpqxx source tree straight from
 revision control.
 
 Run the `autogen.sh` script to generate `configure` and related files, no
-argments needed.
+arguments needed.
 
 ```shell
     ./autogen.sh

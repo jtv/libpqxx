@@ -130,7 +130,7 @@ void test_params_stores_specific_types_as_views(pqxx::test::context &tctx)
   pqxx::bytes b{tctx.make_bytes(10)};
   std::string s{tctx.make_name("text param")};
 
-  // This is how applications SHOULD use params: insert variabes, but leave
+  // This is how applications SHOULD use params: insert variables, but leave
   // the variables in place and unchanged until after the params object is no
   // longer needed.
   pqxx::params const p{pqxx::binary_cast(b), pqxx::zview{s}};

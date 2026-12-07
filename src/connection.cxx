@@ -625,7 +625,7 @@ void pqxx::connection::listen(
         channel),
       loc};
 
-  // Hold channel name as a std::string just because the call to te map's
+  // Hold channel name as a std::string just because the call to the map's
   // lower_bound() needs a string, not a string_view.
   //
   // We'll move() it later on to save on redundant string construction.
