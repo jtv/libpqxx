@@ -88,14 +88,23 @@ enum class encoding_group
    */
   gb18030,
 
-  /// Non-ASCII-safe: Japanese JIS and Shift JIS.
+  // 9.0: Remove SJIS/SHIFT_JIS_2004, and the various backslash warts.
+  /// Non-ASCII-safe: Japanese Shift-JIS.
+  /** @deprecated Do not use this client encoding.  There are serious problems
+   * with it, including security problems.  Support is disabled by default as
+   * of 8.1, and will disappear in libpqxx 9.
+   */
   sjis,
 
   /// Non-ASCII-safe: Shift_JIS-2004, the JIS X 0213 version of Shift JIS.
   /** Almost identical to like @ref sjis, but with one nasty difference:
-   * there's an extra backslash character 0x81 0x5f that is equivalent to the
-   * ASCII backslash 0x5f...  And it can be useed for escaping!  Apparently
+   * there's an extra backslash character 0x81 0x5c that is equivalent to the
+   * ASCII backslash 0x5c...  And it can be useed for escaping!  Apparently
    * the server even converts it to one.
+   *
+   * @deprecated Do not use this client encoding.  There are serious problems
+   * with it, including security problems.  Support is disabled by default as
+   * of 8.1, and will disappear in libpqxx 9.
    */
   shift_jis_2004,
 };

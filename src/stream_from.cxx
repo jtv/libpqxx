@@ -38,6 +38,16 @@ constexpr std::string_view stream_from_name{"stream_from"};
 } // namespace
 
 
+pqxx::stream_from
+pqxx::stream_from::query(transaction_base &tx, std::string_view q, sl loc)
+{
+  pqxx::internal::refuse_sjis(tx.conn().get_encoding_group(), loc);
+#include "pqxx/internal/ignore-deprecated-pre.hxx"
+  return {tx, from_query, q};
+#include "pqxx/internal/ignore-deprecated-post.hxx"
+}
+
+
 pqxx::stream_from::stream_from(
   transaction_base &tx, from_query_t, std::string_view query) :
         transaction_focus{tx, stream_from_name}, m_char_finder{get_finder(tx)}
@@ -96,6 +106,7 @@ pqxx::stream_from pqxx::stream_from::table(
   std::initializer_list<std::string_view> columns)
 {
   auto const &cx{tx.conn()};
+  pqxx::internal::refuse_sjis(tx.conn().get_encoding_group(), sl::current());
 #include "pqxx/internal/ignore-deprecated-pre.hxx"
   return raw_table(tx, cx.quote_table(path), cx.quote_columns(columns));
 #include "pqxx/internal/ignore-deprecated-post.hxx"
