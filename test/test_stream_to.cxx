@@ -592,12 +592,15 @@ constexpr std::string_view hello<pqxx::encoding_group::two_tier>{
 template<>
 constexpr std::string_view hello<pqxx::encoding_group::gb18030>{
   "\xa4\xb3\xa4\xf3\xa4\xcb\xa4\xc1\xa4\xef"};
+
+#ifdef PQXX_ENABLE_SJIS
 template<>
 constexpr std::string_view hello<pqxx::encoding_group::sjis>{
   "\x82\xb1\x82\xf1\x82\xc9\x82\xbf\x82\xed"};
 template<>
 constexpr std::string_view hello<pqxx::encoding_group::shift_jis_2004>{
   hello<pqxx::encoding_group::sjis>};
+#endif
 
 
 /// Test streaming Japanese text to a table in `ENC`.  Reset to UTF-8.
@@ -637,8 +640,18 @@ void test_stream_to_transcodes(pqxx::test::context &)
   check_stream_to_encodes<pqxx::encoding_group::ascii_safe>(cx);
   check_stream_to_encodes<pqxx::encoding_group::two_tier>(cx);
   check_stream_to_encodes<pqxx::encoding_group::gb18030>(cx);
+
+#ifdef PQXX_ENABLE_SJIS
   check_stream_to_encodes<pqxx::encoding_group::sjis>(cx);
   check_stream_to_encodes<pqxx::encoding_group::shift_jis_2004>(cx);
+#else
+  PQXX_CHECK_THROWS(
+    check_stream_to_encodes<pqxx::encoding_group::sjis>(cx),
+    pqxx::usage_error);
+  PQXX_CHECK_THROWS(
+    check_stream_to_encodes<pqxx::encoding_group::shift_jis_2004>(cx),
+    pqxx::usage_error);
+#endif
 }
 
 
@@ -660,11 +673,14 @@ template<>
 constexpr std::string_view attack<pqxx::encoding_group::two_tier>{"\xa5\\"};
 template<>
 constexpr std::string_view attack<pqxx::encoding_group::gb18030>{"\x95\\"};
+
+#ifdef PQXX_ENABLE_SJIS
 template<>
 constexpr std::string_view attack<pqxx::encoding_group::sjis>{"\x95\\"};
 template<>
 constexpr std::string_view attack<pqxx::encoding_group::shift_jis_2004>{
   "\x95\\"};
+#endif
 
 
 /// The respective attack strings, but encoded in UTF-8.
@@ -675,12 +691,15 @@ constexpr std::string_view safe_attack<pqxx::encoding_group::two_tier>{
 template<>
 constexpr std::string_view safe_attack<pqxx::encoding_group::gb18030>{
   "\xe6\x98\x9e"};
+
+#ifdef PQXX_ENABLE_SJIS
 template<>
 constexpr std::string_view safe_attack<pqxx::encoding_group::sjis>{
   "\xe8\xa1\xa8"};
 template<>
 constexpr std::string_view safe_attack<pqxx::encoding_group::shift_jis_2004>{
   safe_attack<pqxx::encoding_group::sjis>};
+#endif
 
 
 /// Verify that streaming in ENC is resilient to ASCII embedding attacks.
@@ -729,8 +748,11 @@ void test_stream_to_handles_embedded_special_values(pqxx::test::context &)
   check_attack<pqxx::encoding_group::ascii_safe>(cx);
   check_attack<pqxx::encoding_group::two_tier>(cx);
   check_attack<pqxx::encoding_group::gb18030>(cx);
+
+#ifdef PQXX_ENABLE_SJIS
   check_attack<pqxx::encoding_group::sjis>(cx);
   check_attack<pqxx::encoding_group::shift_jis_2004>(cx);
+#endif
 }
 
 
@@ -740,6 +762,7 @@ void test_stream_to_handles_embedded_special_values(pqxx::test::context &)
  */
 void test_stream_to_escapes_shift_jis_2004_backslash(pqxx::test::context &)
 {
+#ifdef PQXX_ENABLE_SJIS
   // The two-byte character, followed by a newline character.  If we didn't
   // escape that first character, the server would see "\\\n", an escaped
   // newline, and read on into the next row.
@@ -772,6 +795,7 @@ void test_stream_to_escapes_shift_jis_2004_backslash(pqxx::test::context &)
     PQXX_CHECK_EQUAL(out.at(0), "\\\n");
     PQXX_CHECK_EQUAL(out.at(1), "next");
   }
+#endif
 }
 
 

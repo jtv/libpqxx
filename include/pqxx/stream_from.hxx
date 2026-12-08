@@ -92,12 +92,7 @@ public:
    *     https://www.postgresql.org/docs/current/sql-copy.html
    */
   [[deprecated("Use transaction_base::stream instead.")]] static stream_from
-  query(transaction_base &tx, std::string_view q)
-  {
-#include "pqxx/internal/ignore-deprecated-pre.hxx"
-    return {tx, from_query, q};
-#include "pqxx/internal/ignore-deprecated-post.hxx"
-  }
+  query(transaction_base &, std::string_view, sl = sl::current());
 
   /**
    * @name Streaming data from tables

@@ -622,8 +622,11 @@ public:
   template<std::move_constructible... TYPE>
   [[nodiscard]] auto stream(std::string_view query, sl loc = sl::current()) &
   {
+    auto const c{make_context(loc)};
+    pqxx::internal::refuse_sjis(c.enc, loc);
     return pqxx::internal::stream_query<TYPE...>{
-      *this, query, make_context(loc)};
+      *this, query, pqxx::internal::get_char_finder<'\t', '\\'>(c.enc, loc),
+      c};
   }
 
   /// Perform a streaming query, and for each result row, call `func`.

@@ -70,8 +70,12 @@ public:
   using line_handle = std::unique_ptr<char[], void (*)(void const *)>;
 
   /// Execute `query` on `tx`, stream results.
+  /** @param finder must be a pointer to a character finder for `\t` (tab) and
+   *     `\\` (backslash) in the prevailing client encoding.
+   */
   inline stream_query(
-    transaction_base &tx, std::string_view query, conversion_context c);
+    transaction_base &tx, std::string_view query, char_finder_func *finder,
+    conversion_context c);
 
   stream_query(stream_query const &) = delete;
   stream_query(stream_query &&) = delete;
@@ -145,13 +149,6 @@ public:
   std::pair<line_handle, std::size_t> read_line(sl) &;
 
 private:
-  /// Look up a char_finder_func.
-  /** This is the only encoding-dependent code in the class.  All we need to
-   * store after that is this function pointer.
-   */
-  PQXX_PURE PQXX_RETURNS_NONNULL static inline char_finder_func *
-  get_finder(transaction_base const &tx, sl);
-
   /// Scan and unescape a field into the row buffer.
   /** The row buffer is `m_row`.
    *
