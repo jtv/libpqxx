@@ -122,6 +122,7 @@ tools and services:
 * Multiple tools built into Valgrind.
 * Anthropic's [Project Glasswing](https://www.anthropic.com/glasswing).
 * Facebook's [Infer](https://fbinfer.com/) static checker.
+* GitHub's [Dependabot](https://github.com/dependabot).
 
 These can catch a lot of hazards, but _security is never complete._  Your
 contribution is welcome!
