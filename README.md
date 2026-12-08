@@ -379,6 +379,7 @@ Quick checklist:
 
 * What's the problem you're solving?  Could be as little as "this is just
   nicer" or as much as "here's a crash I resolved."
+* Is the material you're contributing yours to share?
 * Is it clear to someone who doesn't have much time, or hasn't just been
   knee-deep in the subject like you probably have?
 * Tests!  Really, really helpful if you include a test.
