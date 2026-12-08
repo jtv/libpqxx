@@ -129,21 +129,23 @@ void test_stream_reads_arrays(pqxx::test::context &)
   PQXX_CHECK_EQUAL(count, 1);
 
   count = 0;
-  cx.set_client_encoding("SJIS");
 
-  // Some SJIS-encoded strings with multibyte characters that happen to contain
-  // bytes with the same numeric values as the ASCII characters for backslash
-  // and a closing brace.  If we were to parse this in the wrong encoding
-  // group, things would go horribly wrong.
-  auto const painful_array{"SELECT ARRAY['\x81\x5c', '\x81\x7d']"};
+  cx.set_client_encoding("BIG5");
+
+  // Some multibyte characters happen to contain bytes with the same numeric
+  // values as the ASCII characters for backslash or a closing brace.  If we
+  // were to parse this in the wrong encoding group, things would go horribly
+  // wrong.
+  auto const painful_array{"SELECT ARRAY['\xa5\x5c', '\xa4\x7d']"};
+
   for (auto [a] : tx.stream<pqxx::array<std::string>>(painful_array))
   {
     PQXX_CHECK_EQUAL(a.dimensions(), 1u);
     auto const sizes{a.sizes()};
     PQXX_CHECK_EQUAL(std::size(sizes), 1u);
     PQXX_CHECK_EQUAL(sizes[0], 2u);
-    PQXX_CHECK_EQUAL(a[0], "\x81\x5c");
-    PQXX_CHECK_EQUAL(a[1], "\x81\x7d");
+    PQXX_CHECK_EQUAL(a[0], "\xa5\x5c");
+    PQXX_CHECK_EQUAL(a[1], "\xa4\x7d");
     ++count;
   }
   PQXX_CHECK_EQUAL(count, 1);
@@ -161,7 +163,8 @@ void test_stream_parses_awkward_strings(pqxx::test::context &)
   // characters, such as quotes and backslashes.  It is crucial that we parse
   // those properly.  A byte-for-byte scan could find special ASCII characters
   // that aren't really there.
-  cx.set_client_encoding("SJIS");
+  cx.set_client_encoding("BIG5");
+
   pqxx::work tx{cx};
   tx.exec("CREATE TEMP TABLE nasty(id integer, value varchar)").no_rows();
   tx.exec(
@@ -178,10 +181,10 @@ void test_stream_parses_awkward_strings(pqxx::test::context &)
 
   if (not ascii_db)
   {
-    // An SJIS multibyte character that ends in a byte that happens to be the
-    // ASCII value for a backslash.  This is one example of how an SJIS SQL
-    // injection can break out of a string.
-    tx.exec("INSERT INTO nasty(id, value) VALUES (6, '\x81\x5c')").no_rows();
+    // A multibyte character that ends in a byte that happens to be the ASCII
+    // value for a backslash.  This is one example of how SQL injection can
+    // break out of a string.
+    tx.exec("INSERT INTO nasty(id, value) VALUES (6, '\xa5\x5c')").no_rows();
   }
 
   std::vector<std::optional<std::string>> values;
@@ -201,8 +204,9 @@ void test_stream_parses_awkward_strings(pqxx::test::context &)
   PQXX_CHECK_EQUAL(values.at(3).value_or("empty"), "'NULL'");
   PQXX_CHECK_EQUAL(values.at(4).value_or("empty"), "\t");
   PQXX_CHECK_EQUAL(values.at(5).value_or("empty"), "\\\\\\\n\\\\");
+
   if (not ascii_db)
-    PQXX_CHECK_EQUAL(values.at(6).value_or("empty"), "\x81\x5c");
+    PQXX_CHECK_EQUAL(values.at(6).value_or("empty"), "\xa5\x5c");
 }
 
 
@@ -293,6 +297,7 @@ template<> struct string_traits<limited_type> final
 };
 } // namespace pqxx
 
+
 namespace
 {
 void test_stream_only_requires_move_constructor(pqxx::test::context &tctx)
@@ -309,6 +314,33 @@ void test_stream_only_requires_move_constructor(pqxx::test::context &tctx)
   PQXX_CHECK(found);
 }
 
+
+void test_stream_refuses_sjis(pqxx::test::context &)
+{
+  std::string_view query{"SELECT generate_series(1, 10)"};
+  pqxx::connection cx;
+
+#ifdef PQXX_ENABLE_SJIS
+  pqxx::work tx{cx};
+  cx.set_client_encoding("SJIS");
+  for (auto const &i : tx.stream<int>(query)) std::ignore = i;
+  cx.set_client_encoding("SHIFT_JIS_2004");
+  for (auto const &i : tx.stream<int>(query)) std::ignore = i;
+#else
+  cx.set_client_encoding("SJIS");
+  {
+    pqxx::work tx{cx};
+    PQXX_CHECK_THROWS(std::ignore = tx.stream<int>(query), pqxx::usage_error);
+  }
+  cx.set_client_encoding("SHIFT_JIS_2004");
+  {
+    pqxx::work tx{cx};
+    PQXX_CHECK_THROWS(std::ignore = tx.stream<int>(query), pqxx::usage_error);
+  }
+#endif
+}
+
+
 PQXX_REGISTER_TEST(test_stream_handles_empty);
 PQXX_REGISTER_TEST(test_stream_does_escaping);
 PQXX_REGISTER_TEST(test_stream_reads_simple_values);
@@ -320,4 +352,5 @@ PQXX_REGISTER_TEST(test_stream_parses_awkward_strings);
 PQXX_REGISTER_TEST(test_stream_handles_nulls_in_all_places);
 PQXX_REGISTER_TEST(test_stream_handles_empty_string);
 PQXX_REGISTER_TEST(test_stream_only_requires_move_constructor);
+PQXX_REGISTER_TEST(test_stream_refuses_sjis);
 } // namespace

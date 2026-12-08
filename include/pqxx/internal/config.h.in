@@ -1,4 +1,5 @@
 // NOLINT(llvm-header-guard)
+#undef PQXX_ENABLE_SJIS
 #undef PQXX_HAVE_ASSUME
 #undef PQXX_HAVE_CHARCONV_FLOAT
 #undef PQXX_HAVE_CXA_DEMANGLE

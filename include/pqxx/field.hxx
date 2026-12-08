@@ -591,7 +591,7 @@ public:
     "Avoid pqxx::array_parser.  "
     "Instead, use as_sql_array() to convert to "
     "pqxx::array.")]] [[nodiscard]] array_parser
-  as_array() const & noexcept
+  as_array() const &
   {
 #include "pqxx/internal/ignore-deprecated-pre.hxx"
     return array_parser{c_str(), m_home.get_encoding_group()};

@@ -38,6 +38,8 @@ namespace pqxx
 template<not_at_all_borrowed... T>
 inline void parse_composite(ctx c, std::string_view text, T &...fields)
 {
+  pqxx::internal::refuse_sjis(c.enc, c.loc);
+
   static constexpr auto num_fields{sizeof...(T)};
   static_assert(num_fields > 0);
 

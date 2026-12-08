@@ -163,7 +163,7 @@ using testfunc = void (*)(pqxx::test::context &);
 /// Maximum number of tests in the test suite.
 /** If this should prove insufficient, increase it.
  */
-constexpr inline std::size_t max_tests{1000};
+constexpr inline std::size_t max_tests{500};
 
 
 /// The test suite.
@@ -579,13 +579,13 @@ inline void check_throws_exception(
 // Takes an optional failure description as an 2nd argument.
 #  define PQXX_CHECK_THROWS_EXCEPTION(action, ...)                            \
     pqxx::test::check_throws_exception(                                       \
-      ([&]() { return action, 0; }), #action, ##__VA_ARGS__)
+      ([&]() { return (action), 0; }), #action, ##__VA_ARGS__)
 
 // Verify that "action" throws "exception_type" (which is not std::exception).
 // Takes an optional failure description as an 2nd argument.
 #  define PQXX_CHECK_THROWS(action, exception_type, ...)                      \
     pqxx::test::check_throws<exception_type>(                                 \
-      ([&] { return action, 0; }), #action, ##__VA_ARGS__)
+      ([&] { return (action), 0; }), #action, ##__VA_ARGS__)
 
 
 // Verify that "value" is between "lower" (inclusive) and "upper" (exclusive).
@@ -600,13 +600,13 @@ inline void check_throws_exception(
 // Takes an optional failure description as an 2nd argument.
 #  define PQXX_CHECK_THROWS_EXCEPTION(action, ...)                            \
     pqxx::test::check_throws_exception(                                       \
-      ([&]() { return action, 0; }), #action __VA_OPT__(, ) __VA_ARGS__)
+      ([&]() { return (action), 0; }), #action __VA_OPT__(, ) __VA_ARGS__)
 
 // Verify that "action" throws "exception_type" (which is not std::exception).
 // Takes an optional failure description as an 2nd argument.
 #  define PQXX_CHECK_THROWS(action, exception_type, ...)                      \
     pqxx::test::check_throws<exception_type>(                                 \
-      ([&] { return action, 0; }), #action __VA_OPT__(, ) __VA_ARGS__)
+      ([&] { return (action), 0; }), #action __VA_OPT__(, ) __VA_ARGS__)
 
 
 // Verify that "value" is between "lower" (inclusive) and "upper" (exclusive).

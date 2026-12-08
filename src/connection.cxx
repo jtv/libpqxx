@@ -1332,8 +1332,9 @@ std::string pqxx::connection::esc_like(
   if (sz == 0u)
     return "";
   auto const data{std::data(text)};
-  auto const finder{pqxx::internal::get_char_finder<'_', '%'>(
-    effective_encoding_group(loc), loc)};
+  auto const enc{effective_encoding_group(loc)};
+  pqxx::internal::refuse_sjis(enc, loc);
+  auto const finder{pqxx::internal::get_char_finder<'_', '%'>(enc, loc)};
 
   // We're going to loop in a counterintuitive order.  First we look for the
   // end of the leading sequence of unremarkable characters.
