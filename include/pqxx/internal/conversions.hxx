@@ -276,7 +276,7 @@ constexpr T fake_from_string_integer(std::string_view text, ctx c)
   using limits = std::numeric_limits<T>;
 
   if (std::empty(text))
-    throw conversion_error{"Expeced integer, got empty string.", c.loc};
+    throw conversion_error{"Expected integer, got empty string.", c.loc};
 
   // Built-in operators like + and * for short return int.
   using computation_type = decltype(std::declval<T>() + 1);
@@ -1028,7 +1028,7 @@ from_string(std::string_view text, TYPE &value, ctx c = {})
   else
   {
     // There's no suitable `TYPE::resize()`.  But perhaps the caller has
-    // ensured that `value` is already te right size.
+    // ensured that `value` is already the right size.
     if (std::size(value) != size)
       throw conversion_error{
         std::format(
