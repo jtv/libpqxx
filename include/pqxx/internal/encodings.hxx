@@ -399,7 +399,7 @@ PQXX_PURE PQXX_INLINE_ONLY PQXX_HOT
 
 /// If `enc` is a Shift-JIS encoding, refuse to parse text.
 inline constexpr void
-refuse_sjis_parse([[maybe_unused]] encoding_group enc, [[maybe_unused]] sl loc)
+refuse_sjis([[maybe_unused]] encoding_group enc, [[maybe_unused]] sl loc)
 {
 #ifndef PQXX_ENABLE_SJIS
   if ((enc == encoding_group::sjis) or (enc == encoding_group::shift_jis_2004))
@@ -431,7 +431,7 @@ PQXX_PURE PQXX_RETURNS_NONNULL PQXX_INLINE_COV
   static_assert((... and (static_cast<unsigned char>(NEEDLE) < 0x80)));
 
   if constexpr (((NEEDLE == '\\') or ...))
-    refuse_sjis_parse(enc, loc);
+    refuse_sjis(enc, loc);
 
   switch (enc)
   {
@@ -480,7 +480,7 @@ PQXX_PURE PQXX_RETURNS_NONNULL PQXX_INLINE_COV
   get_escape_finder(encoding_group enc, sl loc)
 {
   if constexpr (((NEEDLE == '\\') or ...))
-    refuse_sjis_parse(enc, loc);
+    refuse_sjis(enc, loc);
   if (enc == encoding_group::shift_jis_2004)
     return pqxx::internal::find_escapable_char<
       encoding_group::shift_jis_2004, NEEDLE...>;

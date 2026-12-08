@@ -350,7 +350,7 @@ template<typename T>
 PQXX_INLINE_COV inline constexpr composite_field_parser<T>
 specialize_parse_composite_field(conversion_context const &c)
 {
-  refuse_sjis_parse(c.enc, c.loc);
+  refuse_sjis(c.enc, c.loc);
   switch (c.enc)
   {
   case encoding_group::unknown:

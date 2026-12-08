@@ -623,7 +623,7 @@ public:
   [[nodiscard]] auto stream(std::string_view query, sl loc = sl::current()) &
   {
     auto const c{make_context(loc)};
-    pqxx::internal::refuse_sjis_parse(c.enc, loc);
+    pqxx::internal::refuse_sjis(c.enc, loc);
     return pqxx::internal::stream_query<TYPE...>{
       *this, query, pqxx::internal::get_char_finder<'\t', '\\'>(c.enc, loc),
       c};

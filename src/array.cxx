@@ -28,7 +28,7 @@ namespace pqxx
 template<encoding_group ENC>
 std::size_t array_parser::scan_double_quoted_string(sl loc) const
 {
-  pqxx::internal::refuse_sjis_parse(ENC, loc);
+  pqxx::internal::refuse_sjis(ENC, loc);
   return pqxx::internal::scan_double_quoted_string<ENC>(m_input, m_pos, loc);
 }
 
@@ -73,7 +73,7 @@ array_parser::parse_unquoted_string(std::size_t end, sl loc) const
 array_parser::array_parser(std::string_view input, encoding_group enc) :
         m_input{input}, m_impl{specialize_for_encoding(enc, sl::current())}
 {
-  pqxx::internal::refuse_sjis_parse(enc, sl::current());
+  pqxx::internal::refuse_sjis(enc, sl::current());
 }
 
 

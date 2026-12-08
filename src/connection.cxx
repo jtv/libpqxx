@@ -1333,7 +1333,7 @@ std::string pqxx::connection::esc_like(
     return "";
   auto const data{std::data(text)};
   auto const enc{effective_encoding_group(loc)};
-  pqxx::internal::refuse_sjis_parse(enc, loc);
+  pqxx::internal::refuse_sjis(enc, loc);
   auto const finder{pqxx::internal::get_char_finder<'_', '%'>(enc, loc)};
 
   // We're going to loop in a counterintuitive order.  First we look for the
