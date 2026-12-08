@@ -60,7 +60,7 @@ Quick checklist:
   smaller patches.  Not always possible, but soooo much better.
 * Try to follow the existing style.
 
-The signoff is your "signature" under the [Digital Certificate of Origin](
+The signoff is your "signature" under the [Developer Certificate of Origin](
     https://developercertificate.org/
 ) or DCO.  It says that you are legally entitled to contribute those changes
 to the project.  You'll need it on every commit, but there's ways of adding it
