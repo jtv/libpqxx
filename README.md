@@ -325,6 +325,12 @@ options that change the code they produce in incompatible ways.  Mixing files
 from different kinds of builds can lead to link errors, or worse, crashes.
 
 
+Contributing
+------------
+
+You read all the way to here?  Awesome.  Next see `CONTRIBUTING.md`.
+
+
 -----
 
 [![OpenSSF Baseline](

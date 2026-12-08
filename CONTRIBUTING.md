@@ -25,7 +25,8 @@ You may want to give the front page at https://www.contribution-guide.org/ a
 read.  No need to be "perfect," but below are some ideas on "good":
 
 
-### Filing bugs
+Filing bugs
+-----------
 
 Create an "Issue" [on GitHub](https://github.com/jtv/libpqxx/issues).
 
@@ -39,7 +40,8 @@ Quick checklist:
   relevant._
 
 
-### Submitting patches
+Submitting patches
+------------------
 
 Create a "Pull Request" [on GitHub](https://github.com/jtv/libpqxx/pulls).
 
@@ -69,7 +71,8 @@ later if you forget.  (More details are [available on the Internet](
 ).)
 
 
-### Reporting vulnerabilities
+Reporting vulnerabilities
+-------------------------
 
 Many bugs can be used as attack vectors, so don't sweat the distinction too
 much.  If you're not sure whether it's a "vulnerability" or just a "bug," and
@@ -79,7 +82,8 @@ just call it a potential vulnerability.
 See `SECURITY.md` for more guidance on reporting these.
 
 
-### The Dreaded AI Section
+The Dreaded AI Section
+----------------------
 
 What's the project's policy on AI-generated contributions?  In a word: "Meh."
 
