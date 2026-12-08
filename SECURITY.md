@@ -72,19 +72,20 @@ that lets outside users enter SQL statements.  That would be a very bad idea
 unless the application isolates and controls the environment very tightly.  In
 a situation like that, you can't do much to prevent abuse at the level where
 libpqxx sits.  And so the solution to a vulnerability like that may be just to
-document "don't do this unless you really know what you're doing."  Or even
-sometimes to assume that people know better.
+document "don't do this unless you really know what you're doing," or even to
+decide that the risk isn't worth addressing.
 
-When it comes to libpqxx security, we assume that the application is not trying
-to circumvent security, and the run-time environment is set up with appropriate
-care.  At the other end, we assume that the application takes care to connect
-to a genuine PostgreSQL database and not a malicious proxy or imitation.
+When it comes to libpqxx security, we assume that parts of the application
+itself are not trying to circumvent its own security, and the run-time
+environment is set up with appropriate care.  At the other end, the application
+should ensure that it's really connecting to a PostgreSQL server and not a
+fake.
 
 
 What happens next
 -----------------
 
-Expect a reply within the week, typically much faster.  Bear in mind this is a
+Expect a reply within a week, typically much faster.  Bear in mind this is a
 small project: it's mostly "best effort" from just one or two people in their
 spare time.  A clear, self-contained report is appreciated, but be prepared
 for a conversation.
@@ -95,18 +96,17 @@ priority).  So aspects like the severity and potential fallout of the bug may
 not even matter!  They matter mostly for determining whether a fix is worth
 the trouble, and how to handle disclosure.
 
-At the time of writing I have never filed a CVE, so if you feel that's an
-appropriate thing to do, some hand-holding may be useful.
+Do you feel the vulnerability needs to be registered as a CVE?  Then please
+explain the need in your report.
 
-Assuming there's a code or documentation fix, it may come under a muted
-description like "fixed a crash" or "compute this in a different order."  The
-idea is not to scream from the rooftops that everyone running an older version
-may be open to attack.  (Modern AI may make this practice moot; we'll see.)
+Assuming there's a code or documentation fix, we'll aim to get it released
+within 60 days.  It may be committed initially under a muted description like
+"fixed a crash" or "compute this in a different order."  The idea is not to
+scream from the rooftops that everyone may be open to attack before a fixed
+version is available.  (Modern AI may make this practice moot; we'll see.)
+
 Once we publish a release containing the fix, the release notes will say that
 there are particular security fixes and it's important to upgrade.
-
-If you would like to stay updated on this process, e.g. for deferred
-disclosure, please bring it up in your vulnerability report.
 
 
 What we're doing already
