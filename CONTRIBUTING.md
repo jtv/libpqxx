@@ -16,10 +16,11 @@ There are many ways to contribute back to libpqxx:
 First thing for all of them: _Your contribution does not need to be perfect._
 
 There are long lists of what "perfect" looks like.  If you have time for that,
-it will be appreciated.  But mostly this section is here because some security
-standards require one.  If you file a bug, we'll talk to get any further
-details we need.  If you submit a patch, we'll ask for any fixes we think it
-needs, and maybe polish the little things afterwards.
+it will be appreciated.  But we try to make contribution easy.  This whole
+file exists mostly just because some security standards require it.  If you
+file a bug, we'll talk to get any further details we need.  If you submit a
+patch, we'll ask for any fixes we think it needs, and maybe polish the little
+things afterwards.  The process is light, pragmatic, and thus sustainable.
 
 You may want to give the front page at https://www.contribution-guide.org/ a
 read.  No need to be "perfect," but below are some ideas on "good":
@@ -65,8 +66,8 @@ Quick checklist:
 The signoff is your "signature" under the [Developer Certificate of Origin](
     https://developercertificate.org/
 ) or DCO.  It says that you are legally entitled to contribute those changes
-to the project.  You'll need it on every commit, but there's ways of adding it
-later if you forget.  (More details are [available on the Internet](
+to the project.  You'll need it on every commit, but there are ways of adding
+it later if you forget.  (More details are [available on the Internet](
     https://www.secondstate.io/articles/dco/
 ).)
 
@@ -91,5 +92,5 @@ We can't stop you from using LLMs to generate code.  We can't generally even
 _know_ whether you did.  So why get worked up over it?
 
 So the patch gets judged on its merits, not on what you say about how you made
-it.  If that means we get too many patches, we'll just have get lazier and
+it.  If that means we get too many patches, we'll just have to get lazier and
 stricter about accepting them.
