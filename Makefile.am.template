@@ -17,8 +17,8 @@ AUTOMAKE_OPTIONS = subdir-objects serial-tests
 # doing anything like installing the headers.  I'm not sure it matters.
 SUBDIRS = . include
 
-EXTRA_DIST = autogen.sh Makefile.am.template README.md VERSION \
-	requirements.json .clang-format .clang-tidy .cmake-format \
+EXTRA_DIST = autogen.sh CONTRIBUTING.md Makefile.am.template README.md \
+	requirements.json VERSION .clang-format .clang-tidy .cmake-format \
 	.inferconfig .lcovrc .lgtm.yml .lift .mdlrc .mdl_style.rb .yamllint \
 	doc/Doxyfile include/pqxx/version.hxx.template \
 	src/pqxx-source.hxx include/pqxx/doc/mainpage.md.template \
