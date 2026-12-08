@@ -63,7 +63,10 @@ Quick checklist:
 The signoff is your "signature" under the [Digital Certificate of Origin](
     https://developercertificate.org/
 ) or DCO.  It says that you are legally entitled to contribute those changes
-to the project.
+to the project.  You'll need it on every commit, but there's ways of adding it
+later if you forget.  (More details are [available on the Internet](
+    https://www.secondstate.io/articles/dco/
+).)
 
 
 ### Reporting vulnerabilities
