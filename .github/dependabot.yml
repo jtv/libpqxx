@@ -10,3 +10,8 @@ updates:
     directory: /doc
     schedule:
       interval: daily
+
+  - package-ecosystem: docker
+    directory: /.oss-scanner
+    schedule:
+      interval: weekly
