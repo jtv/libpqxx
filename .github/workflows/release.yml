@@ -26,14 +26,13 @@ jobs:
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: "Install build tools"
-        run: "./tools/install-deps.sh ubuntu gcc >/tmp/vars.sh"
+        run: "echo wtf\ dude >&2 && ./tools/install-deps.sh ubuntu gcc >/tmp/vars.sh"
 
       - name: "Build distribution tarball"
         env:
           TAG: ${{ github.event.release.tag_name }}
           CXXFLAGS: "-O0 -std=c++26"
         run: |
-          echo "Installing..." >&2
           . /tmp/vars.sh
           ./autogen.sh
           ./configure
