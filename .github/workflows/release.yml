@@ -32,7 +32,7 @@ jobs:
         env:
           TAG: ${{ github.event.release.tag_name }}
         run: |
-          export CXXFLAGS='-O0 -std=c++26"
+          export CXXFLAGS='-O0 -std=c++26'
           autoreconf -fi
           ./configure
           make distcheck
