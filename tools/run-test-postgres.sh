@@ -120,6 +120,9 @@ then
             >postgres-start-stdout.log 2>postgres-start-stderr.log \
             </dev/null
     else
+echo "*****" # XXX:
+ls -l "$PGBIN" # XXX:
+echo "*****" # XXX:
         # Same thing, but "su" to postgres user.
         banner "initdb"
         su "$RUN_AS" -c "$RUN_INITDB"
