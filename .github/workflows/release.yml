@@ -29,9 +29,12 @@ jobs:
         # GitHub's Ubuntu images won't install the PostgreSQL packages we
         # need, apparently because they are built to install _some_ of them
         # off the upstream PostgreSQL package repository, and then configured
-        # no longer to access that repository.  So we need to set up access to
-        # that repository again.
+        # no longer to access that repository.  And of course the versions in
+        # the different repositories don't quite match.  So we need to remove
+        # the installed packages and set up access to the postgres repository
+        # again.
         run: |
+          sudo apt-get --purge remove -y 'postgresql*' libpq-dev libpq5
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo ./tools/install-deps.sh ubuntu g++ >/tmp/vars.sh
 

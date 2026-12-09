@@ -120,15 +120,6 @@ then
             >postgres-start-stdout.log 2>postgres-start-stderr.log \
             </dev/null
     else
-echo "*****" # XXX:
-echo "${PGCTL}" # XXX:
-echo "*****" # XXX:
-find /usr /opt -name pg_ctl # XXX:
-echo "*****" # XXX:
-echo "${PGBIN:-}" # XXX
-echo "*****" # XXX:
-ls -l ${PGBIN:-} # XXX:
-echo "*****" # XXX:
         # Same thing, but "su" to postgres user.
         banner "initdb"
         su "$RUN_AS" -c "$RUN_INITDB"
