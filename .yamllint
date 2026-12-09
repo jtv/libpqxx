@@ -2,6 +2,6 @@
 pqxx:
   extends: default
   rules:
-    line-length: 
+    line-length:
       max: 80
       allow-non-breakable-words: true
