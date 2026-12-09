@@ -5,6 +5,7 @@ name: "Release"
   release:
     types: [published]
   workflow_dispatch:  # XXX: For testing.
+  pull_request:  # XXX: For testing.
 
 permissions: read-all
 
