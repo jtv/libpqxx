@@ -33,7 +33,7 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
           CXXFLAGS: "-O0 -std=c++26"
         run: |
-          echo "Installing..."
+          echo "Installing..." >&2
           . /tmp/vars.sh
           ./autogen.sh
           ./configure
