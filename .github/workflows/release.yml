@@ -51,6 +51,7 @@ jobs:
         run: gh release upload "$TAG" dist/*
 
       - id: hash
+        if: github.event_name == 'release'  # XXX: For testing.
         run: "\
             echo \"hashes=$(cd dist && sha256sum -- * | base64 -w0)\" \
                 >> \"$GITHUB_OUTPUT\""
