@@ -121,7 +121,13 @@ then
             </dev/null
     else
 echo "*****" # XXX:
-ls -l "$PGBIN" # XXX:
+echo "${PGCTL}" # XXX:
+echo "*****" # XXX:
+which pg_ctl # XXX:
+echo "*****" # XXX:
+echo "${PGBIN:-none}" # XXX
+echo "*****" # XXX:
+ls -l "${PGBIN:-}" # XXX:
 echo "*****" # XXX:
         # Same thing, but "su" to postgres user.
         banner "initdb"
