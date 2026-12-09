@@ -123,7 +123,7 @@ then
 echo "*****" # XXX:
 echo "${PGCTL}" # XXX:
 echo "*****" # XXX:
-which pg_ctl # XXX:
+find /usr /opt -name pg_ctl # XXX:
 echo "*****" # XXX:
 echo "${PGBIN:-}" # XXX
 echo "*****" # XXX:
