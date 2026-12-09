@@ -8,7 +8,8 @@ name: 'Scorecard supply-chain security'
 'on':
   # For the Branch-Protection check. Only the default branch is supported.
   # See:
-  # https://github.com/ossf/scorecard/blob/main/docs/checks.md#branch-protection
+  # https://github.com/ossf/scorecard/blob/main/docs/checks.md
+  # under #branch-protection
   branch_protection_rule:
   # Keeps the Maintained check updated. See:
   # https://github.com/ossf/scorecard/blob/main/docs/checks.md#maintained
@@ -66,9 +67,7 @@ jobs:
 
       - name: 'Upload to code scanning'
         if: ${{ always() }}
-        # v4.39.5
-        uses: "\
-            github/codeql-action/upload-\
-            sarif@915412ff23e8b7659517e607487dbeae018f2934"
+        # yamllint disable-line rule:line-length
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934"  # v4.39.5
         with:
           sarif_file: results.sarif
