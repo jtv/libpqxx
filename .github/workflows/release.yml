@@ -17,7 +17,7 @@ jobs:
     outputs:
       hashes: ${{ steps.hash.outputs.hashes }}
     steps:
-      # yaml-lint disable-line rule:line-length
+      # yamllint disable-line rule:line-length
       - uses: actions/checkout@@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
@@ -61,7 +61,7 @@ jobs:
       actions: read      # To read the workflow run details.
       id-token: write    # For keyless Sigstore signing via GitHub OIDC.
       contents: write    # To attach multiple.intoto.jsonl to the release.
-    # yaml-lint disable-line rule:line-length
+    # yamllint disable-line rule:line-length
     uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.1.0
     with:
       base64-subjects: ${{ needs.package.outputs.hashes }}
