@@ -1,0 +1,66 @@
+---
+
+name: release
+
+"on":
+  release:
+    types: [published]
+  workflow_dispatch: # XXX: For testing.
+
+permissions: read-all
+
+jobs:
+  package:
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    outputs:
+      hashes: ${{ steps.hash.outputs.hashes }}
+    steps:
+      - uses: actions/checkout@@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "Allow git to work here despite different ownership."
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: "Install build tools"
+        run: "./tools/install-dependencies.sh ubuntu gcc"
+
+      - name: "Build distribution tarball"
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          export CXXFLAGS='-O0 -std=c++26"
+          autoreconf -fi
+          ./configure
+          make distcheck
+          mkdir dist
+          mv -- *.tar.* dist/
+          # Fail if the version in AC_INIT doesn't match the release tag.
+          ls dist | grep -qF -- "-${TAG#v}.tar" ||
+              { echo "tarball version != tag $TAG"; exit 1; }
+          (cd dist && sha256sum -- * > SHA256SUMS)
+
+      - name: "Upload release assets"
+        if: github.event_name == 'release'  # XXX: For testing.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" dist/*
+
+      - id: hash
+        run: "\
+            echo \"hashes=$(cd dist && sha256sum -- * | base64 -w0)\" \
+                >> \"$GITHUB_OUTPUT\""
+
+  provenance:
+    needs: package
+    permissions:
+      actions: read      # To read the workflow run details.
+      id-token: write    # For keyless Sigstore signing via GitHub OIDC.
+      contents: write    # To attach multiple.intoto.jsonl to the release.
+    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.1.0
+    with:
+      base64-subjects: ${{ needs.package.outputs.hashes }}
+      upload-assets: true
