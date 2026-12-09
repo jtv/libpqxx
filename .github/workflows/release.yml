@@ -39,7 +39,7 @@ jobs:
         run: |
           . /tmp/vars.sh
           sudo --preserve-env=PGDATA,PGHOST \
-            ./tools/run-test-postgres.sh postgres
+            bash -x ./tools/run-test-postgres.sh postgres
 
       - name: "Build distribution tarball"
         env:
