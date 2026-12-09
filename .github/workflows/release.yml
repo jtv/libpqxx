@@ -4,7 +4,7 @@ name: "Release"
 "on":
   release:
     types: [published]
-  workflow_dispatch:  # XXX: For testing.
+  workflow_dispatch:  # XXX: For testing.  Remove before flight.
   pull_request:  # XXX: For testing.
 
 permissions: read-all
