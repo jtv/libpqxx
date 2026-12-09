@@ -11,7 +11,7 @@ permissions: read-all
 
 jobs:
   package:
-    runs-on: ubuntu-26.10
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
     outputs:
@@ -26,11 +26,14 @@ jobs:
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: "Install build tools"
-        # For some reason in the GitHub Ubuntu 26.04 image, we can't install
-        # just postgresql-server because "postgresql-client is not selected
-        # for install."
-        run: "sudo ./tools/install-deps.sh ubuntu g++ postgresql-client \
-          >/tmp/vars.sh"
+        # GitHub's Ubuntu images won't install the PostgreSQL packages we
+        # need, apparently because they are built to install _some_ of them
+        # off the upstream PostgreSQL package repository, and then configured
+        # no longer to access that repository.  So we need to set up access to
+        # that repository again.
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo ./tools/install-deps.sh ubuntu g++ >/tmp/vars.sh
 
       - name: "Run database"
         run: ". /tmp/vars.sh && ./tools/run-test-postgres.sh"
