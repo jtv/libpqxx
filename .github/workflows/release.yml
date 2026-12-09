@@ -26,7 +26,7 @@ jobs:
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: "Install build tools"
-        run: "bash ./tools/install-dependencies.sh ubuntu gcc"
+        run: "bash ./tools/install-deps.sh ubuntu gcc"
 
       - name: "Build distribution tarball"
         env:
