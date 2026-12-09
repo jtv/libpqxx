@@ -38,7 +38,7 @@ jobs:
       - name: "Run database"
         run: |
           . /tmp/vars.sh
-          sudo --preserve-env=PGDATA ./tools/run-test-postgres.sh postgres"
+          sudo --preserve-env=PGDATA ./tools/run-test-postgres.sh postgres
 
       - name: "Build distribution tarball"
         env:
