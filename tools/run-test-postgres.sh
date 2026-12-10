@@ -13,6 +13,13 @@
 #
 # If the PostgreSQL binaries (initdb, createdb etc.) are not in the command
 # path, set PGBIN to their location, ending in a trailing slash.
+#
+# Usage: run-test-postgres.sh [RUN_AS [ME]]
+#
+# RUN_AS is the user identity under which the script should do its database
+# creation and setup work.  It defaults to the current user.
+#
+# ME is the user identity that will want to connect to the database.
 
 set -Cue -o pipefail
 
@@ -29,8 +36,9 @@ then
 fi
 
 LOG="postgres.log"
-ME="$(whoami)"
-RUN_AS="${1:-$ME}"
+RUNNING_AS="$(whoami)"
+RUN_AS="${1:-$RUNNING_AS}"
+ME="${2:-$RUNNING_AS}"
 
 mkdir -p -- "$PGDATA" "$PGHOST"
 
@@ -138,21 +146,25 @@ banner "createuser $ME"
 if [ "$RUN_AS" != "$ME" ]
 then
     HAVE_ROLE=$(
-        $PSQL -d postgres -tAc "SELECT 1 FROM pg_roles WHERE rolname = '$ME'")
+        $PSQL -d "$RUN_AS" -tAc "SELECT 1 FROM pg_roles WHERE rolname = :'ME'")
     if [ "$HAVE_ROLE" != "1" ]
     then
         su "$RUN_AS" -c "$RUN_CREATEUSER"
     fi
 fi
 
+
 banner "Databases list"
 $PSQL --list
 
+
 banner "Checking for database $ME"
 HAVE_DB=$(
-    PSQL -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = $ME")
+    PSQL -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = :'ME'")
 if [ "$HAVE_DB" != "1" ]
 then
+    # $ME should now have priviliges to create databases, so no need to check
+    # identity.
     banner "createdb $ME"
     $CREATEDB "$ME"
 fi
