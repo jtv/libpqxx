@@ -33,6 +33,8 @@ jobs:
         # the different repositories don't quite match.  So we need to remove
         # the installed packages and set up access to the postgres repository
         # again.
+        env:
+          DEBIAN_FRONTEND: noninteractive
         run: |
           sudo apt-get -q update
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y

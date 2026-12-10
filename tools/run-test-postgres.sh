@@ -129,9 +129,9 @@ then
             </dev/null
     else
         # Same thing, but "su" to postgres user.
-        su "$RUN_AS" -c ". /tmp/vars.sh && $RUN_INITDB"
+        su "$RUN_AS" -c "$RUN_INITDB"
         banner "start postgres"
-        su "$RUN_AS" -c ". /tmp/vars.sh && $RUN_POSTGRES"
+        su "$RUN_AS" -c "$RUN_POSTGRES"
     fi
 
     if ! $PGISREADY --timeout=120
@@ -146,7 +146,7 @@ banner "createuser $ME"
 if [ "$RUN_AS" != "$ME" ]
 then
     HAVE_ROLE=$(
-        $PSQL -d "$RUN_AS" -tAc "SELECT 1 FROM pg_roles WHERE rolname = :'ME'")
+        su "$RUN_AS" -tAc "SELECT 1 FROM pg_roles WHERE rolname = :'ME'")
     if [ "$HAVE_ROLE" != "1" ]
     then
         su "$RUN_AS" -c "$RUN_CREATEUSER"
