@@ -49,11 +49,12 @@ jobs:
         env:
           TAG: ${{ github.event.release.tag_name }}
           CXXFLAGS: "-O0 -std=c++26"
+          DISTCHECK_CONFIGURE_FLAGS: "-O0 -std=c++26"
         run: |
           . /tmp/vars.sh
           ./autogen.sh
           ./configure
-          make distcheck
+          make -j4 distcheck
           mkdir dist
           mv -- *.tar.* dist/
           # Fail if the version in AC_INIT doesn't match the release tag.
