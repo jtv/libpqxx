@@ -36,6 +36,39 @@ Somebody who deserves special mention here: our first Donor-level sponsor is
 Klaus ([@klaussilveira](https://github.com/klaussilveira)).  Thank you, Klaus!
 
 
+Check your download
+-------------------
+
+You can download libpqxx as a source tarball under [Releases](
+    https://github.com/jtv/libpqxx/releases
+) on the project's GitHub page.  The highest version is usually best.  (This
+is usually at the top of the list but sometimes the top one is a recent update
+for an older release.)  But it's also possible that you find it on a mirror
+site.
+
+To verify that the tarball is really an official release tarball, make sure you
+get both the tarball and the `multiple.intoto.jsonl` file that comes with it
+as a separate file.  This is a new feature in 8.1.0; older releases won't have
+it.
+
+Now verify its provenance using the `slsa-verifier` tool.  If you don't have
+it, you can install it with `npm`.
+
+For example, to verify a libpqxx 8.1.0 tarball:
+
+```shell
+slsa-verifier verify-artifact libpqxx-8.1.0.tar.gz \
+    --provenance-path multiple.intoto.jsonl \
+    --source-uri github.com/jtv/libpqxx \
+    --source-tag 8.1.0
+```
+
+This checks that you've got an unmodified official release tarball exactly as
+it is available upstream, in GitHub where it was generated.  Don't leave out
+the `--source-uri` and `--source-tag` options, or you'll leave holes in the
+check that could allow a compromised file through.
+
+
 Upgrade notes
 -------------
 
