@@ -4,8 +4,6 @@ name: "Release"
 "on":
   release:
     types: [published]
-  workflow_dispatch:  # XXX: For testing.
-  pull_request:  # XXX: For testing.
 
 permissions: read-all
 
@@ -68,7 +66,7 @@ jobs:
           (cd dist && sha256sum -- * > SHA256SUMS)
 
       - name: "Upload release assets"
-        if: github.event_name == 'release'  # XXX: For testing.
+        if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
@@ -79,14 +77,16 @@ jobs:
             echo \"hashes=$(cd dist && sha256sum -- * | base64 -w0)\" \
                 >> \"$GITHUB_OUTPUT\""
 
-      - id: Timestamp
-        run: echo "timestamp=$(date -u --iso-8601=seconds)" >>"$GITHUB_OUTPUT"
+      - id: timestamp
+        if: github.event_name != 'release'
+        run: echo "timestamp=$(date -u +%Y%m%dT%H%M%SZ)" >>"$GITHUB_OUTPUT"
+
       - name: "Keep tarball from dry run"
         if: github.event_name != 'release'
         # yamllint disable-line rule:line-length
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: libpqxx-dist-${{ stemps.Timestamp.outputs.timestamp }}
+          name: libpqxx-dist-${{ steps.timestamp.outputs.timestamp }}
           path: dist/
 
   provenance:
