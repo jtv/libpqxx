@@ -122,9 +122,9 @@ then
     else
         # Same thing, but "su" to postgres user.
         banner "initdb"
-        su "$RUN_AS" -c "$RUN_INITDB"
+        su "$RUN_AS" -c ". /tmp/vars.sh && $RUN_INITDB"
         banner "start postgres"
-        su "$RUN_AS" -c "$RUN_POSTGRES"
+        su "$RUN_AS" -c ". /tmp/vars.sh && $RUN_POSTGRES"
     fi
 
     if ! $PGISREADY --timeout=120
