@@ -43,13 +43,13 @@ jobs:
         run: |
           . /tmp/vars.sh
           sudo --preserve-env=PGBIN,PGDATA,PGHOST \
-            ./tools/run-test-postgres.sh postgres
+            ./tools/run-test-postgres.sh $(whoami)
 
       - name: "Build distribution tarball"
         env:
           TAG: ${{ github.event.release.tag_name }}
           CXXFLAGS: "-O0 -std=c++26"
-          DISTCHECK_CONFIGURE_FLAGS: "-O0 -std=c++26"
+          DISTCHECK_CONFIGURE_FLAGS: CXXFLAGS="-O0 -std=c++26"
         run: |
           . /tmp/vars.sh
           ./autogen.sh
