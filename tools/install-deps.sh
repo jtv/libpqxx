@@ -327,7 +327,7 @@ install_ubuntu() {
 
     echo "export PGHOST=/tmp"
     echo "export PATH='$PATH:$HOME/.local/bin'"
-    echo "export PGBIN='$(ls -d /usr/lib/postgresql/*/bin)/'"
+    echo "export PGBIN='$(ls -d /usr/lib/postgresql/*/bin | tail -n1)/'"
 }
 
 
@@ -341,7 +341,7 @@ install_ubuntu_valgrind() {
 
     echo "export PGHOST=/tmp"
     echo "export PATH='$PATH:$HOME/.local/bin'"
-    echo "export PGBIN='$(ls -d /usr/lib/postgresql/*/bin)/'"
+    echo "export PGBIN='$(ls -d /usr/lib/postgresql/*/bin | tail -n1)/'"
 }
 
 
