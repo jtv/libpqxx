@@ -78,12 +78,15 @@ jobs:
         run: "\
             echo \"hashes=$(cd dist && sha256sum -- * | base64 -w0)\" \
                 >> \"$GITHUB_OUTPUT\""
+
+      - id: Timestamp
+        run: echo "timestamp=$(date -u --iso-8601=seconds)" >>"$GITHUB_OUTPUT"
       - name: "Keep tarball from dry run"
-        if: github.event_name != 'release'  # XXX: For testing.
+        if: github.event_name != 'release'
         # yamllint disable-line rule:line-length
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: dist
+          name: libpqxx-dist-${{ stemps.Timestamp.outputs.timestamp }}
           path: dist/
 
   provenance:
