@@ -45,7 +45,7 @@ jobs:
         run: |
           . /tmp/vars.sh
           sudo --preserve-env=PGBIN,PGDATA,PGHOST \
-            ./tools/run-test-postgres.sh postgres $(whoami)
+            bash -x ./tools/run-test-postgres.sh postgres $(whoami)  # XXX: DEBUG OUTPUT
 
       - name: "Build distribution tarball"
         env:
