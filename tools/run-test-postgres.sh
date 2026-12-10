@@ -154,17 +154,17 @@ then
 fi
 
 
-banner "Databases list"
-$PSQL --list
-
-
 banner "Checking for database $ME"
 HAVE_DB=$(
-    PSQL -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = :'ME'")
+    $PSQL -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = :'ME'")
 if [ "$HAVE_DB" != "1" ]
 then
-    # $ME should now have priviliges to create databases, so no need to check
-    # identity.
+    # $ME should now have priviliges to create databases.
     banner "createdb $ME"
-    $CREATEDB "$ME"
+    if [ "$RUNNING_AS" == "$ME" ]
+    then
+        $CREATEDB "$ME"
+    else
+        su "$ME" -c "$CREATEDB $ME"
+    fi
 fi
