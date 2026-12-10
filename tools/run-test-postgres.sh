@@ -77,6 +77,7 @@ PGCTL="$(adorn_bin pg_ctl)"
 PGISREADY="$(adorn_bin pg_isready)"
 PSQL="$(adorn_bin psql)"
 
+
 if $PSQL -c "SELECT 'Database already works.'"
 then
     exit 0
@@ -154,9 +155,18 @@ then
 fi
 
 
-banner "Checking for database $ME"
-HAVE_DB=$(
-    $PSQL -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = :'ME'")
+banner "Checking for database '$ME'"
+if [ "$RUNNING_AS" = "$RUN_AS" ]
+then
+    HAVE_DB=$(
+       $PSQL -d postgres -tAc \
+           "SELECT 1 FROM pg_database WHERE datname = :'ME'")
+else
+    HAVE_DB=$(
+       su "$RUN_AS" -c "$PSQL -d postgres -tAc \
+           \"SELECT 1 FROM pg_database WHERE datname = '$ME'\"")
+fi
+
 if [ "$HAVE_DB" != "1" ]
 then
     # $ME should now have priviliges to create databases.
