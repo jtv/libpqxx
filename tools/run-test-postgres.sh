@@ -145,6 +145,9 @@ then
 fi
 
 
+banner "Databases list" # XXX:
+$PSQL --list # XXX:
+
 banner "Checking for database $ME"
 if ! $PSQL --list | grep "^$ME$"
 then
