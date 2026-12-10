@@ -13,6 +13,13 @@
 #
 # If the PostgreSQL binaries (initdb, createdb etc.) are not in the command
 # path, set PGBIN to their location, ending in a trailing slash.
+#
+# Usage: run-test-postgres.sh [RUN_AS [ME]]
+#
+# RUN_AS is the user identity under which the script should do its database
+# creation and setup work.  It defaults to the current user.
+#
+# ME is the user identity that will want to connect to the database.
 
 set -Cue -o pipefail
 
@@ -29,8 +36,9 @@ then
 fi
 
 LOG="postgres.log"
-ME="$(whoami)"
-RUN_AS="${1:-$ME}"
+RUNNING_AS="$(whoami)"
+RUN_AS="${1:-$RUNNING_AS}"
+ME="${2:-$RUNNING_AS}"
 
 mkdir -p -- "$PGDATA" "$PGHOST"
 
@@ -69,6 +77,7 @@ PGCTL="$(adorn_bin pg_ctl)"
 PGISREADY="$(adorn_bin pg_isready)"
 PSQL="$(adorn_bin psql)"
 
+
 if $PSQL -c "SELECT 'Database already works.'"
 then
     exit 0
@@ -103,13 +112,13 @@ banner() {
 EOF
 }
 
+banner "initdb (as $RUN_AS, I'm $ME)"
 
 if ! $PGISREADY --timeout=5
 then
     # It does not look as if a cluster exists yet.  Create one.
     if [ "$RUN_AS" = "$ME" ]
     then
-        banner "initdb"
         $RUN_INITDB
         # Run postgres server in the background.  This is not great practice
         # but...  we're doing this for a disposable environment.
@@ -121,7 +130,6 @@ then
             </dev/null
     else
         # Same thing, but "su" to postgres user.
-        banner "initdb"
         su "$RUN_AS" -c "$RUN_INITDB"
         banner "start postgres"
         su "$RUN_AS" -c "$RUN_POSTGRES"
@@ -138,17 +146,35 @@ banner "createuser $ME"
 
 if [ "$RUN_AS" != "$ME" ]
 then
-    # TODO: Better check for role presence.
-    if ! $PSQL --host="$PGHOST" -c "SELECT 'New database user can log in.'"
+    CHECK_ROLE="$PSQL -tAc \"SELECT 1 FROM pg_roles WHERE rolname='$ME'\""
+    HAVE_ROLE=$(su "$RUN_AS" -c "$CHECK_ROLE")
+    if [ "$HAVE_ROLE" != "1" ]
     then
         su "$RUN_AS" -c "$RUN_CREATEUSER"
     fi
 fi
 
 
-banner "Checking for database $ME"
-if ! $PSQL --list | grep "^$ME$"
+banner "Checking for database '$ME'"
+if [ "$RUNNING_AS" = "$RUN_AS" ]
 then
+    HAVE_DB=$(
+       $PSQL -d postgres -tAc \
+           "SELECT 1 FROM pg_database WHERE datname = '$ME'")
+else
+    HAVE_DB=$(
+       su "$RUN_AS" -c "$PSQL -d postgres -tAc \
+           \"SELECT 1 FROM pg_database WHERE datname = '$ME'\"")
+fi
+
+if [ "$HAVE_DB" != "1" ]
+then
+    # $ME should now have priviliges to create databases.
     banner "createdb $ME"
-    $CREATEDB "$ME"
+    if [ "$RUNNING_AS" == "$ME" ]
+    then
+        $CREATEDB "$ME"
+    else
+        su "$ME" -c "$CREATEDB $ME"
+    fi
 fi
