@@ -34,7 +34,7 @@ jobs:
         # the installed packages and set up access to the postgres repository
         # again.
         run: |
-          apt-get list --installed | grep postgresql  # XXX: Debug.
+          apt list --installed postgresql  # XXX: Debug.
           sudo apt-get --purge remove -y 'postgresql*' libpq-dev libpq5
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo ./tools/install-deps.sh ubuntu g++ >/tmp/vars.sh
