@@ -104,6 +104,8 @@ EOF
 }
 
 
+echo "*** PGBIN=$PGBIN ***" # XXX: DEBUG
+
 if ! $PGISREADY --timeout=5
 then
     # It does not look as if a cluster exists yet.  Create one.
