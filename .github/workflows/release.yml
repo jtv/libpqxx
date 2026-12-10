@@ -51,6 +51,7 @@ jobs:
           CXXFLAGS: "-O0 -std=c++26"
           DISTCHECK_CONFIGURE_FLAGS: CXXFLAGS="-O0 -std=c++26"
         run: |
+          echo "*** whoami=$(whoami) ***" # XXX: DEBUG
           . /tmp/vars.sh
           ./autogen.sh
           ./configure

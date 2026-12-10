@@ -103,13 +103,13 @@ banner() {
 EOF
 }
 
+banner "initdb (as $RUN_AS, I'm $ME)"
 
 if ! $PGISREADY --timeout=5
 then
     # It does not look as if a cluster exists yet.  Create one.
     if [ "$RUN_AS" = "$ME" ]
     then
-        banner "initdb"
         $RUN_INITDB
         # Run postgres server in the background.  This is not great practice
         # but...  we're doing this for a disposable environment.
@@ -121,7 +121,6 @@ then
             </dev/null
     else
         # Same thing, but "su" to postgres user.
-        banner "initdb"
         su "$RUN_AS" -c ". /tmp/vars.sh && $RUN_INITDB"
         banner "start postgres"
         su "$RUN_AS" -c ". /tmp/vars.sh && $RUN_POSTGRES"
