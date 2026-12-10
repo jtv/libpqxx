@@ -137,19 +137,21 @@ banner "createuser $ME"
 
 if [ "$RUN_AS" != "$ME" ]
 then
-    # TODO: Better check for role presence.
-    if ! $PSQL --host="$PGHOST" -c "SELECT 'New database user can log in.'"
+    HAVE_ROLE=$(
+        $PSQL -d postgres -tAc "SELECT 1 FROM pg_roles WHERE rolname = '$ME'")
+    if [ "$HAVE_ROLE" != "1" ]
     then
         su "$RUN_AS" -c "$RUN_CREATEUSER"
     fi
 fi
 
-
-banner "Databases list" # XXX:
-$PSQL --list # XXX:
+banner "Databases list"
+$PSQL --list
 
 banner "Checking for database $ME"
-if ! $PSQL --list | grep "^$ME$"
+HAVE_DB=$(
+    PSQL -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = $ME")
+if [ "$HAVE_DB" != "1" ]
 then
     banner "createdb $ME"
     $CREATEDB "$ME"

@@ -214,7 +214,10 @@ install_debian() {
 
     echo "export PGHOST=/tmp"
     echo "export PATH='$PATH:$HOME/.local/bin'"
-    echo "export PGBIN='$(ls -d /usr/lib/postgresql/*/bin | tail -n1)/'"
+    echo "export PGBIN='$(
+      find /usr/lib/postgresql/ -maxdepth 2 -name bin -type d |
+      sort |
+      tail -n1)/'"
 }
 
 
@@ -327,7 +330,10 @@ install_ubuntu() {
 
     echo "export PGHOST=/tmp"
     echo "export PATH='$PATH:$HOME/.local/bin'"
-    echo "export PGBIN='$(ls -d /usr/lib/postgresql/*/bin | tail -n1)/'"
+    echo "export PGBIN='$(
+        find /usr/lib/postgresql/ -maxdepth 2 -name bin -type d |
+        sort |
+        tail -n1)/'"
 }
 
 
@@ -341,7 +347,10 @@ install_ubuntu_valgrind() {
 
     echo "export PGHOST=/tmp"
     echo "export PATH='$PATH:$HOME/.local/bin'"
-    echo "export PGBIN='$(ls -d /usr/lib/postgresql/*/bin | tail -n1)/'"
+    echo "export PGBIN='$(
+          find /usr/lib/postgresql/ -maxdepth 2 -name bin -type d |
+	  sort |
+	  tail -n1)/'"
 }
 
 
