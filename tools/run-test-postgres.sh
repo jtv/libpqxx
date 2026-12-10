@@ -160,7 +160,7 @@ if [ "$RUNNING_AS" = "$RUN_AS" ]
 then
     HAVE_DB=$(
        $PSQL -d postgres -tAc \
-           "SELECT 1 FROM pg_database WHERE datname = :'ME'")
+           "SELECT 1 FROM pg_database WHERE datname = '$ME'")
 else
     HAVE_DB=$(
        su "$RUN_AS" -c "$PSQL -d postgres -tAc \
