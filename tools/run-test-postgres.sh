@@ -146,7 +146,7 @@ banner "createuser $ME"
 if [ "$RUN_AS" != "$ME" ]
 then
     HAVE_ROLE=$(
-        su "$RUN_AS" -tAc "SELECT 1 FROM pg_roles WHERE rolname = :'ME'")
+        su "$RUN_AS" $PSQL -tAc "SELECT 1 FROM pg_roles WHERE rolname = :'ME'")
     if [ "$HAVE_ROLE" != "1" ]
     then
         su "$RUN_AS" -c "$RUN_CREATEUSER"
