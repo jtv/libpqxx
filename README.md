@@ -41,32 +41,38 @@ Check your download
 
 You can download libpqxx as a source tarball under [Releases](
     https://github.com/jtv/libpqxx/releases
-) on the project's GitHub page.  The highest version is usually best.  (This
-is usually at the top of the list but sometimes the top one is a recent update
-for an older release.)  But it's also possible that you find it on a mirror
-site.
+) on the project's GitHub page.  But it's also possible that you found it on a
+mirror site.
 
-To verify that the tarball is really an official release tarball, make sure you
-get both the tarball and the `multiple.intoto.jsonl` file that comes with it
-as a separate file.  This is a new feature in 8.1.0; older releases won't have
-it.
+Either way, to verify that the tarball is really an official release tarball,
+make sure you get both the tarball and the separate `attestations.intoto.jsonl`
+file from the same release.  This is a new feature in 8.1.0; older releases
+won't have it.
 
-Now verify its provenance using the `slsa-verifier` tool.  If you don't have
-it, you can install it with `npm`.
+Now verify its provenance using the [`slsa-verifier`](
+    https://github.com/slsa-framework/verifier
+) tool.  (This tool replaces the [older tool with the same name](
+    https://github.com/slsa-framework/slsa-verifier
+) from the same author.  They're different.  Very confusing.)
 
-For example, to verify a libpqxx 8.1.0 tarball:
+Here's how to verify a libpqxx 8.1.0 tarball, for example:
 
 ```shell
-slsa-verifier verify-artifact libpqxx-8.1.0.tar.gz \
-    --provenance-path multiple.intoto.jsonl \
-    --source-uri github.com/jtv/libpqxx \
-    --source-tag 8.1.0
+# (Moving this into a variable just to avoid long lines.  Feel free to paste
+# it directly into the command.)
+ACTION_URL='https://github.com/jtv/libpqxx/.github/workflows/release.yml'
+
+slsa-verifier build attestations.intoto.jsonl libpqxx-8.1.0.tar.gz \
+    --param expected_source:github.com/jtv/libpqxx \
+    --param expected_tag:8.1.0 \
+    --param "trusted_builders:[$ACTION_URL]" \
+    --require-signatures --level 3
 ```
 
-This checks that you've got an unmodified official release tarball exactly as
-it is available upstream, in GitHub where it was generated.  Don't leave out
-the `--source-uri` and `--source-tag` options, or you'll leave holes in the
-check that could allow a compromised file through.
+This checks that you've got an unmodified official release tarball generated
+by GitHub.  Don't leave out the `--require-signatures`
+
+If successful, it will say `PASSED: SLSA verification passed.`
 
 
 Upgrade notes
