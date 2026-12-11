@@ -59,20 +59,26 @@ Here's how to verify a libpqxx 8.1.0 tarball, for example:
 
 ```shell
 # (Moving this into a variable just to avoid long lines.  Feel free to paste
-# it directly into the command.)
-ACTION_URL='https://github.com/jtv/libpqxx/.github/workflows/release.yml'
+# it directly into the command if you prefer.)
+WORKFLOW_URL='https://github.com/jtv/libpqxx/.github/workflows/release.yml'
 
 slsa-verifier build attestations.intoto.jsonl libpqxx-8.1.0.tar.gz \
     --param expected_source:github.com/jtv/libpqxx \
     --param expected_tag:8.1.0 \
-    --param "trusted_builders:[$ACTION_URL]" \
+    --param "trusted_builders:[$WORKFLOW_URL]" \
     --require-signatures --level 3
 ```
 
-This checks that you've got an unmodified official release tarball generated
-by GitHub.  Don't leave out the `--require-signatures`
+This checks that you've got an unmodified official release tarball, generated
+by the right workflow on GitHub, from the correct release tag.  Don't forget
+the `--require-signatures`, or the check won't be complete.
 
-If successful, it will say `PASSED: SLSA verification passed.`
+If successful, it will say `PASS`, and exit with status 0.  Otherwise it will
+print an error and exit with nonzero status.
+
+If it fails, it's possible that you've got the _old_ `slsa-verifier` tool.
+Try running `slsa-verifier build --help`: the old tool does not have the
+`build` sub-command.
 
 
 Upgrade notes
