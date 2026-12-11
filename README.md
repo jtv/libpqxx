@@ -58,14 +58,14 @@ Now verify its provenance using the [`slsa-verifier`](
 Here's how to verify a libpqxx 8.1.0 tarball, for example:
 
 ```shell
-# (Moving this into a variable just to avoid long lines.  Feel free to paste
-# it directly into the command if you prefer.)
-WORKFLOW_URL='https://github.com/jtv/libpqxx/.github/workflows/release.yml'
+# (Putting these in variables mostly just to avoid long lines.)
+WORKFLOW='https://github.com/jtv/libpqxx/.github/workflows/release.yml'
+VERSION=8.1.0
 
-slsa-verifier build attestations.intoto.jsonl libpqxx-8.1.0.tar.gz \
+slsa-verifier build attestations.intoto.jsonl "libpqxx-$VERSION.tar.gz" \
     --param expected_source:github.com/jtv/libpqxx \
-    --param expected_tag:8.1.0 \
-    --param "trusted_builders:[$WORKFLOW_URL]" \
+    --param "expected_tag:$VERSION" \
+    --param "trusted_builders:[$WORKFLOW@refs/tags/$VERSION]" \
     --require-signatures --level 3
 ```
 
