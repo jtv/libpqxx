@@ -197,8 +197,8 @@ every subsequent batch of changes pushed to a pull request:
 * Multiple tools built into Valgrind.
 * Anthropic's [Project Glasswing](https://www.anthropic.com/glasswing).
 * Facebook's [Infer](https://fbinfer.com/) static checker.
-* GitHub's [Dependabot](https://github.com/dependabot).
-* CodeQL
+* GitHub's [Dependabot](https://github.com/dependabot) dependencies manager.
+* GitHub's [CodeQL](https://codeql.github.com/) code scanner.
 
 CI runs against multiple compilers (gcc, clang, Microsoft Visual Studio),
 multiple versions of the C++ language, and multiple operating systems.
