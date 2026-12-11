@@ -97,7 +97,7 @@ jobs:
       contents: read
       id-token: write    # For keyless Sigstore signing via GitHub OIDC.
     # yamllint disable-line rule:line-length
-    uses: slsa-framework/actions/.github/workflows/attest-actions.yml@319b4deaa17afa912337a6f797b78fbe611eaf0a  # v0.2.3
+    uses: slsa-framework/actions/.github/workflows/attest_actions.yml@319b4deaa17afa912337a6f797b78fbe611eaf0a  # v0.2.3
     with:
       base64-subjects: ${{ needs.package.outputs.hashes }}
       build-from-source: false
@@ -119,7 +119,7 @@ jobs:
         with:
           name: slsa-attestations
       - env:
-          GH_TOKEN: ${{ github.com }}
+          GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
         run: |
           mv provenance.intoto.json attestations.intoto.jsonl
