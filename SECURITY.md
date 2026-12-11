@@ -4,9 +4,9 @@ Security
 This document covers security aspects of libpqxx:
 
 * [Verifying that your libpqxx tarball is an official release](
-    #Verifying-a-release-tarball).
+    #verifying-a-release-tarball).
 * [Reporting vulnerabilities](
-    #Reporting-vulnerabilities).
+    #reporting-vulnerabilities).
 
 
 Verifying a release tarball
@@ -49,9 +49,11 @@ slsa-verifier build attestations.intoto.jsonl "libpqxx-$VERSION.tar.gz" \
 ```
 
 This checks that you've got an unmodified official release tarball, generated
-by the right workflow on GitHub, from the correct release tag.  Don't forget
-the `--require-signatures`, or the `@refs/tags/$VERSION` part, or the check
-won't be complete.
+by the right workflow on GitHub, from the right release tag.  (It also checks
+that the `release.yml` workflow itself is for the right tag.  It in turn uses
+`slsa-framework/actions/.github/workflows/attest_actions.yml` for the actual
+attestation).  Don't forget the `--require-signatures`, or the
+`@refs/tags/$VERSION` part, or the check won't be complete.
 
 If successful, it will say `PASS`, and exit with status 0.  Otherwise it will
 print an error and exit with nonzero status.
@@ -66,12 +68,10 @@ Try running `slsa-verifier build --help`: the old tool does not have the
 If you prefer to check the tarball's checksum, get the `SHA256SUMS` file, also
 from the same release.
 
-The attestation for the release covers this checksums file as well, so if you
-want, you can use the same `slsa-verifier` command above to verify this file
-as well.
-
-Once you're sure that you've got the genuine, unmodified `SHA256SUMS` file,
-you can verify that the tarball matches the checksum:
+The attestation for the release covers this checksums file as well, so you can
+use the same `slsa-verifier` command above to verify this file instead (or
+both, if you prefer).  And then, knowing that the checksum is genuine, verify
+the tarball against the checksum:
 
 ```shell
 sha256sum --check SHA256SUMS
