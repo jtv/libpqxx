@@ -51,8 +51,8 @@ slsa-verifier build attestations.intoto.jsonl "libpqxx-$VERSION.tar.gz" \
 This checks that you've got an unmodified official release tarball, generated
 by the right workflow on GitHub, from the right release tag.  (It also checks
 that the `release.yml` workflow itself is for the right tag.  It in turn uses
-`slsa-framework/actions/.github/workflows/attest_actions.yml` for the actual
-attestation).  Don't forget the `--require-signatures`, or the
+`slsa-framework/actions/.github/workflows/attest_actions.yml` to sign the
+attestation.)  Don't forget the `--require-signatures`, or the
 `@refs/tags/$VERSION` part, or the check won't be complete.
 
 If successful, it will say `PASS`, and exit with status 0.  Otherwise it will
