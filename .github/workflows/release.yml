@@ -101,9 +101,9 @@ jobs:
     with:
       base64-subjects: ${{ needs.package.outputs.hashes }}
       build-from-source: false
-      collect-artifacts: "false"
+      collect-artifacts: false
       watch-jobs: package
-      # Version of the attester binary that attest-actions.yml above runs.
+      # Version of the attester binary that attest_actions.yml above runs.
       # Update by hand.
       version: v0.1.2
 
