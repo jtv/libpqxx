@@ -169,7 +169,7 @@ fi
 
 if [ "$HAVE_DB" != "1" ]
 then
-    # $ME should now have priviliges to create databases.
+    # $ME should now have privileges to create databases.
     banner "createdb $ME"
     if [ "$RUNNING_AS" == "$ME" ]
     then
