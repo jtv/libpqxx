@@ -187,7 +187,8 @@ there are particular security fixes and it's important to upgrade.
 ### What we're doing already
 
 Libpqxx undergoes automated checking for various security problems, using many
-tools and services:
+tools and services. These are run in automated CI, for every pull request and
+every subsequent batch of changes pushed to a pull request:
 
 * Compilers' built-in sanitizers (more than a dozen, across two compilers
   and several language versions).
@@ -196,7 +197,11 @@ tools and services:
 * Multiple tools built into Valgrind.
 * Anthropic's [Project Glasswing](https://www.anthropic.com/glasswing).
 * Facebook's [Infer](https://fbinfer.com/) static checker.
-* GitHub's [Dependabot](https://github.com/dependabot).
+* GitHub's [Dependabot](https://github.com/dependabot) dependencies manager.
+* GitHub's [CodeQL](https://codeql.github.com/) code scanner.
 
-These can catch a lot of hazards, but _security is never complete._  Your
+CI runs against multiple compilers (gcc, clang, Microsoft Visual Studio),
+multiple versions of the C++ language, and multiple operating systems.
+
+All this can catch a lot of hazards, but _security is never complete._  Your
 contribution is welcome!
