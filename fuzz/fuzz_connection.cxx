@@ -143,8 +143,11 @@ extern "C"
       params.emplace_back(std::move(key), grab_string(fdp));
     }
 
-    // Make sure we never actually go on the network or read passwords.
+    // Make sure we never actually go on the network.
     params.emplace_back("host", no_file);
+
+    // Override any hostaddr option the fuzzing may have inserted.
+    //
     // Beware: this doesn't mean "no hostaddr," it means "fall back on the
     // PGHOSTADDR variable."  Good thing we cleared that earlier.
     params.emplace_back("hostaddr", "");
