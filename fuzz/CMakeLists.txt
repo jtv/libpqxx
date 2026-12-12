@@ -1,0 +1,21 @@
+# Targets for fuzz testing.
+#
+# Supports a choice of fuzz library & engine.
+
+find_package(PostgreSQL REQUIRED)
+
+if(DEFINED ENV{LIB_FUZZING_ENGINE})
+    # LIB_FUZZING_ENGINE is a bit of command line, not a single argument.
+    separate_arguments(
+        PQXX_FUZZING_ENGINE UNIX_COMMAND "$ENV{LIB_FUZZING_ENGINE}")
+else()
+    set(PQXX_FUZZING_ENGINE "-fsanitize=fuzzer")
+endif()
+
+set(PQXX_FUZZ_TARGETS fuzz_connection)
+
+foreach(target ${PQXX_FUZZ_TARGETS})
+    add_executable(${target} ${target}.cxx)
+    target_link_libraries(${target} PRIVATE pqxx PostgreSQL::PostgreSQL)
+    target_link_options(${target} PRIVATE ${PQXX_FUZZING_ENGINE})
+endforeach()
