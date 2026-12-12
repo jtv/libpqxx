@@ -36,6 +36,12 @@ def parse_args() -> Namespace:
         help="Path to libpqxx source tree, defaulting to %(default)s.",
     )
     parser.add_argument(
+        "--time",
+        "-t",
+        type=int,
+        default=120,
+        help="Maximum seconds to run each target.  Defaults to %(default)s.")
+    parser.add_argument(
         "--build",
         "-b",
         type=Path,
@@ -56,8 +62,12 @@ def find_targets(args: Namespace) -> list[Path]:
 
 def run_target(executable: Path, args: Namespace) -> None:
     """Run fuzz target `executable`."""
-    cmd = [str(executable), f"-runs={args.runs}"]
-    dictionary = args.source / "fuzz" / f"{executable}.dict"
+    cmd = [
+        str(executable),
+        f"-runs={args.runs}",
+        f"-max_total_time={args.time}",
+    ]
+    dictionary = args.source / "fuzz" / f"{executable.name}.dict"
     if dictionary.is_file():
         cmd.append(f"-dict={dictionary!s}")
 
