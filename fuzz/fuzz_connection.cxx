@@ -56,16 +56,16 @@ class parameter_names final
 public:
   parameter_names() :
           m_names{[] {
-            std::vector<std::string> out;
-            out.reserve(100);
+            std::vector<std::string> vec;
+            vec.reserve(100);
             PQconninfoOption *const defaults{PQconndefaults()};
             if (defaults != nullptr)
             {
               for (auto const *opt{defaults}; opt->keyword != nullptr; ++opt)
-                out.emplace_back(opt->keyword);
+                vec.emplace_back(opt->keyword);
               PQconninfoFree(defaults);
             }
-            return out;
+            return vec;
           }()},
           m_have_servicefile{
             std::find(m_names.begin(), m_names.end(), "servicefile") !=
