@@ -19,7 +19,7 @@ class Fail(Exception):
 
 
 def parse_args() -> Namespace:
-    """Parse the cmomand line."""
+    """Parse the command line."""
     parser = ArgumentParser(description=__doc__)
     parser.add_argument(
         "--runs",
@@ -55,7 +55,7 @@ def parse_args() -> Namespace:
 
 
 def find_targets(args: Namespace) -> list[Path]:
-    """List fuzz targets in the current directory."""
+    """List fuzz targets in the build directory."""
     fuzz_dir = Path(args.build) / "fuzz"
     return [name for name in fuzz_dir.glob("fuzz_*") if name.is_file()]
 
