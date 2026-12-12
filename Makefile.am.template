@@ -24,7 +24,7 @@ EXTRA_DIST = \
     config/flags/###BASENAME###.txt \
 ###MAKTEMPLATE:ENDFOREACH
     CONTRIBUTING.md \
-    doc\Doxyfile \
+    doc Doxyfile \
     include/pqxx/version.hxx.template include/pqxx/doc/mainpage.md.template \
 ###MAKTEMPLATE:FOREACH include/pqxx/doc/*.md
     include/pqxx/doc/###BASENAME###.md \
