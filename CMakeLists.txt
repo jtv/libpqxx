@@ -22,6 +22,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(BUILD_DOC "Build documentation" OFF)
 option(BUILD_TOOLS "Build tools" OFF)
+option(BUILD_FUZZERS "Build fuzz targets (requires clang)" OFF)
 
 if(NOT SKIP_BUILD_EXAMPLES AND
    CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR
@@ -51,6 +52,9 @@ if(BUILD_TEST)
 endif()
 if(BUILD_TOOLS)
     add_subdirectory(tools)
+endif()
+if(BUILD_FUZZERS)
+    add_subdirectory(fuzz)
 endif()
 
 # Installation
