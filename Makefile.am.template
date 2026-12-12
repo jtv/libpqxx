@@ -17,28 +17,37 @@ AUTOMAKE_OPTIONS = subdir-objects serial-tests
 # doing anything like installing the headers.  I'm not sure it matters.
 SUBDIRS = . include
 
-EXTRA_DIST = autogen.sh CONTRIBUTING.md Makefile.am.template README.md \
-	requirements.json VERSION .clang-format .clang-tidy .cmake-format \
-	.inferconfig .lcovrc .lgtm.yml .lift .mdlrc .mdl_style.rb .yamllint \
-	doc/Doxyfile include/pqxx/version.hxx.template \
-	src/pqxx-source.hxx include/pqxx/doc/mainpage.md.template \
-	test/helpers.hxx test/sample_types.hxx \
-###MAKTEMPLATE:FOREACH include/pqxx/doc/*.md
-        include/pqxx/doc/###BASENAME###.md \
+EXTRA_DIST = \
+    autogen.sh \
+    BUILDING-cmake.md BUILDING-configure.md \
+###MAKTEMPLATE:FOREACH config/flags/*.txt
+    config/flags/###BASENAME###.txt \
 ###MAKTEMPLATE:ENDFOREACH
+    CONTRIBUTING.md \
+    doc/Doxyfile \
+    include/pqxx/version.hxx.template include/pqxx/doc/mainpage.md.template \
+###MAKTEMPLATE:FOREACH include/pqxx/doc/*.md
+    include/pqxx/doc/###BASENAME###.md \
+###MAKTEMPLATE:ENDFOREACH
+    Makefile.am.template \
+    README.md requirements.json \
+    SECURITY.md \
+    src/pqxx-source.hxx \
+    UPGRADING.md \
+    VERSION \
+    .clang-format .clang-tidy .cmake-format .inferconfig .lcovrc .lgtm.yml \
+    .lift .mdlrc .mdl_style.rb .yamllint \
+    test/helpers.hxx test/sample_types.hxx \
 ###MAKTEMPLATE:FOREACH tools/*.cxx
-	tools/###BASENAME###.cxx \
+    tools/###BASENAME###.cxx \
 ###MAKTEMPLATE:ENDFOREACH
 ###MAKTEMPLATE:FOREACH tools/*.py
-	tools/###BASENAME###.py \
+    tools/###BASENAME###.py \
 ###MAKTEMPLATE:ENDFOREACH
 ###MAKTEMPLATE:FOREACH tools/*.sh
-	tools/###BASENAME###.sh \
+    tools/###BASENAME###.sh \
 ###MAKTEMPLATE:ENDFOREACH
-###MAKTEMPLATE:FOREACH config/flags/*.txt
-	config/flags/###BASENAME###.txt \
-###MAKTEMPLATE:ENDFOREACH
-	# (End of list)
+    # (End of list)
 
 noinst_HEADERS = test/helpers.hxx
 
