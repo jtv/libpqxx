@@ -691,16 +691,6 @@ jobs:
 
     steps:
       - checkout
-
-      - run:
-          name: Install
-          command: "./tools/install-deps.sh \
-                debian clang++ >/tmp/vars.sh"
-          max_auto_reruns: 3
-      - store_artifacts:
-          path: "/tmp/install.log"
-      - store_artifacts:
-          path: "/tmp/vars.sh"
       - run:
           name: Install
           command: "tools/install-deps.sh debian clang++ cmake >/tmp/vars.sh"
@@ -711,19 +701,24 @@ jobs:
           path: "/tmp/vars.sh"
       - run:
           name: Configure
-          env:
+          environment:
               # We'll want a lot of optimisation on this one.
               CXXFLAGS: "\
-                  -fsanitize=fuzzer-nolink,address,undefined -g \
-                  -O3 -march=native -mcpu=native -mtune=native"
+                  -fsanitize=fuzzer-no-link,address,undefined -g \
+                  -O3 -march=native -mtune=native"
           command: "SRC=\"$(pwd)\" && \
             . /tmp/vars.sh && \
             mkdir -p /tmp/pqxx && \
             cd /tmp/pqxx && \
-            cmake \"$SRC\" -DBUILD_TEST=OFF -DBUILD_EXAMPLES=OFF"
+            cmake \"$SRC\" -DBUILD_TEST=OFF -DBUILD_EXAMPLES=OFF \
+                -DBUILD_SHARED_LIBS=OFF -DBUILD_FUZZERS=ON"
+      - run:
+          name: Build
+          command: ". /tmp/vars.sh && cd /tmp/pqxx && cmake --build"
       - run:
           name: Run
-          command: "\"$SRC\"/tools/run_fuzz.py -v 2>&1 | tee /tmp/fuzz.log"
+          command: "./tools/run_fuzz.py -v --build=/tmp/pqxx 2>&1 | \
+              tee /tmp/fuzz.log"
       - store_artifacts:
           path: "/tmp/fuzz.log"
 
