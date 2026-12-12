@@ -205,3 +205,13 @@ multiple versions of the C++ language, and multiple operating systems.
 
 All this can catch a lot of hazards, but _security is never complete._  Your
 contribution is welcome!
+
+
+-----
+
+[![OpenSSF Baseline](
+    https://www.bestpractices.dev/projects/17513/baseline)](
+    https://www.bestpractices.dev/projects/17513)
+[![OpenSSF Scorecard](
+    https://api.scorecard.dev/projects/github.com/jtv/libpqxx/badge)](
+    https://scorecard.dev/viewer/?uri=github.com/jtv/libpqxx)
