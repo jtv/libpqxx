@@ -40,7 +40,8 @@ def parse_args() -> Namespace:
         "-t",
         type=int,
         default=120,
-        help="Maximum seconds to run each target.  Defaults to %(default)s.")
+        help="Maximum seconds to run each target.  Defaults to %(default)s.",
+    )
     parser.add_argument(
         "--build",
         "-b",

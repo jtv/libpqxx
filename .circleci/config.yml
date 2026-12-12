@@ -705,10 +705,10 @@ jobs:
       - run:
           name: Configure
           environment:
-              # We'll want a lot of optimisation on this one.
-              CXXFLAGS: "\
-                  -fsanitize=fuzzer-no-link,address,undefined -g \
-                  -O3 -march=native -mtune=native"
+            # We'll want a lot of optimisation on this one.
+            CXXFLAGS: "\
+                -fsanitize=fuzzer-no-link,address,undefined -g \
+                -O3 -march=native -mtune=native"
           command: "SRC=\"$(pwd)\" && \
             . /tmp/vars.sh && \
             mkdir -p /tmp/pqxx && \
@@ -723,7 +723,7 @@ jobs:
               cmake --build /tmp/pqxx --parallel"
       - run:
           name: Run
-          command: "./tools/run_fuzz.py -v --build=/tmp/pqxx 2>&1 | \
+          command: "./tools/run_fuzz.py -v --build=/tmp/pqxx 2>&1 -r 10000 | \
               tee /tmp/fuzz.log"
       - store_artifacts:
           path: "/tmp/fuzz.log"
