@@ -4,8 +4,8 @@ Fuzz testing
 This directory contains the tests and infrastructure for _fuzz testing:_ small
 test programs that will loop countless times over randomised inputs.
 
-A _fuzzing engine_ such as OSS-fuzz will take each of these and run it again
-and again, feeding it all kinds of random data.
+A service like OSS-Fuzz will take each of these and run it again and again,
+feeding it all kinds of random data.
 
 
 What this tests
@@ -42,5 +42,17 @@ CC=clang CXX=clang++ \
 `-DBUILD_TEST=OFF` and `-DBUILD_EXAMPLES=OFF` to taste.)
 
 When using with OSS-Fuzz, let it set `LIB_FUZZING_ENGINE` to replace the
-`-fsanitizer=fuzzer` argument that the build otherwise passes to the compiler.
+`-fsanitize=fuzzer` argument that the build otherwise passes to the compiler.
 It will also choose the compiler, compile flags, etc.
+
+
+Running
+-------
+
+Run a fuzz test like so (from the build directory):
+
+```shell
+./fuzz/fuzz_connection -dict=fuzz/fuzz_connection.dict
+```
+
+If the target has no accompanying `.dict` file, leave out the `-dict` option.
