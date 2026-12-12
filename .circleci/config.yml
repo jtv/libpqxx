@@ -396,7 +396,6 @@ jobs:
       - store_artifacts:
           path: postgres.log
 
-
   analyse:
     parameters:
       cxx_ver:
@@ -652,8 +651,7 @@ jobs:
       - store_artifacts:
           path: test.log
 
-
-  make-distcheck:
+  distcheck:
     parameters:
       compiler:
         type: string
@@ -686,6 +684,43 @@ jobs:
           name: Make distcheck
           command: ". /tmp/vars.sh && \
               make -j4 distcheck DISTCHECK_CONFIGURE_FLAGS=CXXFLAGS=-O0"
+
+  fuzz:
+    docker:
+      - image: debian
+
+    steps:
+      - checkout
+      - run:
+          name: Install
+          command: "tools/install-deps.sh debian clang++ cmake >/tmp/vars.sh"
+          max_auto_reruns: 3
+      - store_artifacts:
+          path: "/tmp/install.log"
+      - store_artifacts:
+          path: "/tmp/vars.sh"
+      - run:
+          name: Configure
+          environment:
+              # We'll want a lot of optimisation on this one.
+              CXXFLAGS: "\
+                  -fsanitize=fuzzer-no-link,address,undefined -g \
+                  -O3 -march=native -mtune=native"
+          command: "SRC=\"$(pwd)\" && \
+            . /tmp/vars.sh && \
+            mkdir -p /tmp/pqxx && \
+            cd /tmp/pqxx && \
+            cmake \"$SRC\" -DBUILD_TEST=OFF -DBUILD_EXAMPLES=OFF \
+                -DBUILD_SHARED_LIBS=OFF -DBUILD_FUZZERS=ON"
+      - run:
+          name: Build
+          command: ". /tmp/vars.sh && cd /tmp/pqxx && cmake --build"
+      - run:
+          name: Run
+          command: "./tools/run_fuzz.py -v --build=/tmp/pqxx 2>&1 | \
+              tee /tmp/fuzz.log"
+      - store_artifacts:
+          path: "/tmp/fuzz.log"
 
 
 workflows:
@@ -755,7 +790,7 @@ workflows:
               compiler: ["clang++", "g++"]
               cxx_ver: ["c++23"]
 
-      - make-distcheck:
+      - distcheck:
           matrix:
             parameters:
               compiler: ["clang++"]
@@ -766,3 +801,5 @@ workflows:
               os: ["debian"]
               compiler: ["clang++", "g++"]
               cxx_ver: ["c++23"]
+
+      - fuzz:
