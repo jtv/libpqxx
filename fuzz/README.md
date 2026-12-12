@@ -25,7 +25,8 @@ which are not.
 Building
 --------
 
-These fuzz tests are set up to build only with CMake.
+These fuzz tests are set up to build only with CMake, and only on GNU/Linux
+systems.
 
 Configure the build with something like this, using clang's libFuzzer;
 substitute your own `MY_BUILD_DIR` and `MY_LIBPQXX_SOURCE`.
