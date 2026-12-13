@@ -62,8 +62,7 @@ public:
    */
   [[nodiscard]] std::string pick(pqxx::fuzz::provider &source) const
   {
-    auto const choice{
-      source.grab_integer<std::size_t>(0u, std::size(m_names))};
+    auto const choice{source.grab_number<std::size_t>(0u, std::size(m_names))};
     return (choice < m_names.size()) ? m_names.at(choice) :
                                        source.grab_string();
   }
@@ -109,7 +108,7 @@ int fuzz_connection(pqxx::fuzz::provider &source)
   std::string const connection_string{source.grab_string()};
 
   std::vector<std::pair<std::string, std::string>> params;
-  auto const num_params{source.grab_integer(0, max_params)};
+  auto const num_params{source.grab_number(0, max_params)};
   params.reserve(num_params);
   for (int i{0}; i < num_params and source.bytes_left() > 0; ++i)
   {

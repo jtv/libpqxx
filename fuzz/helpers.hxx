@@ -39,9 +39,23 @@ public:
 
   /// Grab an integral value in `[low, high]`, _inclusive._
   template<std::integral TYPE>
-  [[nodiscard]] TYPE grab_integer(TYPE low, TYPE high)
+  [[nodiscard]] TYPE grab_number(TYPE low, TYPE high)
   {
     return m_fdp.ConsumeIntegralInRange(low, high);
+  }
+
+  /// Grab a floating-point value in `[low, high]`, inclusive.
+  template<std::floating_point TYPE>
+  [[nodiscard]] TYPE grab_number(TYPE low, TYPE high)
+  {
+    return m_fdp.ConsumeFloatingPointInRange(low, high);
+  }
+
+  /// Grab a numeric value anywhere in its type's valid range.
+  template<typename TYPE> [[nodiscard]] TYPE grab_number()
+  {
+    using limits = std::numeric_limits<TYPE>;
+    return grab_number<TYPE>((limits::min)(), (limits::max)());
   }
 
 private:
@@ -49,36 +63,32 @@ private:
 };
 
 
-/// Fuzz-test `pqxx::to_string()` for integral `TYPE`.
-template<std::integral TYPE>
-[[nodiscard]] inline int fuzz_integer_to_string(provider &source)
+template<typename TYPE>
+concept numeric = (std::integral<TYPE> or std::floating_point<TYPE>);
+
+
+/// Fuzz-test `pqxx::to_string()` for numeric `TYPE`.
+template<numeric TYPE>
+[[nodiscard]] inline int fuzz_number_to_string(provider &source)
 {
-  using limits = std::numeric_limits<TYPE>;
-  try
-  {
-    std::ignore = pqxx::to_string(
-      source.grab_integer<TYPE>((limits::min)(), (limits::max)()));
-  }
-  catch (std::exception const &)
-  {
-    // Expected.
-  }
+  // Not expected to throw.
+  std::ignore = pqxx::to_string(source.grab_number<TYPE>());
   return 0;
 }
 
 
 /// Fuzz-test `pqxx::from_string()` for integral `TYPE`.
-template<std::integral TYPE>
-[[nodiscard]] inline int fuzz_integer_from_string(provider &source)
+template<numeric TYPE>
+[[nodiscard]] inline int fuzz_number_from_string(provider &source)
 {
   try
   {
     std::ignore = pqxx::from_string<TYPE>(
-      source.grab_string(std::numeric_limits<TYPE>::digits10 * 2u + 3));
+      source.grab_string(std::numeric_limits<TYPE>::digits10 * 2u + 5));
   }
   catch (std::exception const &)
   {
-    // Expected.
+    // Expected.  Most strings will not be valid numbers.
   }
   return 0;
 }

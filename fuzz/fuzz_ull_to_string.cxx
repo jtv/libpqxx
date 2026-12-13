@@ -4,4 +4,4 @@
 
 
 PQXX_REGISTER_FUZZ_TARGET(
-  pqxx::fuzz::fuzz_integer_to_string<unsigned long long>);
+  pqxx::fuzz::fuzz_number_to_string<unsigned long long>);
