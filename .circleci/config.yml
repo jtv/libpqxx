@@ -725,6 +725,7 @@ jobs:
           name: Run
           command: "./tools/fuzz.py -v --build=/tmp/pqxx 2>&1 -r 10000 | \
               tee /tmp/fuzz.log"
+          no_output_timeout: 20m
       - store_artifacts:
           path: "/tmp/fuzz.log"
 
