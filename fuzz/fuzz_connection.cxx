@@ -22,32 +22,12 @@
 #include <pqxx/connection>
 #include <pqxx/except>
 
+#include "helpers.hxx"
 
 namespace
 {
-/// Maximum length for any single fuzzed string.
-constexpr std::size_t max_string{256};
-
 /// Maximum number of fuzzed key/value parameters.
 constexpr int max_params{16};
-
-
-/// Return a random string taken from the random data.
-[[nodiscard]] inline std::string grab_string(FuzzedDataProvider &fdp)
-{
-  return fdp.ConsumeRandomLengthString(max_string);
-}
-
-
-/// Return a random integer from the random data.
-/** The integer is somewhere in the range from `low` to `high` inclusive.
- */
-template<typename TYPE>
-[[nodiscard]] inline TYPE
-grab_integer(FuzzedDataProvider &fdp, TYPE low, TYPE high)
-{
-  return fdp.ConsumeIntegralInRange<TYPE>(low, high);
-}
 
 
 /// Names for our fuzzed connection parameters.

@@ -723,7 +723,7 @@ jobs:
               cmake --build /tmp/pqxx --parallel"
       - run:
           name: Run
-          command: "./tools/run_fuzz.py -v --build=/tmp/pqxx 2>&1 -r 10000 | \
+          command: "./tools/fuzz.py -v --build=/tmp/pqxx 2>&1 -r 10000 | \
               tee /tmp/fuzz.log"
       - store_artifacts:
           path: "/tmp/fuzz.log"

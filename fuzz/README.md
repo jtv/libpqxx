@@ -33,14 +33,18 @@ substitute your own `MY_BUILD_DIR` and `MY_LIBPQXX_SOURCE`.
 
 ```shell
 cd -- "$MY_BUILD_DIR"
-CC=clang CXX=clang++ \
+CXX=clang++ \
     cmake "$MY_LIBPQXX_SOURCE" \
     -DBUILD_FUZZERS=ON -DBUILD_SHARED_LIBS=OFF \
     -DCMAKE_CXX_FLAGS="-fsanitize=fuzzer-no-link,address,undefined -g"
 ```
 
-(To skip building the other tests and the examples, you can also add
-`-DBUILD_TEST=OFF` and `-DBUILD_EXAMPLES=OFF` to taste.)
+Some `clang++` options I like to add to that:
+
+* To speed up the build, leave out work not needed for fuzzing:
+  `-DBUILD_TEST=OFF` `-DBUILD_EXAMPLES=OFF`
+* To speed up the fuzzing, forget about other systems and generate code for the
+  exact CPU that's currently running: `-mcpu=native` `-mtune=native`
 
 When using with OSS-Fuzz, let it set `LIB_FUZZING_ENGINE` to replace the
 `-fsanitize=fuzzer` argument that the build otherwise passes to the compiler.
