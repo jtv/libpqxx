@@ -1,5 +1,3 @@
-#include <pqxx/strconv>
-
 #include "helpers.hxx"
 
 
@@ -20,4 +18,4 @@ int fuzz_bool_from_string(pqxx::fuzz::provider &source)
 } // namespace
 
 
-PQXX_REGISTER_FUZZ_TARGET(pqxx::fuzz::fuzz_number_from_string<int>);
+PQXX_REGISTER_FUZZ_TARGET(fuzz_bool_from_string);

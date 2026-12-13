@@ -1,5 +1,3 @@
-#include <pqxx/strconv>
-
 #include "helpers.hxx"
 
 namespace

@@ -18,9 +18,6 @@
 
 #include <libpq-fe.h>
 
-#include <pqxx/connection>
-#include <pqxx/except>
-
 #include "helpers.hxx"
 
 namespace

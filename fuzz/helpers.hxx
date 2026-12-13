@@ -1,6 +1,17 @@
 /// Helper types and functions for the fuzz targets.
 
+#include <concepts>
+#include <cstdint>
+#include <exception>
+#include <limits>
+#include <string>
+#include <tuple>
+#include <vector>
+
 #include <fuzzer/FuzzedDataProvider.h>
+
+#include <pqxx/pqxx>
+
 
 namespace pqxx::fuzz
 {
@@ -55,7 +66,7 @@ public:
   template<typename TYPE> [[nodiscard]] TYPE grab_number()
   {
     using limits = std::numeric_limits<TYPE>;
-    return grab_number<TYPE>((limits::min)(), (limits::max)());
+    return grab_number<TYPE>((limits::lowest)(), (limits::max)());
   }
 
   /// Grab a chunk of fuzzed bytes.  The size is also fuzzed.
@@ -88,12 +99,20 @@ template<numeric TYPE>
 template<numeric TYPE>
 [[nodiscard]] inline int fuzz_number_from_string(provider &source)
 {
+  using limits = std::numeric_limits<TYPE>;
+  auto const digits{3 + []() constexpr {
+    if constexpr (std::is_floating_point<TYPE>())
+      return limits::max_digits10;
+    else
+      return limits::digits10;
+  }()};
+
   try
   {
     std::ignore = pqxx::from_string<TYPE>(
-      source.grab_string(std::numeric_limits<TYPE>::digits10 * 2u + 5));
+      source.grab_string(digits));
   }
-  catch (std::exception const &)
+  catch (pqxx::conversion_error const &)
   {
     // Expected.  Most strings will not be valid numbers.
   }
