@@ -1,7 +1,6 @@
 # libFuzzer/AFL dictionary for fuzz_connection.
 
 # String fragments.
-""
 " "
 "."
 ","

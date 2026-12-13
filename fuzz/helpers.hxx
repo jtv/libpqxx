@@ -58,6 +58,13 @@ public:
     return grab_number<TYPE>((limits::min)(), (limits::max)());
   }
 
+  /// Grab a chunk of fuzzed bytes.  The size is also fuzzed.
+  [[nodiscard]] std::vector<std::byte> grab_bytes()
+  {
+    auto const sz{grab_number<std::size_t>(0u, max_string)};
+    return m_fdp.ConsumeBytes<std::byte>(sz);
+  }
+
 private:
   FuzzedDataProvider m_fdp;
 };
