@@ -16,7 +16,6 @@
 #include <utility>
 #include <vector>
 
-#include <fuzzer/FuzzedDataProvider.h>
 #include <libpq-fe.h>
 
 #include <pqxx/connection>

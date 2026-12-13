@@ -1,5 +1,6 @@
 /// Helper types and functions for the fuzz targets.
 
+#include <fuzzer/FuzzedDataProvider.h>
 
 namespace pqxx::fuzz
 {
@@ -48,10 +49,46 @@ private:
 };
 
 
-/// Define a fuzz target's initialiser function.  Only one per file.
+/// Fuzz-test `pqxx::to_string()` for integral `TYPE`.
+template<std::integral TYPE>
+[[nodiscard]] inline int fuzz_integer_to_string(provider &source)
+{
+  using limits = std::numeric_limits<TYPE>;
+  try
+  {
+    std::ignore = pqxx::to_string(
+      source.grab_integer<TYPE>((limits::min)(), (limits::max)()));
+  }
+  catch (std::exception const &)
+  {
+    // Expected.
+  }
+  return 0;
+}
+
+
+/// Fuzz-test `pqxx::from_string()` for integral `TYPE`.
+template<std::integral TYPE>
+[[nodiscard]] inline int fuzz_integer_from_string(provider &source)
+{
+  try
+  {
+    std::ignore = pqxx::from_string<TYPE>(
+      source.grab_string(std::numeric_limits<TYPE>::digits10 * 2u + 3));
+  }
+  catch (std::exception const &)
+  {
+    // Expected.
+  }
+  return 0;
+}
+} // namespace pqxx::fuzz
+
+
+/// Define a fuzz target's initialiser function.
 /** This is likely to change as we do more with initialisers.
  *
- * Call at global scope, outside of any namespace.
+ * Call at global scope, outside of any namespace.  Only one per source file.
  *
  * For `function`, pass a funtion that takes no arguments and returns an `int`.
  */
@@ -62,11 +99,13 @@ private:
   }                                                                           \
   static_assert(true) /* (Consume trailing semicolon.) */
 
-/// Define a fuzz target.  Only one per source file.
+
+/// Define a fuzz target.
 /** For `function`, pass a function that takes a reference to a
- * @ref pqxx::fuzz::provider` and returns an `int`.
+ * @ref pqxx::fuzz::provider` and returns an `int`.  It should perform one pass
+ * of the operation being passed.
  *
- * Call at global scope, outside of any namespace.
+ * Call at global scope, outside of any namespace.  Only one per source file.
  */
 #define PQXX_REGISTER_FUZZ_TARGET(function)                                   \
   extern "C" int LLVMFuzzerTestOneInput(                                      \
@@ -76,4 +115,3 @@ private:
     return function(source);                                                  \
   }                                                                           \
   static_assert(true) /* (Consume trailing semicolon.) */
-} // namespace pqxx::fuzz
