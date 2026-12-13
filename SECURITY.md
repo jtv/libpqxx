@@ -199,9 +199,15 @@ every subsequent batch of changes pushed to a pull request:
 * Facebook's [Infer](https://fbinfer.com/) static checker.
 * GitHub's [Dependabot](https://github.com/dependabot) dependencies manager.
 * GitHub's [CodeQL](https://codeql.github.com/) code scanner.
+* LLVM's [libFuzzer](https://llvm.org/docs/LibFuzzer.html) for fuzz testing.
 
 CI runs against multiple compilers (gcc, clang, Microsoft Visual Studio),
 multiple versions of the C++ language, and multiple operating systems.
+
+Development process and tooling are also validated against OpenSSF's
+[Best Practices](https://bestpractices.dev) (manual) and
+[Scorecard](https://scorecard.dev) (automated).  See the badges under this
+document and the `README.md`.
 
 All this can catch a lot of hazards, but _security is never complete._  Your
 contribution is welcome!
