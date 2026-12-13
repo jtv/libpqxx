@@ -27,7 +27,7 @@ EXTRA_DIST = \
     CONTRIBUTING.md \
     doc/CMakeLists.txt doc/Doxyfile \
     examples/CMakeLists.txt examples/README.md \
-    fuzz/CMakeLists.txt fuzz/helpers.hxx fuzz/README.md \
+    fuzz/CMakeLists.txt fuzz/README.md \
 ###MAKTEMPLATE:FOREACH fuzz/*.cxx
     fuzz/###BASENAME###.cxx \
 ###MAKTEMPLATE:ENDFOREACH
@@ -60,7 +60,7 @@ EXTRA_DIST = \
     .lift .mdlrc .mdl_style.rb .yamllint \
     # (End of list)
 
-noinst_HEADERS = test/helpers.hxx
+noinst_HEADERS = fuzz/helpers.hxx test/helpers.hxx
 
 tools_benchmark_SOURCES = tools/benchmark.cxx
 tools_benchmark_LDADD = $(top_builddir)/src/libpqxx.la ${POSTGRES_LIB}
