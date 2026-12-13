@@ -105,10 +105,11 @@ extern "C"
   }
 
 
+  // XXX: Can we wrap this so we just get the `provider`?
   /// The actual fuzz target function.  The fuzz engine calls this repeatedly.
   int LLVMFuzzerTestOneInput(std::uint8_t const data[], std::size_t size)
   {
-    FuzzedDataProvider fdp{data, size};
+    provider source{data, size};
 
     std::string const connection_string{grab_string(fdp)};
 
