@@ -72,7 +72,7 @@ def run_target(executable: Path, args: Namespace) -> None:
     if dictionary.is_file():
         cmd.append(f"-dict={dictionary!s}")
 
-    out = run(cmd)
+    out = run(cmd, check=False)
     if out.returncode != 0:
         raise Fail(f"*** FAILED: {executable} (status = {out.returncode} ***")
 
