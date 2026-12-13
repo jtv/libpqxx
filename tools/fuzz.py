@@ -74,7 +74,7 @@ def run_target(executable: Path, args: Namespace) -> None:
 
     out = run(cmd, check=False)
     if out.returncode != 0:
-        raise Fail(f"*** FAILED: {executable} (status = {out.returncode} ***")
+        raise Fail(f"*** FAILED: {executable} (status = {out.returncode}) ***")
 
 
 def main() -> int:
