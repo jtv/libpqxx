@@ -99,8 +99,6 @@ template<numeric TYPE>
 template<numeric TYPE>
 [[nodiscard]] inline int fuzz_number_from_string(provider &source)
 {
-  using limits = std::numeric_limits<TYPE>;
-
   try
   {
     std::ignore = pqxx::from_string<TYPE>(source.grab_string(60u));
