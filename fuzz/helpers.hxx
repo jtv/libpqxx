@@ -95,7 +95,7 @@ template<numeric TYPE>
 }
 
 
-/// Fuzz-test `pqxx::from_string()` for integral `TYPE`.
+/// Fuzz-test `pqxx::from_string()` for numeric `TYPE`.
 template<numeric TYPE>
 [[nodiscard]] inline int fuzz_number_from_string(provider &source)
 {
@@ -109,8 +109,7 @@ template<numeric TYPE>
 
   try
   {
-    std::ignore = pqxx::from_string<TYPE>(
-      source.grab_string(digits));
+    std::ignore = pqxx::from_string<TYPE>(source.grab_string(digits));
   }
   catch (pqxx::conversion_error const &)
   {
@@ -126,7 +125,8 @@ template<numeric TYPE>
  *
  * Call at global scope, outside of any namespace.  Only one per source file.
  *
- * For `function`, pass a funtion that takes no arguments and returns an `int`.
+ * For `function`, pass a function that takes no arguments and returns an
+ * `int`.
  */
 #define PQXX_REGISTER_FUZZ_INIT(function)                                     \
   extern "C" int LLVMFuzzerInitialize(int *, char ***)                        \
@@ -138,7 +138,7 @@ template<numeric TYPE>
 
 /// Define a fuzz target.
 /** For `function`, pass a function that takes a reference to a
- * @ref pqxx::fuzz::provider` and returns an `int`.  It should perform one pass
+ * @ref pqxx::fuzz::provider and returns an `int`.  It should perform one pass
  * of the operation being passed.
  *
  * Call at global scope, outside of any namespace.  Only one per source file.
