@@ -61,10 +61,12 @@ public:
   /** We can't return a random string too often, or almost all tests would fail
    * in the exact same way: "invalid connection option."
    */
-  [[nodiscard]] std::string pick(FuzzedDataProvider &fdp) const
+  [[nodiscard]] std::string pick(pqxx::fuzz::provider &source) const
   {
-    auto const choice{grab_integer<std::size_t>(fdp, 0u, std::size(m_names))};
-    return (choice < m_names.size()) ? m_names.at(choice) : grab_string(fdp);
+    auto const choice{
+      source.grab_integer<std::size_t>(0u, std::size(m_names))};
+    return (choice < m_names.size()) ? m_names.at(choice) :
+                                       source.grab_string();
   }
 
   /// Does this libpq support the `servicefile` parameter?
@@ -82,79 +84,77 @@ parameter_names const keys;
 
 /// A nonexistent file.
 pqxx::zview const no_file{"/pqxx-nonexistent-dir/no-file"};
+
+
+int initialize()
+{
+  // Keep libpq from reading the user's or system's configuration files.  The
+  // values in the connection string and parameters still override these.
+  setenv("PGSERVICEFILE", "/dev/null", 1);
+  setenv("PGSYSCONFDIR", no_file.data(), 1);
+
+  unsetenv("PGSERVICE");
+
+  // We force an empty parameter for this at run time, but that just makes
+  // libpq fall back on the environment variable.  So ensure that it too is
+  // empty.
+  unsetenv("PGHOSTADDR");
+
+  return 0;
+}
+
+
+/// The actual fuzz target function.  The fuzz engine calls this repeatedly.
+int fuzz_connection(pqxx::fuzz::provider &source)
+{
+  std::string const connection_string{source.grab_string()};
+
+  std::vector<std::pair<std::string, std::string>> params;
+  auto const num_params{source.grab_integer(0, max_params)};
+  params.reserve(num_params);
+  for (int i{0}; i < num_params and source.bytes_left() > 0; ++i)
+  {
+    // Give this a name so we generate key and value in a well-defined
+    // order.  We need a predictable order.
+    auto key{keys.pick(source)};
+    params.emplace_back(std::move(key), source.grab_string());
+  }
+
+  // Make sure we never actually go on the network.
+  params.emplace_back("host", no_file);
+
+  // Override any hostaddr option the fuzzing may have inserted.
+  //
+  // Beware: this doesn't mean "no hostaddr," it means "fall back on the
+  // PGHOSTADDR variable."  Good thing we cleared that earlier.
+  params.emplace_back("hostaddr", "");
+
+  // Would be nice to be able to use /dev/null, but libpq warns that it's not
+  // a regular file.
+  params.emplace_back("passfile", no_file);
+  if (keys.have_servicefile())
+    params.emplace_back("servicefile", no_file);
+
+  try
+  {
+    [[maybe_unused]] pqxx::connection const cx{connection_string, params};
+
+    // (libFuzzer reports this as "fuzz target exited," not as a crash, and
+    // saves the input.)
+    std::fputs(
+      "fuzz_connection: Harness was meant to prevent a real connection from "
+      "forming, but it happened.  Fix the harness.\n",
+      stderr);
+    std::exit(1);
+  }
+  catch (pqxx::failure const &)
+  {
+    // Expected.
+  }
+  return 0;
+}
 } // namespace
 
 
-extern "C"
-{
-  int LLVMFuzzerInitialize(int *, char ***)
-  {
-    // Keep libpq from reading the user's or system's configuration files.  The
-    // values in the connection string and parameters still override these.
-    setenv("PGSERVICEFILE", "/dev/null", 1);
-    setenv("PGSYSCONFDIR", no_file.data(), 1);
-
-    unsetenv("PGSERVICE");
-
-    // We force an empty parameter for this at run time, but that just makes
-    // libpq fall back on the environment variable.  So ensure that it too is
-    // empty.
-    unsetenv("PGHOSTADDR");
-
-    return 0;
-  }
-
-
-  // XXX: Can we wrap this so we just get the `provider`?
-  /// The actual fuzz target function.  The fuzz engine calls this repeatedly.
-  int LLVMFuzzerTestOneInput(std::uint8_t const data[], std::size_t size)
-  {
-    provider source{data, size};
-
-    std::string const connection_string{grab_string(fdp)};
-
-    std::vector<std::pair<std::string, std::string>> params;
-    auto const num_params{grab_integer(fdp, 0, max_params)};
-    params.reserve(num_params);
-    for (int i{0}; i < num_params and fdp.remaining_bytes() > 0; ++i)
-    {
-      // Give this a name so we generate key and value in a well-defined
-      // order.  We need a predictable order.
-      auto key{keys.pick(fdp)};
-      params.emplace_back(std::move(key), grab_string(fdp));
-    }
-
-    // Make sure we never actually go on the network.
-    params.emplace_back("host", no_file);
-
-    // Override any hostaddr option the fuzzing may have inserted.
-    //
-    // Beware: this doesn't mean "no hostaddr," it means "fall back on the
-    // PGHOSTADDR variable."  Good thing we cleared that earlier.
-    params.emplace_back("hostaddr", "");
-
-    // Would be nice to be able to use /dev/null, but libpq warns that it's not
-    // a regular file.
-    params.emplace_back("passfile", no_file);
-    if (keys.have_servicefile())
-      params.emplace_back("servicefile", no_file);
-
-    try
-    {
-      [[maybe_unused]] pqxx::connection const cx{connection_string, params};
-
-      // (libFuzzer reports this as "fuzz target exited," not as a crash, and
-      // saves the input.)
-      std::fputs(
-        "fuzz_connection: Harness was meant to prevent a real connection from "
-        "forming, but it happened.  Fix the harness.\n",
-        stderr);
-      std::exit(1);
-    }
-    catch (pqxx::failure const &)
-    {
-      // Expected.
-    }
-    return 0;
-  }
-}
+PQXX_REGISTER_FUZZ_INIT(initialize);
+PQXX_REGISTER_FUZZ_TARGET(fuzz_connection);

@@ -44,7 +44,7 @@ Some `clang++` options I like to add to that:
 * To speed up the build, leave out work not needed for fuzzing:
   `-DBUILD_TEST=OFF` `-DBUILD_EXAMPLES=OFF`
 * To speed up the fuzzing, forget about other systems and generate code for the
-  exact CPU that's currently running: `-mcpu=native` `-mtune=native`
+  exact CPU that's currently running: `-march=native` `-mtune=native`
 
 When using with OSS-Fuzz, let it set `LIB_FUZZING_ENGINE` to replace the
 `-fsanitize=fuzzer` argument that the build otherwise passes to the compiler.
