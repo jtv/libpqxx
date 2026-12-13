@@ -100,16 +100,10 @@ template<numeric TYPE>
 [[nodiscard]] inline int fuzz_number_from_string(provider &source)
 {
   using limits = std::numeric_limits<TYPE>;
-  auto const digits{3 + []() constexpr {
-    if constexpr (std::is_floating_point<TYPE>())
-      return limits::max_digits10;
-    else
-      return limits::digits10;
-  }()};
 
   try
   {
-    std::ignore = pqxx::from_string<TYPE>(source.grab_string(digits));
+    std::ignore = pqxx::from_string<TYPE>(source.grab_string(60u));
   }
   catch (pqxx::conversion_error const &)
   {

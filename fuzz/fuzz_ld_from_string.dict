@@ -1,4 +1,4 @@
-# libFuzzer/AFL dictionary for fuzz_float_from_string.
+# libFuzzer/AFL dictionary for fuzz_ld_from_string.
 
 # String fragments.
 " "

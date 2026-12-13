@@ -9,7 +9,7 @@ int fuzz_bool_from_string(pqxx::fuzz::provider &source)
   {
     std::ignore = pqxx::from_string<bool>(source.grab_string(6));
   }
-  catch (std::exception const &)
+  catch (pqxx::conversion_error const &)
   {
     // By far the most likely outcome.
   }
