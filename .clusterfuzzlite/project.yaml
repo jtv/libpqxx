@@ -1,0 +1,15 @@
+---
+homepage: "https://pqxx.org/libpqxx/"
+main_repo: "https://github.com/jtv/libpqxx"
+language: c++
+primary_contact: "jtvjtv@gmail.com"
+auto_ccs: []
+base_os_version: ubuntu-24-04
+fuzzing_engines:
+  - libfuzzer
+  - afl
+  - honggfuzz
+sanitizers:
+  - address
+  - undefined
+  # TODO: Add "- memory" if libpq passes cleanly.
