@@ -826,7 +826,7 @@ inline void into_string(TYPE const &value, std::string &out);
 template<typename TYPE> inline constexpr bool is_sql_array{false};
 
 
-/// Can we use this type in arrays and composite types without quoting them?
+/// Can we use this type in arrays and composite types without quoting values?
 /** Define this as @c true only if values of @c TYPE can never contain any
  * special characters that might need escaping or confuse the parsing of array
  * or composite * types, such as commas, quotes, parentheses, braces, newlines,
@@ -836,8 +836,8 @@ template<typename TYPE> inline constexpr bool is_sql_array{false};
  * a composite type, we do not need to add quotes, nor escape any special
  * characters.
  *
- * This is just an optimisation, so it defaults to @c false to err on the side
- * of slow correctness.
+ * In most cases this is just an optimisation, so it defaults to @c false to
+ * err on the slower-but-safer side.
  */
 template<typename TYPE> inline constexpr bool is_unquoted_safe{false};
 

@@ -44,6 +44,8 @@
  - You can now construct a `row_ref` from a `row`... if you're careful.
  - You can now construct a `field_ref` from a `field`... if you're careful.
  - Introduce basic fuzz testing.
+ - When converting composite to string, quote nested arrays.
+ - Represent nested ranges as multi-dimensional arrays.
 8.0.2
  - Simple benchmark tool for query performance.
  - Fix an apparent `memcpy()` overlap.

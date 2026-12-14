@@ -1029,6 +1029,18 @@ void test_array_from_string_refuses_sjis(pqxx::test::context &)
 }
 
 
+void test_nested_array_quotes_as_needed(pqxx::test::context &)
+{
+  std::vector<std::vector<int>> const safe_array{{1, 2}, {3, 4}};
+  PQXX_CHECK_EQUAL(pqxx::to_string(safe_array), "{{1,2},{3,4}}");
+
+  std::vector<std::vector<std::string>> unsafe_array{{"1", "2"}, {"3", "4"}};
+  PQXX_CHECK_EQUAL(
+    pqxx::to_string(unsafe_array, make_context()),
+    "{{\"1\",\"2\"},{\"3\",\"4\"}}");
+}
+
+
 PQXX_REGISTER_TEST(test_empty_arrays);
 PQXX_REGISTER_TEST(test_array_null_value);
 PQXX_REGISTER_TEST(test_array_double_quoted_string);
@@ -1063,4 +1075,5 @@ PQXX_REGISTER_TEST(test_generate_escaped_strings);
 PQXX_REGISTER_TEST(test_sparse_arrays);
 PQXX_REGISTER_TEST(test_sql_array_parses_to_container);
 PQXX_REGISTER_TEST(test_array_from_string_refuses_sjis);
+PQXX_REGISTER_TEST(test_nested_array_quotes_as_needed);
 } // namespace
