@@ -48,6 +48,7 @@ jobs:
           mode: 'code-change'
           sanitizer: ${{ matrix.sanitizer }}
           output-sarif: true
+
           # Optional but recommended: used to download the corpus produced by
           # batch fuzzing.
           # See later section on "Git repo for storage".
