@@ -1,0 +1,32 @@
+# libFuzzer/AFL dictionary for fuzz_float_from_string.
+
+# String fragments.
+" "
+"."
+","
+"NaN"
+"min"
+"max"
+"denorm_min"
+"inf"
+"INF"
+"infinity"
+"INFINITY"
+"+"
+"-"
+"0"
+"1"
+"2"
+"3"
+"4"
+"5"
+"6"
+"7"
+"8"
+"9"
+"a"
+"e"
+
+# Values.
+"-0.0"
+"+0.0"

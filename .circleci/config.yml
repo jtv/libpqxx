@@ -720,11 +720,12 @@ jobs:
           command: "\
               . /tmp/vars.sh && \
               cd /tmp/pqxx && \
-              cmake --build /tmp/pqxx --parallel"
+              cmake --build /tmp/pqxx -j4"
       - run:
           name: Run
-          command: "./tools/run_fuzz.py -v --build=/tmp/pqxx 2>&1 -r 10000 | \
+          command: "./tools/fuzz.py -v --build=/tmp/pqxx 2>&1 -r 10000 | \
               tee /tmp/fuzz.log"
+          no_output_timeout: 20m
       - store_artifacts:
           path: "/tmp/fuzz.log"
 

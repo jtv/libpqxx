@@ -154,7 +154,7 @@ render_tight(pqxx::conversion_context const &ctx, TYPE const &...fields)
 void test_composite_fits_budget(pqxx::test::context &)
 {
   using namespace std::literals;
-  static constexpr int lowest{(std::numeric_limits<int>::min)()};
+  static constexpr int lowest{std::numeric_limits<int>::lowest()};
 
   PQXX_CHECK_EQUAL(
     render_tight(make_context(), lowest), std::format("({})", lowest));

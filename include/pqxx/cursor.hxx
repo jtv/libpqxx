@@ -136,7 +136,7 @@ public:
    */
   [[nodiscard]] static constexpr difference_type backward_all() noexcept
   {
-    return (std::numeric_limits<int>::min)() + 1;
+    return std::numeric_limits<int>::lowest() + 1;
   }
 
   //@}

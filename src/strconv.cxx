@@ -33,7 +33,7 @@ namespace
 {
 /// The lowest possible value of integral type T.
 template<pqxx::internal::integer T>
-constexpr T bottom{std::numeric_limits<T>::min()};
+constexpr T bottom{std::numeric_limits<T>::lowest()};
 
 /// The highest possible value of integral type T.
 template<pqxx::internal::integer T>

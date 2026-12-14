@@ -695,10 +695,10 @@ static_assert(
   ((std::numeric_limits<short>::max)() < 32767) or
   (pqxx::from_string<short>("32767") == 32767));
 static_assert(
-  ((std::numeric_limits<short>::min)() > -32767) or
+  (std::numeric_limits<short>::lowest() > -32767) or
   (pqxx::from_string<short>("-32767") == -32767));
 static_assert(
-  ((std::numeric_limits<short>::min)() > -32768) or
+  (std::numeric_limits<short>::lowest() > -32768) or
   (pqxx::from_string<short>("-32768") == -32768));
 static_assert(
   ((std::numeric_limits<unsigned short>::max)() < 65535) or
