@@ -1034,7 +1034,8 @@ void test_nested_array_quotes_as_needed(pqxx::test::context &)
   std::vector<std::vector<int>> const safe_array{{1, 2}, {3, 4}};
   PQXX_CHECK_EQUAL(pqxx::to_string(safe_array), "{{1,2},{3,4}}");
 
-  std::vector<std::vector<std::string>> unsafe_array{{"1", "2"}, {"3", "4"}};
+  std::vector<std::vector<std::string>> const unsafe_array{
+    {"1", "2"}, {"3", "4"}};
   PQXX_CHECK_EQUAL(
     pqxx::to_string(unsafe_array, make_context()),
     "{{\"1\",\"2\"},{\"3\",\"4\"}}");
