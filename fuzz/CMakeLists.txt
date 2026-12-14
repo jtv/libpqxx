@@ -12,7 +12,23 @@ else()
     set(PQXX_FUZZING_ENGINE "-fsanitize=fuzzer")
 endif()
 
-set(PQXX_FUZZ_TARGETS fuzz_connection)
+set(PQXX_FUZZ_TARGETS
+    fuzz_connection
+    fuzz_bool_from_string
+    fuzz_esc_bin
+    fuzz_float_from_string
+    fuzz_float_to_string
+    fuzz_int_from_string
+    fuzz_int_to_string
+    fuzz_ld_from_string
+    fuzz_ld_to_string
+    fuzz_ll_from_string
+    fuzz_ll_to_string
+    fuzz_ull_from_string
+    fuzz_ull_to_string
+    fuzz_unsigned_from_string
+    fuzz_unsigned_to_string
+)
 
 foreach(target ${PQXX_FUZZ_TARGETS})
     add_executable(${target} ${target}.cxx)

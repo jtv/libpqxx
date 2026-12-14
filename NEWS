@@ -1,4 +1,5 @@
 8.1.0
+ - Big security release: upgrading processes, documentation, and code.
  - **Remove generated scripts and such from the repo.**  See `README.md`.
  - **Forbidding** most handling of Shift-JIS text.  It's not safe!
  - If you're sure you want Shift-JIS, define `PQXX_ALLOW_UNSAFE_SJIS`.
@@ -42,6 +43,7 @@
  - Make `pipeline` issue queries more aggressively.
  - You can now construct a `row_ref` from a `row`... if you're careful.
  - You can now construct a `field_ref` from a `field`... if you're careful.
+ - Introduce basic fuzz testing.
 8.0.2
  - Simple benchmark tool for query performance.
  - Fix an apparent `memcpy()` overlap.

@@ -829,7 +829,7 @@ void test_stream_to_field_gets_entire_budget(pqxx::test::context &tctx)
   tx.exec(std::format("CREATE TEMP TABLE {} (n bigint)", quoted)).no_rows();
 
   // Stream a numeric value that takes up its entire string conversion buffer.
-  int const value{(std::numeric_limits<int>::min)()};
+  int const value{std::numeric_limits<int>::lowest()};
   auto stream{pqxx::stream_to::table(tx, {table}, {"n"})};
   stream.write_values(value);
   stream.complete();
