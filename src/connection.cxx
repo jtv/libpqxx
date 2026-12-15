@@ -353,6 +353,9 @@ namespace
     output.push_back(message.at(here));
     ++here;
 
+    if (here >= end)
+      break;
+
     // Skip until end or the next space.  Other kinds of whitespace may also
     // act as a field separator, but in this case it's actually safer to keep
     // going.
