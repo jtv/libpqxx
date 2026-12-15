@@ -350,6 +350,7 @@ namespace
       break;
 
     // If this is indeed the password, there should be an equals sign first.
+    output.push_back(message.at(here));
     ++here;
 
     // Skip until end or the next space.  Other kinds of whitespace may also
