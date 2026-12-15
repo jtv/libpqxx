@@ -209,8 +209,14 @@ void test_connection_string_can_be_string(pqxx::test::context &)
 void test_censor_connection_error(pqxx::test::context &)
 {
   PQXX_CHECK_EQUAL(pqxx::internal::censor_connection_error("", ""), "");
-  PQXX_CHECK_EQUAL(pqxx::internal::censor_connection_error("user=foo", "X"), "user=foo");
-  PQXX_CHECK_EQUAL(pqxx::internal::censor_connection_error("password=hello"), "password=*****");
+  PQXX_CHECK_EQUAL(
+    pqxx::internal::censor_connection_error("user=foo", "X"), "user=foo");
+  PQXX_CHECK_EQUAL(
+    pqxx::internal::censor_connection_error("password=hello"),
+    "password=*****");
+  PQXX_CHECK_EQUAL(pqxx::internal::censor_connection_error("password"), "password");
+  PQXX_CHECK_EQUAL(pqxx::internal::censor_connection_error("password="), "password=");
+  PQXX_CHECK_EQUAL(pqxx::internal::censor_connection_error("password=n"), "password=*****");
   // XXX: Loads more tests.
 }
 
