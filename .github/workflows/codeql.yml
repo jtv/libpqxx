@@ -40,6 +40,7 @@ jobs:
             archive.ubuntu.com:443
             *.archive.ubuntu.com:443
             github.com:443
+            release-assets.githubusercontent.com:443
             security.ubuntu.com:443
             *.security.ubuntu.com:443
 
