@@ -30,7 +30,7 @@ namespace pqxx
  * If you are working with a type that does not have an inherent null value,
  * such as e.g. `int`, consider using `std::optional`.
  *
- * @warning This class will not let you use a view as an element type.  It
+ * @warning This function will not let you use a view as an element type.  It
  * would be technically possible for some types, but we would need somewhere
  * to store the underlying data.  And that would probably defeat the purpose
  * of storing views: the parser would have to copy the data around.

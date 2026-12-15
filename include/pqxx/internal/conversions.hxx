@@ -1129,6 +1129,13 @@ template<binary T> inline constexpr format param_format(T const &)
 }
 
 
+/// An SQL array does not need its own quoting inside an array.
+/** The _elements of_an SQL array of course may still need quoting and
+ * escaping.  But the enclosing braces should not be in quotes.
+ */
+template<nonbinary_range T> inline constexpr bool is_unquoted_safe<T>{true};
+
+
 template<nonbinary_range T> inline constexpr bool is_sql_array<T>{true};
 
 
