@@ -214,9 +214,24 @@ void test_censor_connection_error(pqxx::test::context &)
   PQXX_CHECK_EQUAL(
     pqxx::internal::censor_connection_error("password=hello"),
     "password=*****");
-  PQXX_CHECK_EQUAL(pqxx::internal::censor_connection_error("password"), "password");
-  PQXX_CHECK_EQUAL(pqxx::internal::censor_connection_error("password="), "password=");
-  PQXX_CHECK_EQUAL(pqxx::internal::censor_connection_error("password=n"), "password=*****");
+  PQXX_CHECK_EQUAL(
+    pqxx::internal::censor_connection_error("passwor"), "passwor");
+  PQXX_CHECK_EQUAL(
+    pqxx::internal::censor_connection_error("password"), "password");
+  PQXX_CHECK_EQUAL(
+    pqxx::internal::censor_connection_error("password="), "password=");
+  PQXX_CHECK_EQUAL(
+    pqxx::internal::censor_connection_error("password=n"), "password=*****");
+  PQXX_CHECK_EQUAL(
+    pqxx::internal::censor_connection_error("password=password=foo bar"),
+    "password=***** bar");
+  PQXX_CHECK_EQUAL(
+    pqxx::internal::censor_connection_error(
+      "user=me password=one password=two"),
+    "user=me password=***** password=*****");
+  PQXX_CHECK_EQUAL(
+    pqxx::internal::censor_connection_error("postgresql://moi:secrid@foo.com"),
+    "postgresql://*****@foo.com");
   // XXX: Loads more tests.
 }
 
