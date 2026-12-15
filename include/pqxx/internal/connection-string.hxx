@@ -43,6 +43,23 @@ private:
     void (*)(pqxx::internal::pq::PQconninfoOption *)>;
   opts_pointer m_options;
 };
+
+
+/// _Try_ to obscure secrets that may be hidden in a libpq error message.
+/** There are situations where invalid connection parameters may cause libpq
+ * to return an error message containing connection parameters.  Logging such
+ * an error message would present an opportunity for secrets (notably a
+ * password for the database!) to leak into the logs.
+ *
+ * This function _attempts_ to replace such secrests with `replacemnt`.  It's
+ * not perfect, but it may help.
+ *
+ * There is, by design, no encoding support.  The error message could be about
+ * an encoding error in the connection string, for example.  Or an attacker may
+ * have injected some nasty text to trigger the error.
+ */
+[[nodiscard]] std::string censor_connection_error(
+  std::string_view message, std::string_view replacement = "*****");
 } // namespace pqxx::internal
 
 #endif

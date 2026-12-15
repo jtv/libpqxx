@@ -206,6 +206,15 @@ void test_connection_string_can_be_string(pqxx::test::context &)
 }
 
 
+void test_censor_connection_error(pqxx::test::context &)
+{
+  PQXX_CHECK_EQUAL(pqxx::internal::censor_connection_error("", ""), "");
+  PQXX_CHECK_EQUAL(pqxx::internal::censor_connection_error("user=foo", "X"), "user=foo");
+  PQXX_CHECK_EQUAL(pqxx::internal::censor_connection_error("password=hello"), "password=*****");
+  // XXX: Loads more tests.
+}
+
+
 PQXX_REGISTER_TEST(test_connection_string_escapes);
 PQXX_REGISTER_TEST(test_connection_string_parser_accepts_empty_string);
 PQXX_REGISTER_TEST(test_connection_string_parser_accepts_connection_string);
@@ -215,4 +224,5 @@ PQXX_REGISTER_TEST(test_connection_string_parser_unescapes);
 PQXX_REGISTER_TEST(test_connection_string_can_be_zview);
 PQXX_REGISTER_TEST(test_connection_string_can_be_c_string);
 PQXX_REGISTER_TEST(test_connection_string_can_be_string);
+PQXX_REGISTER_TEST(test_censor_connection_error);
 } // namespace
