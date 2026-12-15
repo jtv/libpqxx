@@ -525,7 +525,6 @@ template<nonbinary_range TYPE>
   bool nonempty{false};
   for (auto const &elt : value)
   {
-    // XXX: Composites are not unquoted_safe.
     static constexpr zview s_null{"NULL"};
     if (is_null(elt))
     {
