@@ -408,11 +408,14 @@ PQXX_INLINE_ONLY inline constexpr void write_composite_field(
   std::span<char> buf, std::size_t &pos, T const &field, ctx c)
 {
   std::size_t writing{pos};
+
+  // (By the way, an SQL array is safe to use unquoted... but not in a
+  // composite.)
   if (is_null(field))
   {
     // A null field in a composite is blank.
   }
-  else if constexpr (is_unquoted_safe<T>)
+  else if constexpr (is_unquoted_safe<T> and not is_sql_array<T>)
   {
     // No need for quoting or escaping.  Convert it straight into its final
     // place in the buffer.
@@ -526,11 +529,6 @@ template<nonbinary_range TYPE>
     if (is_null(elt))
     {
       here = copy_chars<false>(s_null, buf, here, c.loc);
-    }
-    else if constexpr (is_sql_array<elt_type>)
-    {
-      // Render nested array in-place.
-      here += pqxx::into_buf(buf.subspan(here), elt, c);
     }
     else if constexpr (is_unquoted_safe<elt_type>)
     {
