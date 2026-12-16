@@ -553,8 +553,8 @@ private:
       }
       catch (std::exception const &)
       {
-        adjust_eof(-1);
-        throw;
+        // This is the stream's way of signaling failure.
+        return adjust_eof(-1);
       }
     }
     else if (dir == std::ios::cur)

@@ -48,7 +48,7 @@
  - Introduce basic fuzz testing.
  - When converting composite to string, quote nested arrays.
  - Represent nested ranges as multi-dimensional arrays.
- - Support Euro symbol in Mirosoft's variant of GBK encoding.
+ - Support Euro symbol in Microsoft's variant of GBK encoding.
 8.0.2
  - Simple benchmark tool for query performance.
  - Fix an apparent `memcpy()` overlap.

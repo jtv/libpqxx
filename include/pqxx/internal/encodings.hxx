@@ -222,8 +222,6 @@ template<> struct glyph_scanner<encoding_group::gb18030> final
     if (byte1 <= 0x80)
       return start + 1;
     auto const sz{std::size(buffer)};
-    if (byte1 == 0x80)
-      throw_for_encoding_error("GB18030", buffer, start, sz - start, loc);
 
     if (start + 2 > sz) [[unlikely]]
       throw_for_truncated_character("GB18030", buffer, start, loc);

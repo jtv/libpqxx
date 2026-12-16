@@ -228,7 +228,7 @@ void test_blob_read_span(pqxx::test::context &)
 
   string_buf.resize(100);
   output = b.read(std::span<std::byte>{string_buf}.first(1));
-  assert(std::size(output) == 1u);
+  PQXX_CHECK_EQUAL(std::size(output), 1u);
   PQXX_CHECK_EQUAL(byte_val(output[0]), byte_val('w'));
 
   std::vector<std::byte> vec_buf;

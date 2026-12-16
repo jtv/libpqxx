@@ -1259,9 +1259,6 @@ private:
 
     /// Dangerous: We don't know whether the transaction has committed.
     in_doubt,
-
-    /// Transaction is in the process of aborting.
-    aborting,
   };
 
   /// Compose a @ref conversion_context.
