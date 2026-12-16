@@ -232,6 +232,9 @@ void test_censor_connection_error(pqxx::test::context &)
   PQXX_CHECK_EQUAL(
     pqxx::internal::censor_connection_error("postgresql://moi:secrid@foo.com"),
     "postgresql://*****@foo.com");
+  PQXX_CHECK_EQUAL(
+    pqxx::internal::censor_connection_error("postgres://moi:secrid@foo.com"),
+    "postgres://*****@foo.com");
   // XXX: Loads more tests.
 }
 
