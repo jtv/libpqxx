@@ -335,7 +335,7 @@ public:
       char *const data{std::data(m_buf)};
 
       auto const written{pqxx::into_buf<COUNTER>(
-        {data + 1, data + std::size(m_buf) - 1}, m_current, c)};
+        std::span{m_buf}.subspan(1u, std::size(m_buf) - 2u), m_current, c)};
       std::size_t const end{1 + written};
       // clang-tidy rule bug:
       // NOLINTNEXTLINE(cert-dcl03-c)

@@ -59,13 +59,11 @@ template<std::forward_iterator ITER, typename ACCESS>
   std::string result;
   result.resize(budget);
 
-  char *const data{result.data()};
-  char *stop{data + budget};
-  std::size_t here{pqxx::into_buf({data, stop}, access(begin))};
+  std::size_t here{pqxx::into_buf(result, access(begin))};
   for (++begin; begin != end; ++begin)
   {
     here = pqxx::internal::copy_chars<false>(sep, result, here, sl::current());
-    here += pqxx::into_buf({data + here, stop}, access(begin));
+    here += pqxx::into_buf(std::span{result}.subspan(here), access(begin));
   }
   result.resize(here);
   return result;
