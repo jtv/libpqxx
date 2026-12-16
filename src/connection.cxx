@@ -223,7 +223,8 @@ pqxx::connection::connection(
     std::string const msg{pq_error_message(m_conn)};
     pq_finish(m_conn);
     m_conn = nullptr;
-    throw pqxx::broken_connection{msg, loc};
+    throw pqxx::broken_connection{
+      pqxx::internal::censor_connection_error(msg), loc};
   }
 }
 
@@ -247,7 +248,9 @@ std::pair<bool, bool> pqxx::connection::poll_connect(sl loc)
   case PGRES_POLLING_WRITING: return std::make_pair(false, true);
   case PGRES_POLLING_OK:
     if (not is_open())
-      throw pqxx::broken_connection{pq_error_message(m_conn), loc};
+      throw pqxx::broken_connection{
+        pqxx::internal::censor_connection_error(pq_error_message(m_conn)),
+        loc};
     [[likely]] return std::make_pair(false, false);
   case PGRES_POLLING_ACTIVE:
     throw internal_error{
@@ -281,7 +284,9 @@ void pqxx::connection::complete_connection(sl loc)
   try
   {
     if (not is_open())
-      throw broken_connection{pq_error_message(m_conn), loc};
+      throw broken_connection{
+        pqxx::internal::censor_connection_error(pq_error_message(m_conn)),
+        loc};
 
     constexpr int min_proto{3};
     if (auto const proto_ver{protocol_version()}; proto_ver < min_proto)
@@ -313,6 +318,105 @@ void pqxx::connection::complete_connection(sl loc)
     m_conn = nullptr;
     throw;
   }
+}
+
+
+namespace
+{
+/// Censor any potential connection-string-style passwords.
+[[nodiscard]] std::string censor_connection_string(
+  std::string_view message, std::string_view replacement)
+{
+  static constexpr std::string_view password{"password"};
+  std::string output;
+
+  std::size_t here{0u};
+  auto const end{std::size(message)};
+  output.reserve(end);
+  while (here < end)
+  {
+    auto const prev{here};
+    here = (std::min)(message.find(password, prev), end);
+    if (here < end)
+    {
+      // If we're not at the end, we found the word "password."  We still
+      // want to copy that part.
+      here += std::size(password);
+    }
+    // The part up to here looks safe.  Copy it.
+    output += message.substr(prev, here - prev);
+
+    if (here >= end)
+      break;
+
+    // If this is indeed the password, there should be an equals sign first.
+    output.push_back(message.at(here));
+    ++here;
+
+    if (here >= end)
+      break;
+
+    // Skip until end or the next space.  Other kinds of whitespace may also
+    // act as a field separator, but in this case it's actually safer to keep
+    // going.
+    while ((here < end) and (message.at(here) != ' ')) ++here;
+    output += replacement;
+  }
+  return output;
+}
+
+
+// XXX: Factor out the "replace strings" commonality?
+
+/// Censor any potential passwords inside URLs.
+[[nodiscard]] std::string
+censor_connection_uri(std::string_view message, std::string_view replacement)
+{
+  static constexpr std::string_view postgresql{"postgresql"};
+  std::string output;
+
+  std::size_t here{0u};
+  auto const end{std::size(message)};
+  output.reserve(end + std::size(replacement));
+  while (here < end)
+  {
+    auto const prev{here};
+    here = (std::min)(message.find(postgresql, prev), end);
+    if (here < end)
+    {
+      // If we're not at the end, we found the string "postgresql."  We still
+      // want to copy that part.
+      here += std::size(postgresql);
+    }
+    // The part up to here looks safe.  Copy it.
+    output += message.substr(prev, here - prev);
+
+    if (here >= end)
+      break;
+
+    static constexpr std::string_view colon_slash_slash{"://"};
+    if (message.substr(here).starts_with(colon_slash_slash))
+    {
+      here += std::size(colon_slash_slash);
+      output += colon_slash_slash;
+    }
+
+    // XXX: Copy the username, if we can be sure we know where it ends.
+
+    // Skip password.
+    here = (std::min)(message.find(' ', here), message.find('@', here));
+    output += replacement;
+  }
+  return output;
+}
+} // namespace
+
+
+std::string pqxx::internal::censor_connection_error(
+  std::string_view message, std::string_view replacement)
+{
+  std::string const first_pass{censor_connection_string(message, replacement)};
+  return censor_connection_uri(first_pass, replacement);
 }
 
 
@@ -370,7 +474,10 @@ connection_string_parser::connection_string_parser(
     {
       if (errmsg)
         throw broken_connection{
-          std::format("Error in connection string: {}", errmsg), loc};
+          std::format(
+            "Error in connection string: {}",
+            pqxx::internal::censor_connection_error(errmsg)),
+          loc};
       else
         throw broken_connection{"Could not parse connection string.", loc};
     }

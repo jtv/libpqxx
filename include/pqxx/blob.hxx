@@ -118,7 +118,8 @@ public:
   template<binary DATA>
   writable_bytes_view read(DATA &buf, sl loc = sl::current())
   {
-    return {std::data(buf), raw_read(std::data(buf), std::size(buf), loc)};
+    return writable_bytes_view{buf}.first(
+      raw_read(std::data(buf), std::size(buf), loc));
   }
 
   /// Write `data` to large object, at the current position.

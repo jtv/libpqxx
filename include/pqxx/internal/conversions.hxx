@@ -1206,9 +1206,8 @@ inline constexpr void into_string(T const &value, std::string &out, ctx c = {})
   // We can't just reserve() data; modifying the terminating zero leads to
   // undefined behaviour.
   out.resize(size_buffer(value));
-  auto const data{out.data()};
-  auto const end{into_buf({data, std::size(out)}, value, c)};
-  out.resize(static_cast<std::size_t>(end - data));
+  auto const end{into_buf(out, value, c)};
+  out.resize(static_cast<std::size_t>(end - out.data()));
 }
 } // namespace pqxx
 #endif
