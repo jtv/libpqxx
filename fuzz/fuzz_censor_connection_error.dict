@@ -1,5 +1,6 @@
 # libFuzzer/AFL dictionary for fuzz_censor_connection_error.
 "postgresql://"
+"postgres://"
 "user"
 "user:pass"
 "="
