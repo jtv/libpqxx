@@ -85,7 +85,7 @@ void test_lostream_seek_after_readahead(pqxx::test::context &tctx)
   in.get(c);
   PQXX_CHECK_EQUAL(uchar(c), uchar(contents.at(1)));
 
-  PQXX_CHECK_EQUAL(sz_t(in.tellg()), sz_t(std::streampos{2}));
+  PQXX_CHECK_EQUAL(sz_t(in.tellg()), 2u);
 
   in.seekg(3, std::ios::cur);
   in.get(c);
