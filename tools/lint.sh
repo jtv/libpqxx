@@ -47,7 +47,9 @@ check_ascii() {
 
 # This version must be at the top of the NEWS file.
 check_news_version() {
-    if ! head -n1 "$SRCDIR/NEWS" | grep -q "^$PQXXVERSION\$"
+    # Functionally the same as <head ..> | <grep ...>, but that combo has a
+    # race condition if the grep fails early.
+    if ! grep -q "^$PQXXVERSION\$" < <(head -n1 "$SRCDIR/NEWS")
     then
         cat <<EOF >&2
 Version $PQXXVERSION is not at the top of NEWS.
