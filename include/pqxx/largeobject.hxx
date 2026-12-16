@@ -447,14 +447,12 @@ protected:
 
   pos_type seekoff(off_type offset, seekdir dir, openmode) override
   {
-    return adjust_eof(m_obj.cseek(largeobjectaccess::off_type(offset), dir));
+    return reposition(largeobjectaccess::off_type{offset}, dir);
   }
 
   pos_type seekpos(pos_type pos, openmode) override
   {
-    largeobjectaccess::pos_type const newpos{
-      m_obj.cseek(largeobjectaccess::off_type(pos), std::ios::beg)};
-    return adjust_eof(newpos);
+    return reposition(largeobjectaccess::off_type{pos}, std::ios::beg);
   }
 
   int_type overflow(int_type ch = eof()) override
@@ -542,6 +540,36 @@ private:
       m_p = new char_type[unsigned(m_bufsize)];
       this->setp(m_p, m_p + m_bufsize);
     }
+  }
+
+  [[nodiscard]] pos_type
+  reposition(largeobjectaccess::off_type offset, seekdir dir)
+  {
+    if (this->pptr() > this->pbase())
+    {
+      try
+      {
+        overflow();
+      }
+      catch (std::exception const &)
+      {
+        adjust_eof(-1);
+        throw;
+      }
+    }
+    else if (dir == std::ios::cur)
+    {
+      // We've been reading ahead.  The largeobject is currently at the tip
+      // of that, but the stream is still at its read position.
+      offset -= this->egptr() - this->gptr();
+    }
+    auto const newpos{m_obj.cseek(offset, dir)};
+    if (newpos != -1)
+    {
+      auto const ebk{this->eback()};
+      this->setg(ebk, ebk, ebk);
+    }
+    return adjust_eof(newpos);
   }
 
   size_type const m_bufsize;
