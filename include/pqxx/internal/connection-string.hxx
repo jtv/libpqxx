@@ -58,7 +58,7 @@ private:
  * an encoding error in the connection string, for example.  Or an attacker may
  * have injected some nasty text to trigger the error.
  */
-[[nodiscard]] std::string censor_connection_error(
+[[nodiscard]] PQXX_LIBEXPORT std::string censor_connection_error(
   std::string_view message, std::string_view replacement = "*****");
 } // namespace pqxx::internal
 
