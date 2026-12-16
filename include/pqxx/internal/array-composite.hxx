@@ -434,7 +434,12 @@ PQXX_INLINE_ONLY inline constexpr void write_composite_field(
     auto const find{get_escape_finder<'\\', '"'>(c.enc, c.loc)};
 
     auto const budget{size_buffer(field)};
-    assert(budget < std::size(buf));
+    if (budget >= std::size(buf))
+      throw conversion_overrun{std::format(
+        "Not enough buffer space to write composite field: needed {} byte(s), "
+        "got {}.",
+        budget, std::size(buf))};
+
     // C++26: Use buf.at().
     buf[writing++] = '"';
 
@@ -464,7 +469,6 @@ PQXX_INLINE_ONLY inline constexpr void write_composite_field(
       //
       // The two may overlap, so be careful not to overwrite any part of the
       // scratch buffer that we may still need to copy.
-
       pqxx::internal::memmove(
         buf.subspan(writing),
         std::span<char const>{scratch.substr(reading, stretch)}, c.loc);
