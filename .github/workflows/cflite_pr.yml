@@ -24,7 +24,7 @@ jobs:
       - name: Build Fuzzers (${{ matrix.sanitizer }})
         id: build
         # yamllint disable-line rule:line-length
-        uses: google/clusterfuzzlite/actions/build_fuzzers@404f5476ff06687c1030ecfb0832755b0c4b91bc  # v1
+        uses: google/clusterfuzzlite/actions/build_fuzzers@52ecc61cb587ee99c26825a112a21abf19c7448c  # v1
         with:
           language: c++
           github-token: ${{ secrets.GITHUB_TOKEN }}
