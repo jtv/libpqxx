@@ -51,7 +51,7 @@ private:
  * an error message would present an opportunity for secrets (notably a
  * password for the database!) to leak into the logs.
  *
- * This function _attempts_ to replace such secrests with `replacemnt`.  It's
+ * This function _attempts_ to replace such secrets with `replacement`.  It's
  * not perfect, but it may help.
  *
  * There is, by design, no encoding support.  The error message could be about
