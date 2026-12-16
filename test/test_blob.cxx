@@ -227,7 +227,7 @@ void test_blob_read_span(pqxx::test::context &)
   PQXX_CHECK_EQUAL(byte_val(output[1]), byte_val('v'));
 
   string_buf.resize(100);
-  output = b.read(std::span<std::byte>{string_buf.data(), 1});
+  output = b.read(std::span<std::byte>{string_buf}.first(1));
   PQXX_CHECK_EQUAL(std::size(output), 1u);
   PQXX_CHECK_EQUAL(byte_val(output[0]), byte_val('w'));
 
@@ -305,7 +305,7 @@ void test_blob_writes_span(pqxx::test::context &)
 
   std::vector<std::byte> buf;
   buf.resize(4);
-  auto const out{b.read(std::span<std::byte>{buf.data(), 4u})};
+  auto const out{b.read(std::span<std::byte>{buf})};
   PQXX_CHECK_EQUAL(std::size(out), 3u);
   PQXX_CHECK_EQUAL(byte_val(out[0]), byte_val('f'));
   PQXX_CHECK_EQUAL(byte_val(out[2]), byte_val('l'));

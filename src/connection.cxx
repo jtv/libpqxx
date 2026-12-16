@@ -368,6 +368,9 @@ namespace
 }
 
 
+
+// XXX: Factor out the "replace strings" commonality?
+
 /// Censor any potential passwords inside URLs.
 [[nodiscard]] std::string
 censor_connection_uri(std::string_view message, std::string_view replacement)

@@ -51,5 +51,52 @@ void test_stream_large_object(pqxx::test::context &)
 }
 
 
+[[nodiscard]] inline unsigned uchar(char c) noexcept
+{
+  return static_cast<unsigned char>(c);
+}
+
+template<typename TYPE>
+[[nodiscard]] inline std::size_t sz_t(TYPE val) noexcept
+{
+  return static_cast<std::size_t>(val);
+}
+
+
+/// Until 8.1.0 this scenario was broken.
+void test_lostream_seek_after_readahead(pqxx::test::context &tctx)
+{
+  auto const contents{tctx.make_name("", 20)};
+  pqxx::connection cx;
+  pqxx::work tx{cx};
+#include "pqxx/internal/ignore-deprecated-pre.hxx"
+  pqxx::largeobject const lo{tx};
+
+  {
+    pqxx::olostream out{tx, lo, 4};
+    out << contents;
+    out.flush();
+  }
+
+  pqxx::ilostream in{tx, lo, 8}; // Buffer smaller than the data.
+  char c{};
+  in.get(c);
+  PQXX_CHECK_EQUAL(uchar(c), uchar(contents.at(0)));
+  in.get(c);
+  PQXX_CHECK_EQUAL(uchar(c), uchar(contents.at(1)));
+
+  PQXX_CHECK_EQUAL(sz_t(in.tellg()), 2u);
+
+  in.seekg(3, std::ios::cur);
+  in.get(c);
+  PQXX_CHECK_EQUAL(uchar(c), uchar(contents.at(5)));
+  in.seekg(10);
+  in.get(c);
+  PQXX_CHECK_EQUAL(uchar(c), uchar(contents.at(10)));
+#include "pqxx/internal/ignore-deprecated-post.hxx"
+  tx.abort();
+}
+
 PQXX_REGISTER_TEST(test_stream_large_object);
+PQXX_REGISTER_TEST(test_lostream_seek_after_readahead);
 } // namespace
