@@ -217,7 +217,9 @@ template<> struct glyph_scanner<encoding_group::gb18030> final
   call(std::string_view buffer, std::size_t start, sl loc)
   {
     auto const byte1{get_byte(buffer, start)};
-    if (byte1 < 0x80)
+    // Microsoft adds a non-standard single-byte Euro sign to GBK at 0x80, so
+    // accept that as well.  (It's undefined in both standard GBK and GB18030.)
+    if (byte1 <= 0x80)
       return start + 1;
     auto const sz{std::size(buffer)};
     if (byte1 == 0x80)
