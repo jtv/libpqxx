@@ -239,6 +239,7 @@ void pqxx::transaction_base::abort(sl loc)
   switch (m_status)
   {
   case status::active:
+    m_status = status::aborting;
     try
     {
       do_abort(loc);
@@ -251,7 +252,8 @@ void pqxx::transaction_base::abort(sl loc)
     }
     break;
 
-  case status::aborted: return;
+  case status::aborted:
+  case status::aborting: return;
 
   case status::committed:
     throw usage_error{
@@ -270,7 +272,6 @@ void pqxx::transaction_base::abort(sl loc)
 
   default: PQXX_UNREACHABLE;
   }
-
   m_status = status::aborted;
   close(loc);
 }
