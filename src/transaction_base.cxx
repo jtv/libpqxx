@@ -143,8 +143,10 @@ void pqxx::transaction_base::commit(sl loc)
   case status::in_doubt:
     // Transaction may or may not have been committed.  The only thing we can
     // really do is keep telling the caller that the transaction is in doubt.
-    throw in_doubt_error{std::format(
-      "{} committed again while in an indeterminate state.", description())};
+    throw in_doubt_error{
+      std::format(
+        "{} committed again while in an indeterminate state.", description()),
+      loc};
 
   default: PQXX_UNREACHABLE;
   }
@@ -181,6 +183,7 @@ void pqxx::transaction_base::commit(sl loc)
   catch (std::exception const &)
   {
     m_status = status::aborted;
+    close(loc);
     throw;
   }
 
@@ -245,8 +248,21 @@ void pqxx::transaction_base::abort(sl loc)
     catch (std::exception const &e)
     {
       m_conn.process_notice(std::format("{}\n", e.what()));
+      // Aborting failed.  There's not much more we can do: retrying is
+      // probably just going to give us the same error again.
+      //
+      // It doesn't _look_ safe to mark the transaction as aborted here, but
+      // whatever the caller is going to try to do next is going to fail
+      // anyway, reflecting the awkward state of this transaction and
+      // connection.
+      m_status = status::aborted;
+
+      // The change of status to "aborted" prevents close() from trying to
+      // abort() again.
+      close(loc);
       throw;
     }
+    m_status = status::aborted;
     break;
 
   case status::aborted: return;
@@ -268,7 +284,6 @@ void pqxx::transaction_base::abort(sl loc)
 
   default: PQXX_UNREACHABLE;
   }
-
   m_status = status::aborted;
   close(loc);
 }

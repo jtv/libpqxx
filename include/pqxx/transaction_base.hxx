@@ -1248,9 +1248,16 @@ protected:
 private:
   enum class status
   {
+    /// Transaction is open.
     active,
+
+    /// Transaction has been aborted.
     aborted,
+
+    /// Transaction has committed.
     committed,
+
+    /// Dangerous: We don't know whether the transaction has committed.
     in_doubt,
   };
 

@@ -950,8 +950,9 @@ inline std::size_t copy_chars(
 }
 
 
-/// Like `std::memmove()`, but typed, and capable of running at compile time.
-/** This really copies raw _memory,_ not objects.
+/// Like `std::memmove()`, but safer, and capable of running at compile time.
+/** This really copies raw _memory,_ not objects.  However it is typed, and it
+ * checks for overruns.
  */
 template<typename TYPE>
 inline constexpr void

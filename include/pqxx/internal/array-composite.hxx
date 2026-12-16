@@ -434,7 +434,12 @@ PQXX_INLINE_ONLY inline constexpr void write_composite_field(
     auto const find{get_escape_finder<'\\', '"'>(c.enc, c.loc)};
 
     auto const budget{size_buffer(field)};
-    assert(budget < std::size(buf));
+    if (budget >= std::size(buf))
+      throw conversion_overrun{std::format(
+        "Not enough buffer space to write composite field: needed {} byte(s), "
+        "got {}.",
+        budget, std::size(buf))};
+
     // C++26: Use buf.at().
     buf[writing++] = '"';
 
@@ -464,23 +469,10 @@ PQXX_INLINE_ONLY inline constexpr void write_composite_field(
       //
       // The two may overlap, so be careful not to overwrite any part of the
       // scratch buffer that we may still need to copy.
-
-      // C++23: Use "if consteval".
-      if (std::is_constant_evaluated())
-      {
-        // Byte-by-byte copy.  It's inefficient but we're doing this at
-        // compile time, probably just during a test.
-        for (std::size_t i{0}; i < stretch; ++i)
-          buf[writing++] = scratch[reading + i];
-      }
-      else
-      {
-        // We're doing this at run time.  Annoyingly std::memmove() is not
-        // constexpr.
-        std::memmove(
-          std::data(buf) + writing, std::data(scratch) + reading, stretch);
-        writing += stretch;
-      }
+      pqxx::internal::memmove(
+        buf.subspan(writing),
+        std::span<char const>{scratch.substr(reading, stretch)}, c.loc);
+      writing += stretch;
       reading = next;
 
       // Annoying: we have to check for the end twice per iteration, because
@@ -566,6 +558,8 @@ template<nonbinary_range TYPE>
               "into a buffer of {} bytes at offset {} ('{}').",
               next - i, std::size(buf), here, from.substr(i)),
             c.loc};
+        // XXX: Use our own memmove()?
+        // XXX: Checked against buf size?
         std::memmove(std::data(buf) + here, std::data(from) + i, next - i);
         here += (next - i);
         if (next < end)
