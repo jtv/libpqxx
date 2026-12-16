@@ -181,6 +181,7 @@ void pqxx::transaction_base::commit(sl loc)
   catch (std::exception const &)
   {
     m_status = status::aborted;
+    close(loc);
     throw;
   }
 
@@ -245,6 +246,7 @@ void pqxx::transaction_base::abort(sl loc)
     catch (std::exception const &e)
     {
       m_conn.process_notice(std::format("{}\n", e.what()));
+      close(loc);
       throw;
     }
     break;
