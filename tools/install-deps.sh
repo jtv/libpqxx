@@ -496,7 +496,7 @@ case "$PROFILE" in
         install_ubuntu_codeql "$COMPILER"
         ;;
     # Ubunt, but only for the purpose of a lint run.
-    debian-lint)
+    ubuntu-lint)
         install_ubuntu_lint "$COMPILER"
         ;;
     # Ubuntu, but only for the purpose of running valgrind.
