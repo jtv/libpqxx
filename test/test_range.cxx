@@ -308,6 +308,7 @@ void test_range_to_string_quotes_bounds(pqxx::test::context &)
 
   // A byte inside a multibyte character may look like a backslash.  The
   // quoting is not fooled.
+  // NOLINTNEXTLINE(misc-redundant-expression)
   static_assert('\\' == '\x5c');
   range const tough{ibound{"\x83\x5c"}, ibound{"\x83\x5c\\"}};
   PQXX_CHECK_EQUAL(

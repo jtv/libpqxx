@@ -31,6 +31,10 @@ void test_move_constructor(pqxx::test::context &)
 
   // Checking for predictable state of an object after its state has been
   // moved out...  clang-tidy doesn't like this.
+  // NOLINTNEXTLINE(
+  //     bugprone-use-after-move,
+  //     clang-analyzer-cplusplus.Move,
+  //     hicpp-invalid-access-moved)
   PQXX_CHECK(not c1.is_open());
   PQXX_CHECK(c2.is_open());
 
