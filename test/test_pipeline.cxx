@@ -34,10 +34,16 @@ void test_pipeline_is_consistent(pqxx::test::context &tctx)
 
 void test_pipeline(pqxx::test::context &)
 {
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::connection cx;
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::work tx{cx};
 
   // A pipeline grabs transaction focus, blocking regular queries and such.
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::pipeline pipe(tx, "test_pipeline_detach");
   PQXX_CHECK_THROWS(tx.exec("SELECT 1"), pqxx::usage_error);
 

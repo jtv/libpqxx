@@ -96,6 +96,8 @@ void test_check_throws(pqxx::test::context &)
   // NOLINTEND(hicpp-exception-baseclass)
 
   // PQXX_CHECK_THROWS means there _must_ be an exception.
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
   bool failed{true};
   try
   {

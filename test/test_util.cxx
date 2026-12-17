@@ -538,6 +538,8 @@ void test_version_check_accepts_patch_upgrade(pqxx::test::context &)
 /// Verify `pqxx::internal::memmove()`: nonoverlapping, within one allocation.
 constexpr bool check_memmove_moves_distinct_within_array()
 {
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
   std::array<int, 10> all{10, 11, 12, 13, 14, 15, 16, 17, 18, 19};
   auto const src{std::span<int>{all}.subspan(1, 3)};
 

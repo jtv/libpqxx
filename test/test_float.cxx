@@ -95,6 +95,8 @@ void test_bug_262(pqxx::test::context &)
 /// Test conversion of malformed floating-point values.
 void test_bad_float(pqxx::test::context &)
 {
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
   float x [[maybe_unused]]{};
   PQXX_CHECK_THROWS(x = pqxx::from_string<float>(""), pqxx::conversion_error);
 

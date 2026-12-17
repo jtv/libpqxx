@@ -330,6 +330,8 @@ void test_subtransaction_abort_cancels_notification(pqxx::test::context &tctx)
 
 void test_cannot_listen_during_transaction(pqxx::test::context &tctx)
 {
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::connection cx;
   // Listening while a transaction is active is an error, even when it's just
   // a nontransaction.

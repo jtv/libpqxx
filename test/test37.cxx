@@ -30,8 +30,12 @@ count_events_37(pqxx::connection &cx, std::string const &table)
 
 void test_037(pqxx::test::context &)
 {
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::connection cx;
   {
+    // clang-tidy rule bug:
+    // NOLINTNEXTLINE(misc-const-correctness)
     pqxx::nontransaction tx{cx};
     pqxx::test::create_pqxxevents(tx);
   }
@@ -48,6 +52,8 @@ void test_037(pqxx::test::context &)
 #include "pqxx/internal/ignore-deprecated-post.hxx"
     PQXX_CHECK_THROWS(
       pqxx::perform([&cx, &table] {
+        // clang-tidy rule bug:
+        // NOLINTNEXTLINE(misc-const-correctness)
         pqxx::robusttransaction<> tx{cx};
         tx.exec(
             "INSERT INTO " + table + " VALUES (" +

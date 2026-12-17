@@ -52,7 +52,11 @@ void test_registration_and_invocation(pqxx::test::context &)
 {
   constexpr auto count_to_5{"SELECT * FROM generate_series(1, 5)"};
 
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::connection cx;
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::work tx1{cx};
 
   // Prepare a simple statement.
@@ -68,6 +72,8 @@ void test_registration_and_invocation(pqxx::test::context &)
     tx1.conn().prepare("CountToFive", count_to_5), pqxx::sql_error);
 
   tx1.abort();
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::work tx2{cx};
 
   // Executing a nonexistent prepared statement is also an error.

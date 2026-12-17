@@ -7,9 +7,15 @@ namespace
 {
 void test_stateless_cursor(pqxx::test::context &)
 {
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::connection cx;
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::work tx{cx};
 
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::stateless_cursor<
     pqxx::cursor_base::read_only, pqxx::cursor_base::owned>
     empty(tx, "SELECT generate_series(0, -1)", "empty", false);
@@ -23,6 +29,8 @@ void test_stateless_cursor(pqxx::test::context &)
 
   PQXX_CHECK_THROWS(empty.retrieve(1, 0), pqxx::range_error);
 
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::stateless_cursor<
     pqxx::cursor_base::read_only, pqxx::cursor_base::owned>
     stateless(tx, "SELECT generate_series(0, 9)", "stateless", false);

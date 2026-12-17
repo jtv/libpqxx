@@ -318,6 +318,8 @@ void test_stream_only_requires_move_constructor(pqxx::test::context &tctx)
 void test_stream_refuses_sjis(pqxx::test::context &)
 {
   std::string_view query{"SELECT generate_series(1, 10)"};
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::connection cx;
 
 #ifdef PQXX_ENABLE_SJIS
@@ -329,11 +331,15 @@ void test_stream_refuses_sjis(pqxx::test::context &)
 #else
   cx.set_client_encoding("SJIS");
   {
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
     pqxx::work tx{cx};
     PQXX_CHECK_THROWS(std::ignore = tx.stream<int>(query), pqxx::usage_error);
   }
   cx.set_client_encoding("SHIFT_JIS_2004");
   {
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
     pqxx::work tx{cx};
     PQXX_CHECK_THROWS(std::ignore = tx.stream<int>(query), pqxx::usage_error);
   }

@@ -20,16 +20,22 @@ void test_connection_string_constructor(pqxx::test::context &)
 
 void test_move_constructor(pqxx::test::context &)
 {
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::connection c1;
   PQXX_CHECK(c1.is_open());
 
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::connection c2{std::move(c1)};
 
   // Checking for predictable state of an object after its state has been
   // moved out...  clang-tidy doesn't like this.
-  PQXX_CHECK(not c1.is_open()); // NOLINT
+  PQXX_CHECK(not c1.is_open());
   PQXX_CHECK(c2.is_open());
 
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::work tx{c2};
   PQXX_CHECK_EQUAL(tx.query_value<int>("SELECT 5"), 5);
 
@@ -39,7 +45,11 @@ void test_move_constructor(pqxx::test::context &)
 
 void test_move_assign(pqxx::test::context &)
 {
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::connection c1;
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::connection c2;
 
   c2.close();
@@ -50,16 +60,22 @@ void test_move_assign(pqxx::test::context &)
   PQXX_CHECK(c2.is_open());
 
   {
+    // clang-tidy rule bug:
+    // NOLINTNEXTLINE(misc-const-correctness)
     pqxx::work tx1{c2};
     PQXX_CHECK_EQUAL(tx1.query_value<int>("SELECT 8"), 8);
 
+    // clang-tidy rule bug:
+    // NOLINTNEXTLINE(misc-const-correctness)
     pqxx::connection c3;
     PQXX_CHECK_THROWS(c1 = std::move(c2), pqxx::usage_error);
     PQXX_CHECK_THROWS(c2 = std::move(c3), pqxx::usage_error);
   }
 
   // After failed move attempts, the connection is still usable.
-  pqxx::work tx2{c2};
+    // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
+pqxx::work tx2{c2};
   PQXX_CHECK_EQUAL(tx2.query_value<int>("SELECT 6"), 6);
 }
 
@@ -196,6 +212,8 @@ void test_skip_init_ssl(pqxx::test::context &)
 
 void test_connection_client_encoding(pqxx::test::context &tctx)
 {
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::connection cx;
   std::map<char const *, pqxx::encoding_group> const unsafe_encodings = {
     {"BIG5", pqxx::encoding_group::two_tier},
@@ -296,12 +314,16 @@ void test_connection_client_encoding(pqxx::test::context &tctx)
   for (char const *const e : bogus_encodings)
     PQXX_CHECK_THROWS(cx.set_client_encoding(e), pqxx::failure);
 
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
   for (int i{0}; i < 10; ++i)
   {
-    std::string fake_encoding{tctx.make_char()};
+    std::string const fake_encoding{tctx.make_char()};
     PQXX_CHECK_THROWS(cx.set_client_encoding(fake_encoding), pqxx::failure);
   }
 
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
   for (char e{'A'}; e <= 'Z'; ++e)
     PQXX_CHECK_THROWS(cx.set_client_encoding(std::string{e}), pqxx::failure);
 }

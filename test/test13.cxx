@@ -48,8 +48,12 @@ void failed_insert(pqxx::connection &cx, std::string const &table)
 
 void test_013(pqxx::test::context &)
 {
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::connection cx;
   {
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
     pqxx::work tx{cx};
     pqxx::test::create_pqxxevents(tx);
     tx.commit();

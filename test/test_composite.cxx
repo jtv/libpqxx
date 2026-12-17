@@ -231,6 +231,8 @@ static_assert(consteval_test_composite_escaping(
 void test_composite_escaping_respects_encoding(pqxx::test::context &)
 {
   using encg = pqxx::encoding_group;
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(misc-const-correctness)
   std::array<char, 100> buf{};
 
   // A string can't "swallow up" the closing quote by including a truncated
