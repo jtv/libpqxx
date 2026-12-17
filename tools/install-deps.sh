@@ -320,6 +320,26 @@ install_ubuntu_codeql() {
 }
 
 
+# Install for a "lint.sh --full" run (but no actual build).
+install_ubuntu_lint() {
+    identify ubuntu
+
+    # The markdownlint package is only available from Debian 13 (Trixie)
+    # onwards.
+    apt_install \
+        "${PKGS_DEBIAN_BASE[@]}" \
+        clang-tidy cmake cppcheck make markdownlint pipx python3-pyflakes \
+        shellcheck which yamllint \
+        "$(compiler_pkg "$1")" "${EXTRA_PACKAGES[@]}"
+
+    # Now use pipx to install ruff and uv.
+    pipx install ruff uv >>"$LOG"
+
+    # shellcheck disable=SC2016
+    echo 'export PATH="$PATH:~/.local/bin"'
+}
+
+
 install_ubuntu() {
     identify ubuntu
 
@@ -474,6 +494,10 @@ case "$PROFILE" in
     # Ubuntu system, but only for the purpose of running a CodeQL scan.
     ubuntu_codeql)
         install_ubuntu_codeql "$COMPILER"
+        ;;
+    # Ubunt, but only for the purpose of a lint run.
+    debian-lint)
+        install_ubuntu_lint "$COMPILER"
         ;;
     # Ubuntu, but only for the purpose of running valgrind.
     ubuntu-valgrind)

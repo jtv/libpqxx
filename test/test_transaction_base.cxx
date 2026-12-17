@@ -106,9 +106,15 @@ void test_transaction_query(pqxx::test::context &)
 
 void test_transaction_query_params(pqxx::test::context &)
 {
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(mist-const-correctness)
   pqxx::connection cx;
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(mist-const-correctness)
   pqxx::work tx{cx};
 
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(mist-const-correctness)
   int outcome{-1};
 
   for (auto [value] : tx.query<int>("SELECT $1 * 2", {32}))
@@ -215,10 +221,16 @@ void test_transaction_for_stream(pqxx::test::context &)
 
 void test_transaction_query01(pqxx::test::context &)
 {
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(mist-const-correctness)
   pqxx::connection cx;
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(mist-const-correctness)
   pqxx::work tx{cx};
 
 #include "pqxx/internal/ignore-deprecated-pre.hxx"
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(mist-const-correctness)
   std::optional<std::tuple<int>> o{
     tx.query01<int>("SELECT * FROM generate_series(1, 1) AS i WHERE i = 5")};
   PQXX_CHECK(not o.has_value());
@@ -240,9 +252,15 @@ void test_transaction_query01(pqxx::test::context &)
 
 void test_transaction_query1(pqxx::test::context &)
 {
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(mist-const-correctness)
   pqxx::connection cx;
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(mist-const-correctness)
   pqxx::work tx{cx};
 
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(mist-const-correctness)
   [[maybe_unused]] std::tuple<int> x;
   PQXX_CHECK_THROWS(
     x = tx.query1<int>("SELECT * FROM generate_series(1, 1) AS i WHERE i = 5"),
@@ -260,7 +278,11 @@ void test_transaction_query1(pqxx::test::context &)
 
 void test_transaction_query_n(pqxx::test::context &)
 {
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(mist-const-correctness)
   pqxx::connection cx;
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(mist-const-correctness)
   pqxx::work tx{cx};
 
 #include "pqxx/internal/ignore-deprecated-pre.hxx"
@@ -271,7 +293,10 @@ void test_transaction_query_n(pqxx::test::context &)
     std::ignore = tx.query_n<int>(5, "SELECT generate_series(1, 10)"),
     pqxx::unexpected_rows);
 
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(mist-const-correctness)
   std::vector<int> v;
+  // C++23: Use append_range().
   for (auto [n] : tx.query_n<int>(3, "SELECT generate_series(7, 9)"))
     v.push_back(n);
 #include "pqxx/internal/ignore-deprecated-post.hxx"
@@ -306,7 +331,11 @@ void make_pending_error(
 void test_transaction_pending_error_combines_with_abort(
   pqxx::test::context &tctx)
 {
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(mist-const-correctness)
   pqxx::connection cx;
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(mist-const-correctness)
   std::string notices;
   cx.set_notice_handler(
     [&notices](pqxx::zview msg) noexcept { notices += msg; });
@@ -321,6 +350,8 @@ void test_transaction_pending_error_combines_with_abort(
   // So, the stream _registers_ the error for later handling by the next
   // thing we try to do with the transaction.
   {
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(mist-const-correctness)
     pqxx::work tx{cx};
     make_pending_error(tx, table, tctx.make_num());
 
@@ -336,8 +367,12 @@ void test_transaction_pending_error_combines_with_abort(
 
   // We're now free to start a new transaction.  We'll try the same thing with
   // a subtransaction.
+  // clang-tidy rule bug:
+  // NOLINTNEXTLINE(mist-const-correctness)
   pqxx::work tx{cx};
   {
+    // clang-tidy rule bug:
+    // NOLINTNEXTLINE(mist-const-correctness)
     pqxx::subtransaction sub{tx};
     make_pending_error(sub, table, tctx.make_num());
     PQXX_CHECK_THROWS(sub.abort(), pqxx::failure);
