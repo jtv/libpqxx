@@ -23,13 +23,9 @@ void test_002(pqxx::test::context &)
 
   // Actually connect to the database.  If we're happy to use the defaults
   // (in these tests we are) then we don't need to pass a connection string.
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::connection cx;
 
   // Start a transaction within the context of our connection.
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::work tx{cx, "test2"};
 
   // Perform a query within the transaction.

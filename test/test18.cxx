@@ -33,12 +33,8 @@ count_events_18(pqxx::connection &cx, std::string const &table)
 
 void test_018(pqxx::test::context &)
 {
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::connection cx;
   {
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
     pqxx::work tx{cx};
     pqxx::test::create_pqxxevents(tx);
     tx.commit();
@@ -53,8 +49,6 @@ void test_018(pqxx::test::context &)
   {
     PQXX_CHECK_THROWS(
       pqxx::perform([&cx, table] {
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
         pqxx::robusttransaction<pqxx::serializable> tx{cx};
         tx.exec(
             "INSERT INTO " + table + " VALUES (" +

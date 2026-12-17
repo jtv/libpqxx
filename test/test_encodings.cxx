@@ -245,11 +245,7 @@ void test_find_chars_reports_malencoded_text(pqxx::test::context &tctx)
   // is only designed to detect structural problems, not invalid characters per
   // se.  So even an array of 500 bytes will pass the SJIS checks far too
   // often.
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   std::array<char, 1000> data{};
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   for (std::size_t i{0}; i < std::size(data); ++i)
   {
     data.at(i) = tctx.make_char();

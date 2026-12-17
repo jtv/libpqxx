@@ -7,8 +7,6 @@ namespace
 {
 void test_simultaneous_transactions(pqxx::test::context &)
 {
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::connection cx;
 
   pqxx::nontransaction const n1{cx};

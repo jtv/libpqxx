@@ -6,11 +6,7 @@ namespace
 {
 void test_field(pqxx::test::context &)
 {
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::connection cx;
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::work tx{cx};
   auto const r1{tx.exec("SELECT 9").one_row()};
   auto const &f1{r1[0]};
@@ -21,8 +17,6 @@ void test_field(pqxx::test::context &)
   PQXX_CHECK_EQUAL(f1.as<int>(), 9);
   PQXX_CHECK_EQUAL(f1.as<int>(10), 9);
 
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   std::string s;
   PQXX_CHECK(f1.to(s));
   PQXX_CHECK_EQUAL(s, "9");
@@ -30,8 +24,6 @@ void test_field(pqxx::test::context &)
   PQXX_CHECK(f1.to(s, std::string{"7"}));
   PQXX_CHECK_EQUAL(s, "9");
 
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   int i{};
   PQXX_CHECK(f1.to(i));
   PQXX_CHECK_EQUAL(i, 9);
@@ -92,11 +84,7 @@ template<typename CONTAINER>
 
 void test_field_converts_binary(pqxx::test::context &tctx)
 {
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::connection cx;
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::work tx{cx};
 
   auto const query{"SELECT $1::bytea"};
@@ -113,8 +101,6 @@ void test_field_converts_binary(pqxx::test::context &tctx)
   // an existing container.
   //
   // We'll start with a nonempty container to prove that it gets overwritten.
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::bytes buf{std::byte{'n'}};
   efield.to(buf);
   PQXX_CHECK_EQUAL(buf, pqxx::bytes{});
@@ -123,8 +109,6 @@ void test_field_converts_binary(pqxx::test::context &tctx)
   //
   // We run it a few times, mainly to verify that resizing works in either
   // direction.
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   for (int count{0}; count < 5; ++count)
   {
     auto const data{tctx.make_bytes()};
@@ -140,11 +124,7 @@ void test_field_converts_binary(pqxx::test::context &tctx)
   // as it's exactly the right size.
   // If the non-resizable container is not the right size, however, it fails.
   constexpr std::size_t len{4u};
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   std::array<std::byte, len> fixed{};
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   for (int s{0}; std::cmp_less(s, len + 2); ++s)
   {
     auto const input{tctx.make_bytes(s, s + 1)};
@@ -203,8 +183,6 @@ void check_field_as_array(pqxx::connection &cx)
 
 void test_field_as_array_refuses_sjis(pqxx::test::context &)
 {
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::connection cx;
 
 #ifdef PQXX_ENABLE_SJIS

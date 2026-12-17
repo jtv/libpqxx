@@ -390,8 +390,6 @@ void check_stream_int(pqxx::connection &cx, int expect)
 
 void test_stream_from_refuses_sjis(pqxx::test::context &)
 {
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::connection cx;
   cx.set_client_encoding("SJIS");
 #ifdef PQXX_ENABLE_SJIS

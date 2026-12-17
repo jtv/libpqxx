@@ -70,18 +70,12 @@ void test_088(pqxx::test::context &)
 
   tx2.exec("INSERT INTO " + Table + " VALUES(1,'tx2')").no_rows();
 
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::subtransaction tx2a{tx2, "tx2a"};
   tx2a.exec("INSERT INTO " + Table + " VALUES(2,'tx2a')").no_rows();
   tx2a.commit();
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::subtransaction tx2b{tx2, "tx2b"};
   tx2b.exec("INSERT INTO " + Table + " VALUES(3,'tx2b')").no_rows();
   tx2b.abort();
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::subtransaction tx2c{tx2, "tx2c"};
   tx2c.exec("INSERT INTO " + Table + " VALUES(4,'tx2c')").no_rows();
   tx2c.commit();
@@ -90,8 +84,6 @@ void test_088(pqxx::test::context &)
   for (auto const &i : R) PQXX_CHECK(i[1].view().starts_with("tx"));
 
   std::array<int, 3> const expected{1, 2, 4};
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   for (pqxx::result::size_type n{0}; n < std::size(R); ++n)
     PQXX_CHECK_EQUAL(
       R[n][0].as<int>(), expected.at(static_cast<std::size_t>(n)));
@@ -99,11 +91,7 @@ void test_088(pqxx::test::context &)
   tx2.abort();
 
   // Auto-abort should only roll back the subtransaction.
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::work tx3{cx, "tx3"};
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::subtransaction tx3a(tx3, "tx3a");
   PQXX_CHECK_THROWS(
     tx3a.exec("SELECT * FROM nonexistent_table WHERE nonattribute=0"),

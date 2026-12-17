@@ -343,11 +343,7 @@ void test_blob_resize_extends_to_desired_length(pqxx::test::context &)
 
 void test_blob_tell_tracks_position(pqxx::test::context &)
 {
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(mist-const-correctness)
   pqxx::connection cx;
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(mist-const-correctness)
   pqxx::work tx{cx};
   auto const id{pqxx::blob::create(tx)};
   auto b{pqxx::blob::open_rw(tx, id)};
@@ -614,18 +610,12 @@ void test_blob_to_file_writes_file(pqxx::test::context &tctx)
 
 void test_blob_close_leaves_blob_unusable(pqxx::test::context &)
 {
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(mist-const-correctness)
   pqxx::connection cx;
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(mist-const-correctness)
   pqxx::work tx{cx};
   auto const id{pqxx::blob::from_buf(tx, pqxx::bytes{std::byte{1}})};
   auto b{pqxx::blob::open_rw(tx, id)};
   b.close();
 
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(mist-const-correctness)
   pqxx::bytes buf;
   PQXX_CHECK_THROWS(b.read(buf, 1), pqxx::usage_error);
 }

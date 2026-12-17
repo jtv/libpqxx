@@ -8,14 +8,8 @@ namespace
 {
 void test_row(pqxx::test::context &)
 {
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::connection cx;
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::work tx{cx};
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::row r{tx.exec("SELECT 1 AS one, 2 AS two, 3 AS three").one_row()};
   static_assert(std::forward_iterator<decltype(r.begin())>);
   PQXX_CHECK_EQUAL(std::size(r), 3);
@@ -102,11 +96,7 @@ void test_row_iterator_array_index_offsets_iterator(pqxx::test::context &)
 
 void test_row_as_tuple(pqxx::test::context &)
 {
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::connection cx;
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   pqxx::work tx{cx};
 
   auto const r{tx.exec("SELECT 1, 'Alice'").one_row()};
@@ -118,8 +108,6 @@ void test_row_as_tuple(pqxx::test::context &)
   using long_tuple_t = std::tuple<int, std::string, int>;
 
   PQXX_CHECK_EQUAL(r.size(), 2);
-  // clang-tidy rule bug:
-  // NOLINTNEXTLINE(misc-const-correctness)
   correct_tuple_t t{r.as_tuple<correct_tuple_t>()};
 
   PQXX_CHECK_EQUAL(std::get<0>(t), 1);
