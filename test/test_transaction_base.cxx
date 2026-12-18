@@ -272,6 +272,7 @@ void test_transaction_query_n(pqxx::test::context &)
     pqxx::unexpected_rows);
 
   std::vector<int> v;
+  // C++23: Use append_range().
   for (auto [n] : tx.query_n<int>(3, "SELECT generate_series(7, 9)"))
     v.push_back(n);
 #include "pqxx/internal/ignore-deprecated-post.hxx"

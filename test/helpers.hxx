@@ -491,12 +491,24 @@ inline void check_succeeds(
 }
 
 
-// TODO: Can we make this return the exception instead?
-template<typename EXC, std::invocable F>
-inline constexpr bool check_throws(
+/// Expect `f` to throw `EXC`.
+/** There's no way to return the exception object to you, but if you pass in
+ * a `callback`, we'll call that.  The call will pass the exception object as
+ * an argument, and this function will return whatever `callback` returns.
+ *
+ * The default `callback` returns `true`, to make this function useful in
+ * `static_assert()`.
+ *
+ * In all other scenarios, this check function reports failure.
+ */
+template<typename EXC, std::invocable F, typename RETURN = bool>
+inline constexpr auto check_throws(
   F &&f, char const text[],
   std::string desc = "This code did not throw the expected exception.",
-  pqxx::sl loc = sl::current())
+  pqxx::sl loc = sl::current(),
+  std::function<RETURN(EXC const &)> callback = [](EXC const &) {
+    return true;
+  }) -> RETURN
 {
   try
   {
@@ -509,10 +521,10 @@ inline constexpr bool check_throws(
     check_notreached(
       std::format("{} (\"{}\" did not throw).", desc, text), loc);
   }
-  catch (EXC const &)
+  catch (EXC const &error)
   {
     // OK, that's the exception we wanted.
-    return true;
+    return callback(error);
   }
   catch (std::exception const &e)
   {
@@ -539,9 +551,6 @@ inline constexpr bool check_throws(
     check_notreached(
       std::format("{} (\"{}\" threw a non-exception type!)", desc, text), loc);
   }
-
-  // Just so you can use this in static_assert().
-  return true;
 }
 
 
