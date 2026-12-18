@@ -27,11 +27,11 @@ template<> struct nullness<std::byte> final : no_null<std::byte>
 class ipv4
 {
 public:
-  ipv4() : m_as_int{0u} {}
-  ipv4(ipv4 const &) = default;
-  ipv4(ipv4 &&) = default;
-  explicit ipv4(uint32_t i) : m_as_int{i} {}
-  ipv4(
+  constexpr ipv4() : m_as_int{0u} {}
+  constexpr ipv4(ipv4 const &) = default;
+  constexpr ipv4(ipv4 &&) = default;
+  explicit constexpr ipv4(uint32_t i) : m_as_int{i} {}
+  constexpr ipv4(
     unsigned char b1, unsigned char b2, unsigned char b3, unsigned char b4) :
           ipv4()
   {
@@ -57,7 +57,7 @@ public:
   }
 
   /// Set individual byte, in network byte order.
-  void set_byte(int byte, uint32_t value)
+  constexpr void set_byte(int byte, uint32_t value)
   {
     auto const shift = compute_shift(byte);
     auto const blanked = (m_as_int & ~uint32_t(0xff << shift));
@@ -65,7 +65,7 @@ public:
   }
 
 private:
-  static unsigned compute_shift(int byte)
+  static constexpr unsigned compute_shift(int byte)
   {
     if (byte < 0 or byte > 3)
       throw pqxx::usage_error("Byte out of range.");
