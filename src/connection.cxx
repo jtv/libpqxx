@@ -330,12 +330,14 @@ namespace
   static constexpr std::string_view password{"password"};
   std::string output;
 
+  // XXX: Is there any way to guard against spaces in quoted passwords?
   std::size_t here{0u};
   auto const end{std::size(message)};
   output.reserve(end);
   while (here < end)
   {
     auto const prev{here};
+    // XXX: Look for the following "=" as well (may be surrouned by spaces).
     here = (std::min)(message.find(password, prev), end);
     if (here < end)
     {
@@ -366,13 +368,15 @@ namespace
 }
 
 
+
 // XXX: Factor out the "replace strings" commonality?
 
 /// Censor any potential passwords inside URLs.
 [[nodiscard]] std::string
 censor_connection_uri(std::string_view message, std::string_view replacement)
 {
-  static constexpr std::string_view postgresql{"postgresql"};
+  static constexpr std::string_view postgresql{"postgresql://"},
+    postgres{"postgres://"};
   std::string output;
 
   std::size_t here{0u};
@@ -381,25 +385,20 @@ censor_connection_uri(std::string_view message, std::string_view replacement)
   while (here < end)
   {
     auto const prev{here};
-    here = (std::min)(message.find(postgresql, prev), end);
+    here =
+      (std::min)(message.find(postgresql, prev), message.find(postgres, prev));
+    here = (std::min)(here, end);
     if (here < end)
     {
-      // If we're not at the end, we found the string "postgresql."  We still
-      // want to copy that part.
-      here += std::size(postgresql);
+      // If we're not at the end, we found the string "postgres://" or
+      //"postgresql://".  We still want to copy that part.
+      here += message.find('/', prev) + 2u;
     }
     // The part up to here looks safe.  Copy it.
     output += message.substr(prev, here - prev);
 
     if (here >= end)
       break;
-
-    static constexpr std::string_view colon_slash_slash{"://"};
-    if (message.substr(here).starts_with(colon_slash_slash))
-    {
-      here += std::size(colon_slash_slash);
-      output += colon_slash_slash;
-    }
 
     // XXX: Copy the username, if we can be sure we know where it ends.
 
