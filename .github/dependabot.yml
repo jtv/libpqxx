@@ -5,6 +5,11 @@ updates:
     directory: /
     schedule:
       interval: daily
+    groups:
+      codeql:
+        patterns:
+          - "codeql/*"
+          - "codeql-action/*"
 
   - package-ecosystem: pip
     directory: /doc

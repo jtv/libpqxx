@@ -615,6 +615,7 @@ void test_blob_close_leaves_blob_unusable(pqxx::test::context &)
   auto const id{pqxx::blob::from_buf(tx, pqxx::bytes{std::byte{1}})};
   auto b{pqxx::blob::open_rw(tx, id)};
   b.close();
+
   pqxx::bytes buf;
   PQXX_CHECK_THROWS(b.read(buf, 1), pqxx::usage_error);
 }

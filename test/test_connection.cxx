@@ -27,7 +27,15 @@ void test_move_constructor(pqxx::test::context &)
 
   // Checking for predictable state of an object after its state has been
   // moved out...  clang-tidy doesn't like this.
-  PQXX_CHECK(not c1.is_open()); // NOLINT
+  // NOLINTBEGIN(
+  //     bugprone-use-after-move,
+  //     clang-analyzer-cplusplus.Move,
+  //     hicpp-invalid-access-moved)
+  PQXX_CHECK(not c1.is_open());
+  // NOLINTEND(
+  //     bugprone-use-after-move,
+  //     clang-analyzer-cplusplus.Move,
+  //     hicpp-invalid-access-moved)
   PQXX_CHECK(c2.is_open());
 
   pqxx::work tx{c2};
@@ -298,7 +306,7 @@ void test_connection_client_encoding(pqxx::test::context &tctx)
 
   for (int i{0}; i < 10; ++i)
   {
-    std::string fake_encoding{tctx.make_char()};
+    std::string const fake_encoding{tctx.make_char()};
     PQXX_CHECK_THROWS(cx.set_client_encoding(fake_encoding), pqxx::failure);
   }
 
