@@ -12,15 +12,6 @@ namespace
 using namespace std::literals;
 
 
-std::string truncate_sql_error(std::string const &what)
-{
-  auto trunc{what.substr(0, what.find('\n'))};
-  if (std::size(trunc) > 64)
-    trunc = trunc.substr(0, 61) + "...";
-  return trunc;
-}
-
-
 void test_stream_to_nonoptionals(pqxx::connection &cx)
 {
   pqxx::work tx{cx};
@@ -136,28 +127,34 @@ void test_bad_null_fold(pqxx::connection &connection)
 }
 
 
+/// An example IPv4 address (actually belonging to example.com).
+constexpr ipv4 example_ip{104, 20, 23, 154};
+
+
+/// Return `error`'s `what()` message.
+std::function<std::string(pqxx::sql_error const &)> const get_sql_error_what{
+  [](pqxx::sql_error const &error) { return error.what(); }};
+
+
 void test_too_few_fields(pqxx::connection &connection)
 {
   pqxx::work tx{connection};
   auto inserter{pqxx::stream_to::table(tx, {"stream_to_test"})};
   PQXX_CHECK(inserter);
 
-  try
-  {
-    inserter << std::make_tuple(1234, "now", 4321, ipv4{8, 8, 8, 8});
+  auto const insert_too_few_fields{[&tx, &inserter] {
+    inserter << std::make_tuple(1234, "now", 4321, example_ip);
     inserter.complete();
     tx.commit();
-    pqxx::test::check_notreached("stream_from improperly inserted row");
-  }
-  catch (pqxx::sql_error const &e)
-  {
-    std::string const what{e.what()};
-    if (not pqxx::str_contains(what, "missing data for column"))
-      throw;
-    pqxx::test::expected_exception(
-      "Could not insert row: " + truncate_sql_error(what));
-  }
+  }};
+
+  std::string const what{pqxx::test::check_throws(
+    insert_too_few_fields, "insert_too_few_fields()",
+    "Didn't get expected sql_error from stream_to.", pqxx::sl::current(),
+    get_sql_error_what)};
+  PQXX_CHECK(pqxx::str_contains(what, "missing data for column"));
 }
+
 
 void test_too_few_fields_fold(pqxx::connection &connection)
 {
@@ -165,21 +162,17 @@ void test_too_few_fields_fold(pqxx::connection &connection)
   auto inserter{pqxx::stream_to::table(tx, {"stream_to_test"})};
   PQXX_CHECK(inserter);
 
-  try
-  {
-    inserter.write_values(1234, "now", 4321, ipv4{8, 8, 8, 8});
+  // This will throw an sql_error somewhere along the line.
+  auto const insert_too_few_fields{[&tx, &inserter] {
+    inserter.write_values(1234, "now", 4321, example_ip);
     inserter.complete();
     tx.commit();
-    pqxx::test::check_notreached("stream_from_fold improperly inserted row");
-  }
-  catch (pqxx::sql_error const &e)
-  {
-    std::string const what{e.what()};
-    if (not pqxx::str_contains(what, "missing data for column"))
-      throw;
-    pqxx::test::expected_exception(
-      "Fold - Could not insert row: " + truncate_sql_error(what));
-  }
+  }};
+  std::string const what{pqxx::test::check_throws(
+    insert_too_few_fields, "insert_too_few_fields()",
+    "Didn't get expected sql_errr from stream_to.", pqxx::sl::current(),
+    get_sql_error_what)};
+  PQXX_CHECK(pqxx::str_contains(what, "missing data for column"));
 }
 
 
@@ -189,24 +182,22 @@ void test_too_many_fields(pqxx::connection &connection)
   auto inserter{pqxx::stream_to::table(tx, {"stream_to_test"})};
   PQXX_CHECK(inserter);
 
-  try
-  {
+  // This will throw an sql_error somewhere along the line.
+  auto const insert_too_many_fields{[&tx, &inserter] {
     inserter << std::make_tuple(
-      1234, "now", 4321, ipv4{8, 8, 8, 8}, "hello world",
+      1234, "now", 4321, example_ip, "hello world",
       bytea{'\x00', '\x01', '\x02'}, 5678);
     inserter.complete();
     tx.commit();
-    pqxx::test::check_notreached("stream_from improperly inserted row");
-  }
-  catch (pqxx::sql_error const &e)
-  {
-    std::string const what{e.what()};
-    if (not pqxx::str_contains(what, "extra data"))
-      throw;
-    pqxx::test::expected_exception(
-      "Could not insert row: " + truncate_sql_error(what));
-  }
+  }};
+
+  std::string const what{pqxx::test::check_throws(
+    insert_too_many_fields, "insert_too_many_fields()",
+    "Didn't get expected sql_error from stream_to.", pqxx::sl::current(),
+    get_sql_error_what)};
+  PQXX_CHECK(pqxx::str_contains(what, "extra data"));
 }
+
 
 void test_too_many_fields_fold(pqxx::connection &connection)
 {
@@ -214,23 +205,21 @@ void test_too_many_fields_fold(pqxx::connection &connection)
   auto inserter{pqxx::stream_to::table(tx, {"stream_to_test"})};
   PQXX_CHECK(inserter);
 
-  try
-  {
+  // This will throw an sql_error somewhere along the line.
+  auto const insert_too_many_fields{[&tx, &inserter] {
     inserter.write_values(
       1234, "now", 4321, ipv4{8, 8, 8, 8}, "hello world",
       bytea{'\x00', '\x01', '\x02'}, 5678);
     inserter.complete();
     tx.commit();
-    pqxx::test::check_notreached("stream_from_fold improperly inserted row");
-  }
-  catch (pqxx::sql_error const &e)
-  {
-    std::string const what{e.what()};
-    if (not pqxx::str_contains(what, "extra data"))
-      throw;
-    pqxx::test::expected_exception(
-      "Fold - Could not insert row: " + truncate_sql_error(what));
-  }
+  }};
+
+  std::string const what{pqxx::test::check_throws(
+    insert_too_many_fields, "insert_too_many_fields(...)",
+    "Didn't get expected sql_error from stream_to.", pqxx::sl::current(),
+    get_sql_error_what)};
+
+  PQXX_CHECK(pqxx::str_contains(what, "extra data"));
 }
 
 
