@@ -8,6 +8,7 @@
  * Usage:
  *   runner [-j<jobs>|--jobs=<jobs>]
  *          [-s<seed>|--seed=<seed>]
+ *          [-v|--verrbose]
  *          [test function...]
  *
  * The -j option dictates the number of parallel threads that will run the
@@ -333,7 +334,7 @@ void execute(
   dispatcher &disp,
   std::map<std::string_view, pqxx::test::testfunc> const &all_tests,
   std::mutex &fail_lock, std::vector<std::string> &failures,
-  std::size_t random_seed)
+  std::size_t random_seed, bool verbose)
 {
   // Thread-local test context.
   pqxx::test::context tctx{random_seed};
@@ -342,6 +343,7 @@ void execute(
   for (std::string_view test{disp.next()}; not std::empty(test);
        test = disp.next())
   {
+    if (verbose) std::clog << '[' << test << ']';
     tctx.seed(test);
     auto const func{all_tests.at(test)};
     auto const msg{run_test(test, func, tctx)};
@@ -378,10 +380,12 @@ struct options final
    * waiting for a few seconds to check that something doesn't happen.
    */
   unsigned jobs{0};
+
+  /// Print what's going on?
+  bool verbose{false};
 };
 
 
-// TODO: --verbose/-v, printing each test's name before it runs.
 options parse_command_line(int argc, char const *argv[])
 {
   options opts;
@@ -443,6 +447,10 @@ options parse_command_line(int argc, char const *argv[])
     else if (elt.starts_with("--seed="))
     {
       seed = elt.substr(7);
+    }
+    else if (elt.starts_with("--verbose") or (elt == "-v"))
+    {
+      opts.verbose = true;
     }
     else
     {
@@ -511,7 +519,7 @@ int main(int argc, char const *argv[])
     for (std::ptrdiff_t j{0}; j < opts.jobs; ++j)
       pool.emplace_back(
         execute, std::ref(disp), std::cref(all_tests), std::ref(fail_lock),
-        std::ref(failures), seed);
+        std::ref(failures), seed, opts.verbose);
 
     disp.start();
 
