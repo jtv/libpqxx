@@ -445,8 +445,13 @@ pqxx::pipeline::retrieve(pipeline::QueryMap::iterator q, sl loc)
 void pqxx::pipeline::get_further_available_results(sl loc)
 {
   pqxx::internal::gate::connection_pipeline gate{trans().conn()};
+  // A true return from is_busy() means that retrieving more data would block.
+  // We get all the results we can without blocking, but we call
+  // consume_input() only once we've processed all the full results that we've
+  // already got in libpq's buffer.  Consuming input moves data around in that
+  // buffer, so we don't want to do it for every result we read.
   while (not gate.is_busy() and obtain_result(false, loc))
-    if (not gate.consume_input())
+    if (gate.is_busy() and not gate.consume_input())
       throw broken_connection{loc};
 }
 
