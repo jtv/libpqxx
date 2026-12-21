@@ -732,12 +732,12 @@ void pqxx::connection::listen(
         channel),
       loc};
 
-  if (std::size(channel) > 63)
+  if (std::size(channel) > max_channel_name)
     throw usage_error{
       std::format(
         "Attempting to listen on a channel whose name is {} bytes long.  The "
-        "server only supports 63.",
-        std::size(channel)),
+        "server only supports {}.",
+        std::size(channel), max_channel_name),
       loc};
 
   // Hold channel name as a std::string just because the call to the map's
