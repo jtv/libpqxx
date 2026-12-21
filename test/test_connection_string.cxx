@@ -385,6 +385,7 @@ void test_censor_leaves_harmless_messages_alone(pqxx::test::context &tctx)
     "fe_sendauth: no password supplied",
     "could not connect to postgresql server",
     "invalid connection option \"passwrd\"",
+    // NOLINTNEXTLINE(modernize-raw-string-literal)
     "missing \"=\" after \"x\" in connection info string",
     "see postgresql.conf for details"};
   for (std::string_view const msg : messages)
@@ -461,7 +462,7 @@ void test_connection_error_hides_uri_password(pqxx::test::context &tctx)
     std::string const uri{std::format("{}://{}:{}@[::1", scheme, user, pw)};
     std::string const text{std::format("connection{{}}", uri)};
 
-    std::string what{pqxx::test::check_throws(
+    std::string const what{pqxx::test::check_throws(
       [&uri] { pqxx::connection{uri}; }, text.c_str(),
       "Did not get expected broken_connection error.", pqxx::sl::current(),
       get_what)};

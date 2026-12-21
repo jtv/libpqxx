@@ -516,7 +516,7 @@ static_assert(scan_bare_password_param("pw\f", 0u) == 2u);
 }
 
 
-static_assert(censor_connection_string("", "*") == "");
+static_assert(censor_connection_string("", "*").empty());
 static_assert(censor_connection_string("foo=bar", "*") == "foo=bar");
 static_assert(censor_connection_string("foo = bar", "*") == "foo = bar");
 static_assert(censor_connection_string("foo= bar", "*") == "foo= bar");
@@ -673,7 +673,7 @@ local_censor(std::string_view message, std::string_view replacement)
 }
 
 
-static_assert(local_censor("", "***") == "");
+static_assert(local_censor("", "***").empty());
 static_assert(local_censor("Other text", "***") == "Other text");
 static_assert(local_censor("password=foo", "*") == "password=*");
 static_assert(local_censor(" password=foo ", "*") == " password=* ");
