@@ -496,7 +496,6 @@ static_assert(scan_bare_password_param("pw\f", 0u) == 2u);
       // Before we go on to parse the argument, we copy the "safe" text we had
       // to the output.
       output += message.substr(prev, here - prev);
-      prev = here;
 
       if (message.at(here) == '\'')
         here = scan_quoted_password_param(message, here);
