@@ -399,10 +399,12 @@ void pqxx::transaction_base::notify(
   std::string_view channel, std::string_view payload, sl loc)
 {
   if (std::size(channel) > 63u)
-    throw usage_error{std::format(
-      "Can't notify a channel whose name is more than 64 bytes long.  Got "
-      "{}.",
-      std::size(channel))};
+    throw usage_error{
+      std::format(
+        "Can't notify a channel whose name is more than 63 bytes long; got "
+        "{}.",
+        std::size(channel)),
+      loc};
 
   // For some reason, NOTIFY does not work as a parameterised statement,
   // even just for the payload (which is supposed to be a normal string).
