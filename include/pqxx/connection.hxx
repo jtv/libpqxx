@@ -128,6 +128,9 @@ concept ZKey_ZValues = std::ranges::input_range<T> and requires(T t) {
 /// Longest supported channel name for notifications.
 /** The server truncates channel names to this length, but to prevent
  * misunderstandings, libpqxx disallows longer names outright.
+ *
+ * This limit is controlled by `NAMEDATALEN` in libpq.  If that value ever
+ * changes, we may want to update this value as well.
  */
 constexpr std::size_t max_channel_name{63u};
 
