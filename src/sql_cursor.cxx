@@ -136,8 +136,7 @@ pqxx::internal::sql_cursor::sql_cursor(
         m_pos{0},
         m_created_loc{loc}
 {
-  if (&t.conn() != &m_home)
-    throw internal_error{"Using cursor in the wrong connection.", loc};
+  gate::connection_sql_cursor{m_home}.register_cursor(loc);
 
   if (std::empty(query))
     throw usage_error{"Cursor has empty query.", loc};
@@ -173,7 +172,9 @@ pqxx::internal::sql_cursor::sql_cursor(
         m_at_end{0},
         m_pos{-1},
         m_created_loc{loc}
-{}
+{
+  gate::connection_sql_cursor{m_home}.register_cursor(loc);
+}
 
 
 pqxx::internal::sql_cursor::~sql_cursor() noexcept
@@ -188,6 +189,7 @@ pqxx::internal::sql_cursor::~sql_cursor() noexcept
       std::format("Error closing cursor {}: {}", name(), e.what()));
     // Not much more we can do!
   }
+  gate::connection_sql_cursor{m_home}.unregister_cursor(m_created_loc);
 }
 
 

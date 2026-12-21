@@ -1497,6 +1497,18 @@ private:
 
   friend class internal::gate::connection_dbtransaction;
   friend class internal::gate::connection_sql_cursor;
+  PQXX_PRIVATE void register_cursor(sl loc)
+  {
+    ++m_cursors;
+    if (m_cursors == 0)
+      throw usage_error{"Cursor count overflow.", loc};
+  }
+  PQXX_PRIVATE void unregister_cursor(sl loc)
+  {
+    if (m_cursors == 0)
+      throw internal_error{"Cursor count underflow.", loc};
+    --m_cursors;
+  }
 
   result
   exec_params(std::string_view query, internal::c_params const &args, sl);
@@ -1539,6 +1551,9 @@ private:
 
   /// Unique number to use as suffix for identifiers (see adorn_name()).
   int m_unique_id = 0;
+
+  /// Number cursors open on this connection.
+  unsigned m_cursors = 0;
 
   /// Is the server's character set `SQL_ASCII`?
   /** This is a special server encoding where different rules apply.  The

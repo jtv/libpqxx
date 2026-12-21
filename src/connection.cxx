@@ -698,7 +698,8 @@ static_assert(
 // NOLINTNEXTLINE(modernize-raw-string-literal)
 static_assert(local_censor("\\\\\\password=\\", "x") == "\\\\\\password=x");
 // NOLINTNEXTLINE(modernize-raw-string-literal)
-static_assert(local_censor("\\\\\\\\\\\\password=\\\\", "x") == "\\\\\\\\\\\\password=x");
+static_assert(
+  local_censor("\\\\\\\\\\\\password=\\\\", "x") == "\\\\\\\\\\\\password=x");
 } // namespace
 
 
@@ -832,6 +833,8 @@ void pqxx::connection::check_movable(sl loc) const
   if (not std::empty(m_receivers))
     throw pqxx::usage_error{
       "Moving a connection with notification receivers registered.", loc};
+  if (m_cursors != 0u)
+    throw pqxx::usage_error{"Moving a connection with cursors open.", loc};
 }
 
 
@@ -845,6 +848,9 @@ void pqxx::connection::check_overwritable(sl loc) const
       "Moving a connection onto one "
       "with notification receivers registered.",
       loc};
+  if (m_cursors != 0u)
+    throw pqxx::usage_error{
+      "Moving a connection onto one with cursors open.", loc};
 }
 
 
@@ -852,6 +858,9 @@ pqxx::connection &pqxx::connection::operator=(connection &&rhs)
 {
   check_overwritable(m_created_loc);
   rhs.check_movable(m_created_loc);
+
+  assert(m_cursors == 0u);
+  assert(rhs.m_cursors == 0u);
 
   // Close our old connection, if any.
   close(m_created_loc);
