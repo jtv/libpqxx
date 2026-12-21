@@ -628,7 +628,7 @@ static_assert(
     output += message.substr(saved_up_to, here - saved_up_to);
     if (here < end)
       output += replacement;
-    here = std::min(end, message.find('&', here));
+    here = (std::min)(end, message.find('&', here));
     saved_up_to = here;
     here = message.find(password, here);
   }
