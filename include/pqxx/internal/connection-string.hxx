@@ -52,11 +52,20 @@ private:
  * password for the database!) to leak into the logs.
  *
  * This function _attempts_ to replace such secrets with `replacement`.  It's
- * not perfect, but it may help.
+ * not perfect, but it may help.  Try not to rely on it.
  *
- * There is, by design, no encoding support.  The error message could be about
- * an encoding error in the connection string, for example.  Or an attacker may
- * have injected some nasty text to trigger the error.
+ * Assumptions:
+ *
+ * 1. The secrets we're trying to hide are not malicious, with any non-ASCII
+ *    characters percent-encoded.
+ * 2. However an attacker may have managed to inject garbage into other parts
+ *    of the connection string.
+ * 3. There may be multiple secrets in the string.
+ * 4. Each secret parameter is sane: we can recognise it from beginning to
+ *    end, including any following character that marks its end, without doing
+ *    any percent-decoding.
+ * 5. The parameter names (in keyword/value connection strings), or the scheme
+ *    (in connection URIs) are _all in lower case._
  */
 [[nodiscard]] PQXX_LIBEXPORT std::string censor_connection_error(
   std::string_view message, std::string_view replacement = "*****");

@@ -343,7 +343,8 @@ void execute(
   for (std::string_view test{disp.next()}; not std::empty(test);
        test = disp.next())
   {
-    if (verbose) std::clog << '[' << test << ']';
+    if (verbose)
+      std::clog << '[' << test << ']';
     tctx.seed(test);
     auto const func{all_tests.at(test)};
     auto const msg{run_test(test, func, tctx)};

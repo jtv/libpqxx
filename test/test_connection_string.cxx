@@ -206,36 +206,267 @@ void test_connection_string_can_be_string(pqxx::test::context &)
 }
 
 
+/// Shorthand: censor `message` using the default replacement.
+[[nodiscard]] std::string censor(std::string_view message)
+{
+  return pqxx::internal::censor_connection_error(message);
+}
+
+
+/// Shorthand: censor `message` using `replacement`.
+[[nodiscard]] std::string
+censor(std::string_view message, std::string_view replacement)
+{
+  return pqxx::internal::censor_connection_error(message, replacement);
+}
+
+
 void test_censor_connection_error(pqxx::test::context &)
 {
-  PQXX_CHECK_EQUAL(pqxx::internal::censor_connection_error("", ""), "");
+  PQXX_CHECK_EQUAL(censor("", ""), "");
+  PQXX_CHECK_EQUAL(censor("user=foo", "X"), "user=foo");
+  PQXX_CHECK_EQUAL(censor("password=hullo"), "password=*****");
+  PQXX_CHECK_EQUAL(censor("passwor"), "passwor");
+  PQXX_CHECK_EQUAL(censor("password"), "password");
+  PQXX_CHECK_EQUAL(censor("password="), "password=");
+  PQXX_CHECK_EQUAL(censor("password=n"), "password=*****");
+  PQXX_CHECK_EQUAL(censor("password=password=foo bar"), "password=***** bar");
   PQXX_CHECK_EQUAL(
-    pqxx::internal::censor_connection_error("user=foo", "X"), "user=foo");
-  PQXX_CHECK_EQUAL(
-    pqxx::internal::censor_connection_error("password=hello"),
-    "password=*****");
-  PQXX_CHECK_EQUAL(
-    pqxx::internal::censor_connection_error("passwor"), "passwor");
-  PQXX_CHECK_EQUAL(
-    pqxx::internal::censor_connection_error("password"), "password");
-  PQXX_CHECK_EQUAL(
-    pqxx::internal::censor_connection_error("password="), "password=");
-  PQXX_CHECK_EQUAL(
-    pqxx::internal::censor_connection_error("password=n"), "password=*****");
-  PQXX_CHECK_EQUAL(
-    pqxx::internal::censor_connection_error("password=password=foo bar"),
-    "password=***** bar");
-  PQXX_CHECK_EQUAL(
-    pqxx::internal::censor_connection_error(
-      "user=me password=one password=two"),
+    censor("user=me password=one password=two"),
     "user=me password=***** password=*****");
   PQXX_CHECK_EQUAL(
-    pqxx::internal::censor_connection_error("postgresql://moi:secrid@foo.com"),
-    "postgresql://*****@foo.com");
+    censor("postgresql://moi:secrid@foo.com"),
+    "postgresql://moi:*****@foo.com");
   PQXX_CHECK_EQUAL(
-    pqxx::internal::censor_connection_error("postgres://moi:secrid@foo.com"),
-    "postgres://*****@foo.com");
-  // XXX: Loads more tests.
+    censor("postgresql://moi:secrid@foo.com"),
+    "postgresql://moi:*****@foo.com");
+  PQXX_CHECK_EQUAL(
+    censor("postgres://moi:secrid@foo.com"), "postgres://moi:*****@foo.com");
+}
+
+
+void test_censor_hides_keyword_password_variants(pqxx::test::context &tctx)
+{
+  std::string const pw{tctx.make_name()};
+  std::string const host{tctx.make_name()};
+  std::string const spaced{
+    censor(std::format("password = {} host={}", pw, host))};
+  PQXX_CHECK_NOT_STR_CONTAINS(spaced, pw);
+  PQXX_CHECK_STR_CONTAINS(spaced, std::format("host={}", host));
+
+  std::string const space_before{
+    censor(std::format("password ={} host={}", pw, host))};
+  PQXX_CHECK_NOT_STR_CONTAINS(space_before, pw);
+
+  std::string const space_after{
+    censor(std::format("password= {} host={}", pw, host))};
+  PQXX_CHECK_NOT_STR_CONTAINS(space_after, pw);
+
+  std::string const extrapw{tctx.make_name()};
+  std::string const quoted{
+    censor(std::format("password='{} {}' host={}", pw, extrapw, host))};
+  PQXX_CHECK_NOT_STR_CONTAINS(quoted, pw);
+  PQXX_CHECK_NOT_STR_CONTAINS(quoted, extrapw);
+  PQXX_CHECK_STR_CONTAINS(quoted, std::format("host={}", host));
+
+  std::string const escaped_quote{
+    censor(R"(password='it\'s secret' host=db)")};
+  PQXX_CHECK_NOT_STR_CONTAINS(escaped_quote, "secret");
+  PQXX_CHECK_STR_CONTAINS(escaped_quote, "host=db");
+
+  std::string const unterminated{
+    censor(std::format("password='{} {}", pw, extrapw))};
+  PQXX_CHECK_NOT_STR_CONTAINS(unterminated, pw);
+  PQXX_CHECK_NOT_STR_CONTAINS(unterminated, extrapw);
+
+  std::string const quoted_space{
+    censor(std::format("password='{} {}' host={}", pw, extrapw, host))};
+  PQXX_CHECK_NOT_STR_CONTAINS(quoted_space, pw);
+  PQXX_CHECK_NOT_STR_CONTAINS(quoted_space, extrapw);
+  PQXX_CHECK_STR_CONTAINS(quoted_space, std::format("host={}", host));
+
+  // Other whitespace can also separate fields.  At least don't leak.
+  PQXX_CHECK_NOT_STR_CONTAINS(
+    censor(std::format("password={}\thost={}", pw, host)), pw);
+  PQXX_CHECK_NOT_STR_CONTAINS(
+    censor(std::format("password={}\nhost={}", pw, host)), pw);
+  PQXX_CHECK_NOT_STR_CONTAINS(
+    censor(std::format("password={}\r\nhost={}", pw, host)), pw);
+
+  PQXX_CHECK_EQUAL(
+    censor(std::format("sslpassword={} host={}", pw, host)),
+    std::format("sslpassword=***** host={}", host));
+
+  PQXX_CHECK_EQUAL(
+    censor(std::format("host={} password={}", host, pw)),
+    std::format("host={} password=*****", host));
+
+  std::string const in_quotes{
+    censor(std::format("error in \"host={} password={} port=x\"", host, pw))};
+  PQXX_CHECK_NOT_STR_CONTAINS(in_quotes, pw);
+  PQXX_CHECK_STR_CONTAINS(in_quotes, std::format("host={}", host));
+}
+
+
+void test_censor_hides_uri_passwords(pqxx::test::context &tctx)
+{
+  std::string const user{tctx.make_name("u")};
+  std::string const pw{tctx.make_name()};
+  std::string const host{std::format("{}.exmple.com", tctx.make_name("h"))};
+  std::string const extrauser{tctx.make_name("u")};
+  std::string const extrapw{tctx.make_name()};
+  for (std::string_view const scheme : {"postgresql", "postgres"})
+  {
+    std::string const plain{
+      censor(std::format("{}://{}:{}@{}/app", scheme, user, pw, host))};
+    PQXX_CHECK_NOT_STR_CONTAINS(plain, pw);
+    PQXX_CHECK_STR_CONTAINS(plain, host);
+
+    int const port{tctx.make_num(65535)};
+    std::string const with_port{censor(
+      std::format(
+        "{}://{}:{}@{}:{}/app?sslmode=require", scheme, user, pw, host,
+        port))};
+    PQXX_CHECK_NOT_STR_CONTAINS(with_port, pw);
+    PQXX_CHECK_STR_CONTAINS(with_port, std::format("{}:{}", host, port));
+    PQXX_CHECK_STR_CONTAINS(with_port, "sslmode=require");
+
+    // IPv6 host.
+    std::string const ipv6{
+      censor(std::format("{}://{}:{}@[::1]:{}/app", scheme, user, pw, port))};
+    PQXX_CHECK_NOT_STR_CONTAINS(ipv6, pw);
+    PQXX_CHECK_STR_CONTAINS(ipv6, std::format("[::1]:{}", port));
+
+    std::string const broken_ipv6{censor(
+      std::format(
+        "end of string reached when looking for matching \"]\" in IPv6 host "
+        "address in URI: \"{}://{}:{}@[::1\"",
+        scheme, user, pw))};
+    PQXX_CHECK_NOT_STR_CONTAINS(broken_ipv6, pw);
+
+    std::string const query{
+      censor(std::format("{}:///app?host=/tmp&password={}", scheme, pw))};
+    PQXX_CHECK_NOT_STR_CONTAINS(query, pw);
+    PQXX_CHECK_STR_CONTAINS(query, "/app");
+
+    std::string const query_mid{censor(
+      std::format("{}://db/app?password={}&sslmode=require", scheme, pw))};
+    PQXX_CHECK_NOT_STR_CONTAINS(query_mid, pw);
+
+    std::string const encoded{
+      censor(std::format("{}://{}:hun%40ter%202@db/app", scheme, user))};
+    PQXX_CHECK_NOT_STR_CONTAINS(encoded, "hun");
+    PQXX_CHECK_NOT_STR_CONTAINS(encoded, "ter");
+
+    std::string const two{censor(
+      std::format(
+        "{}://{}:{}@{}/app and {}://{}:{}@db2/app", scheme, user, pw, host,
+        scheme, extrauser, extrapw))};
+    PQXX_CHECK_NOT_STR_CONTAINS(two, pw);
+    PQXX_CHECK_NOT_STR_CONTAINS(two, extrapw);
+    PQXX_CHECK_STR_CONTAINS(two, "db2/app");
+  }
+
+  std::string const mixed{censor(
+    std::format("password={} postgres://{}:{}@db/app", pw, user, extrapw))};
+  PQXX_CHECK_NOT_STR_CONTAINS(mixed, pw);
+  PQXX_CHECK_NOT_STR_CONTAINS(mixed, extrapw);
+}
+
+
+void test_censor_leaves_harmless_messages_alone(pqxx::test::context &tctx)
+{
+  // These are real libpq error messages.  There's nothing secret in
+  // them, and users need to be able to read them.
+  std::vector<std::string> const messages{
+    std::format(
+      "FATAL:  password authentication failed for user \"{}\"",
+      tctx.make_name()),
+    "fe_sendauth: no password supplied",
+    "could not connect to postgresql server",
+    "invalid connection option \"passwrd\"",
+    "missing \"=\" after \"x\" in connection info string",
+    "see postgresql.conf for details"};
+  for (std::string_view const msg : messages)
+    PQXX_CHECK_EQUAL(censor(msg), std::string{msg});
+
+  std::string const user{tctx.make_name("u")};
+  std::string const host{std::format("{}.exmple.com", tctx.make_name("h"))};
+  int const port{tctx.make_num(65535)};
+
+  std::vector<std::string> const nonsecret{
+    {std::format("postgresql://{}.example.com/app", host),
+     std::format(
+       "postgresql://{}.example.com:{}/app?sslmode=require", host, port),
+     std::format("postgres://{}.example.com/app", host), "postgresql:///app",
+     std::format("postgresql://[::1]:{}/app", port)},
+  };
+  for (std::string_view const uri : nonsecret)
+    PQXX_CHECK_EQUAL(censor(uri), std::string{uri});
+
+  // A username without a password is not secret either.  At the very least,
+  // the host should still be visible.
+  PQXX_CHECK_STR_CONTAINS(
+    censor(std::format("postgresql://{}@{}.example.com/app", user, host)),
+    std::format("{}.example.com/app", host));
+}
+
+
+void test_censor_replacement(pqxx::test::context &tctx)
+{
+  using pqxx::internal::censor_connection_error;
+
+  std::string const user{tctx.make_name()};
+  std::string const pw{tctx.make_name()};
+  std::string const host{tctx.make_name()};
+
+  PQXX_CHECK_EQUAL(
+    censor_connection_error(
+      std::format("password={} host={}", pw, host), "[redacted]"),
+    std::format("password=[redacted] host={}", host));
+
+  // An empty replacement should simply remove the password.
+  PQXX_CHECK_EQUAL(
+    censor_connection_error(std::format("password={} host={}", pw, host), ""),
+    std::format("password= host={}", host));
+  PQXX_CHECK_NOT_STR_CONTAINS(
+    censor_connection_error(
+      std::format("postgresql://{}:{}@{}/app", user, pw, host), ""),
+    pw);
+
+  // Censorship is not recursive.  The replacement does not get censored.
+  PQXX_CHECK_EQUAL(
+    censor_connection_error(
+      std::format("password={} host={}", pw, host), "password=x"),
+    std::format("password=password=x host={}", host));
+  PQXX_CHECK_EQUAL(
+    censor_connection_error(
+      std::format("password={} host={}", pw, host), "postgresql://"),
+    std::format("password=postgresql:// host={}", host));
+}
+
+
+std::function<std::string(pqxx::broken_connection const &)> const get_what{
+  [](pqxx::broken_connection const &error) { return error.what(); }};
+
+
+void test_connection_error_hides_uri_password(pqxx::test::context &tctx)
+{
+  // Trigger a libpq error message that contains the full connection URI,
+  // including the password.  The password gets censored.
+  for (std::string_view const scheme : {"postgresql", "postgres"})
+  {
+    std::string const user{tctx.make_name()};
+    std::string const pw{tctx.make_name("secret")};
+    std::string const uri{std::format("{}://{}:{}@[::1", scheme, user, pw)};
+    std::string const text{std::format("connection{{}}", uri)};
+
+    std::string what{pqxx::test::check_throws(
+      [&uri] { pqxx::connection{uri}; }, text.c_str(),
+      "Did not get expected broken_connection error.", pqxx::sl::current(),
+      get_what)};
+    PQXX_CHECK_NOT_STR_CONTAINS(what, pw);
+  }
 }
 
 
@@ -249,4 +480,9 @@ PQXX_REGISTER_TEST(test_connection_string_can_be_zview);
 PQXX_REGISTER_TEST(test_connection_string_can_be_c_string);
 PQXX_REGISTER_TEST(test_connection_string_can_be_string);
 PQXX_REGISTER_TEST(test_censor_connection_error);
+PQXX_REGISTER_TEST(test_censor_hides_keyword_password_variants);
+PQXX_REGISTER_TEST(test_censor_hides_uri_passwords);
+PQXX_REGISTER_TEST(test_censor_leaves_harmless_messages_alone);
+PQXX_REGISTER_TEST(test_censor_replacement);
+PQXX_REGISTER_TEST(test_connection_error_hides_uri_password);
 } // namespace

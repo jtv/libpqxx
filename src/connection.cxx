@@ -323,99 +323,381 @@ void pqxx::connection::complete_connection(sl loc)
 
 namespace
 {
-/// Censor any potential connection-string-style passwords.
-[[nodiscard]] std::string censor_connection_string(
-  std::string_view message, std::string_view replacement)
+/// Locale-insensitive, ASCII whitespace detection.
+[[nodiscard]] constexpr bool is_whitespace(char c) noexcept
 {
-  static constexpr std::string_view password{"password"};
-  std::string output;
+  switch (c)
+  {
+  case ' ':
+  case '\n':
+  case '\r':
+  case '\t':
+  case '\f':
+  case '\v': return true;
+  }
+  return false;
+}
 
-  // XXX: Is there any way to guard against spaces in quoted passwords?
-  std::size_t here{0u};
-  auto const end{std::size(message)};
-  output.reserve(end);
+
+static_assert(is_whitespace(' '));
+static_assert(is_whitespace('\n'));
+static_assert(is_whitespace('\r'));
+static_assert(is_whitespace('\t'));
+static_assert(is_whitespace('\v'));
+static_assert(is_whitespace('\f'));
+static_assert(not is_whitespace('a'));
+static_assert(not is_whitespace('+'));
+static_assert(not is_whitespace('.'));
+static_assert(not is_whitespace('\\'));
+static_assert(not is_whitespace('\0'));
+
+
+/// Find first occurrance of either `needle1` or `needle2` after `start`.
+/** If neither is found, returns * `haystack.size()`.
+ */
+template<typename... NEEDLE>
+[[nodiscard]] constexpr std::size_t
+find_first_of(std::string_view haystack, std::size_t start, NEEDLE... needle)
+{
+  static_assert(sizeof...(needle) > 0u);
+  std::initializer_list<std::size_t> const indexes{
+    haystack.size(), haystack.find(needle, start)...};
+  return *std::min_element(indexes.begin(), indexes.end());
+}
+
+
+// (Comparing against unlikely value because return value could be anything.)
+static_assert(find_first_of("", 0u, '1', '2') != 3421u);
+static_assert(find_first_of("x", 0u, '1', '2') >= 1);
+static_assert(find_first_of("x", 1u, '1', '2') >= 1);
+static_assert(find_first_of("hello", 0u, 'p', 'n') >= 5u);
+static_assert(find_first_of("hello", 1u, 'h', 'k') >= 5u);
+static_assert(find_first_of("hello", 0u, 'h', 'k') == 0u);
+static_assert(find_first_of("hello", 0u, 'k', 'h') == 0u);
+static_assert(find_first_of("hello", 0u, 'l', 'o') == 2u);
+static_assert(find_first_of("hello", 0u, 'o', 'l') == 2u);
+static_assert(find_first_of("hello", 0u, 'x', 'o') == 4u);
+static_assert(find_first_of("hello", 0u, 'o', 'x') == 4u);
+static_assert(find_first_of("password", 1u, "pass"sv, "blah"sv) >= 8u);
+static_assert(find_first_of("password", 1u, "blach"sv, "pass"sv) >= 8u);
+static_assert(find_first_of("password", 0u, "pass"sv, "blah"sv) == 0u);
+static_assert(find_first_of("password", 0u, "blah"sv, "pass"sv) == 0u);
+
+
+/// Find the end of a quoted "password='...'" parameter.
+[[nodiscard]] constexpr std::size_t scan_quoted_password_param(
+  std::string_view message, std::size_t start) noexcept
+{
+  std::size_t const end{std::size(message)};
+  assert(start < end);
+  assert(message[start] == '\'');
+  std::size_t here{start + 1};
   while (here < end)
   {
-    auto const prev{here};
-    // XXX: Look for the following "=" as well (may be surrouned by spaces).
-    here = (std::min)(message.find(password, prev), end);
-    if (here < end)
-    {
-      // If we're not at the end, we found the word "password."  We still
-      // want to copy that part.
-      here += std::size(password);
-    }
-    // The part up to here looks safe.  Copy it.
-    output += message.substr(prev, here - prev);
-
+    here = find_first_of(message, here, '\\', '\'');
     if (here >= end)
       break;
+    char const c{message[here]};
 
-    // If this is indeed the password, there should be an equals sign first.
-    output.push_back(message.at(here));
+    // Whatever happens, we'll want to move past this character.
     ++here;
 
-    if (here >= end)
+    if ((here >= end) or (c == '\''))
       break;
 
-    // Skip until end or the next space.  Other kinds of whitespace may also
-    // act as a field separator, but in this case it's actually safer to keep
-    // going.
-    while ((here < end) and (message.at(here) != ' ')) ++here;
-    output += replacement;
+    assert(c == '\\');
+    // Move to the character right behind the one this backslash was here to
+    // escape.
+    ++here;
   }
-  return output;
+  return here;
 }
 
 
+static_assert(scan_quoted_password_param("''", 0u) == 2u);
+static_assert(scan_quoted_password_param("'' ", 0u) == 2u);
+static_assert(scan_quoted_password_param("'n'", 0u) == 3u);
+static_assert(scan_quoted_password_param("'n' ", 0u) == 3u);
+static_assert(scan_quoted_password_param("x'n'y", 1u) == 4u);
+static_assert(scan_quoted_password_param("x'n'y", 3u) == 5u);
+static_assert(scan_quoted_password_param("' \\' '", 0u) == 6u);
 
-// XXX: Factor out the "replace strings" commonality?
 
-/// Censor any potential passwords inside URLs.
-[[nodiscard]] std::string
-censor_connection_uri(std::string_view message, std::string_view replacement)
+/// Find the end of an un-quoted "password=..." parameter.
+[[nodiscard]] constexpr std::size_t
+scan_bare_password_param(std::string_view message, std::size_t start) noexcept
 {
-  static constexpr std::string_view postgresql{"postgresql://"},
-    postgres{"postgres://"};
+  std::size_t const end{std::size(message)};
+  assert(start <= end);
+  // This one's easy: there's no way to escape a space, so a space marks
+  // the end.
+  std::size_t here{start};
+  while ((here < end) and not is_whitespace(message[here])) ++here;
+  assert(here <= end);
+  return here;
+}
+
+
+static_assert(scan_bare_password_param("", 0u) == 0u);
+static_assert(scan_bare_password_param("x", 0u) == 1u);
+static_assert(scan_bare_password_param("x", 0u) == 1u);
+static_assert(scan_bare_password_param("hello"sv, 0u) == 5u);
+static_assert(scan_bare_password_param("hello"sv, 1u) == 5u);
+static_assert(scan_bare_password_param("hello"sv, 5u) == 5u);
+static_assert(scan_bare_password_param("mypw password=none", 0u) == 4u);
+static_assert(scan_bare_password_param("mypw password=none", 1u) == 4u);
+static_assert(scan_bare_password_param("pw", 0u) == 2u);
+static_assert(scan_bare_password_param("pw\n", 0u) == 2u);
+static_assert(scan_bare_password_param("pw\t", 0u) == 2u);
+static_assert(scan_bare_password_param("pw\r", 0u) == 2u);
+static_assert(scan_bare_password_param("pw\v", 0u) == 2u);
+static_assert(scan_bare_password_param("pw\f", 0u) == 2u);
+
+
+/// Censor any potential connection-string-style key/value passwords.
+[[nodiscard]] constexpr std::string censor_connection_string(
+  std::string_view message, std::string_view replacement)
+{
+  constexpr std::string_view password{"password"};
   std::string output;
 
-  std::size_t here{0u};
+  // Our current scanning position, and the beginning of the stretch of which
+  // we're currently trying to figure out whether it's "password" or "safe."
+  // We don't let our main loop end while we're in a password.
+  std::size_t here{0u}, prev{0u};
   auto const end{std::size(message)};
-  output.reserve(end + std::size(replacement));
+  output.reserve(end);
+
+  // Main loop.  Copies and substitutes, but may leave a last "safe" bit
+  // uncopied so that it's easy to break out of the loop.  After the loop,
+  // we'll just copy the part from `prev` directly.
   while (here < end)
   {
-    auto const prev{here};
-    here =
-      (std::min)(message.find(postgresql, prev), message.find(postgres, prev));
-    here = (std::min)(here, end);
-    if (here < end)
-    {
-      // If we're not at the end, we found the string "postgres://" or
-      //"postgresql://".  We still want to copy that part.
-      here += message.find('/', prev) + 2u;
-    }
-    // The part up to here looks safe.  Copy it.
-    output += message.substr(prev, here - prev);
+    here = message.find("password", here);
 
+    // (Actually this could be "password" or it could be "sslpassword").
     if (here >= end)
       break;
 
-    // XXX: Copy the username, if we can be sure we know where it ends.
+    // The "password=" part itself is safe to copy.  It's not quite as simple
+    // as that though: there may be whitespace after the "password" keyword.
+    here += std::size(password);
+    while ((here < end) and is_whitespace(message.at(here))) ++here;
+    if (here >= end)
+      break;
+    if (message.at(here) == '=')
+    {
+      ++here;
+      // Found a "password=".
+      while ((here < end) and is_whitespace(message.at(here))) ++here;
+      if (here >= end)
+        break;
 
-    // Skip password.
-    here = (std::min)(message.find(' ', here), message.find('@', here));
-    output += replacement;
+      // Before we go on to parse the argument, we copy the "safe" text we had
+      // to the output.
+      output += message.substr(prev, here - prev);
+      prev = here;
+
+      if (message.at(here) == '\'')
+        here = scan_quoted_password_param(message, here);
+      else
+        here = scan_bare_password_param(message, here);
+      output += replacement;
+      prev = here;
+    }
+    else
+    {
+      // Oops, this wasn't a "password=..." after all.  Keep on searching.
+    }
   }
+
+  // Copy that last safe stretch.
+  output += message.substr(prev);
   return output;
 }
+
+
+static_assert(censor_connection_string("", "*") == "");
+static_assert(censor_connection_string("foo=bar", "*") == "foo=bar");
+static_assert(censor_connection_string("foo = bar", "*") == "foo = bar");
+static_assert(censor_connection_string("foo= bar", "*") == "foo= bar");
+static_assert(censor_connection_string("foo =bar", "*") == "foo =bar");
+static_assert(censor_connection_string("password=", "*") == "password=");
+static_assert(
+  censor_connection_string("password=welcome", "*") == "password=*");
+static_assert(
+  censor_connection_string("password=welcome", "**") == "password=**");
+static_assert(
+  censor_connection_string("user=me password=hi", "***") ==
+  "user=me password=***");
+
+
+/// Find the end of the postgres URI starting at `start`.
+[[nodiscard]] constexpr std::size_t
+find_uri_end(std::string_view text, std::size_t start)
+{
+  std::size_t const end{text.size()};
+  std::size_t here{start};
+
+  if (start < end)
+  {
+    assert(text[start] == 'p');
+
+    while ((here < end) and not is_whitespace(text[here]) and
+           (text[here] != '"'))
+      ++here;
+  }
+  return here;
+}
+
+
+static_assert(find_uri_end("postgres://db?foo=bar", 0u) == 21u);
+static_assert(find_uri_end("postgresql://db?foo=bar", 0u) == 23u);
+static_assert(find_uri_end("postgres://db?foo=bar and", 0u) == 21u);
+static_assert(find_uri_end("postgresql://db?foo=bar and", 0u) == 23u);
+static_assert(find_uri_end("x postgres://db?foo=bar           ", 2u) == 23u);
+static_assert(find_uri_end("\"postgres://db?foo=bar\"", 1u) == 22u);
+static_assert(find_uri_end("postgres://db?foo=bar&zut=splat", 0u) == 31u);
+static_assert(find_uri_end("postgres://user@db", 0u) == 18u);
+static_assert(find_uri_end("postgres://user:pw@db", 0u) == 21u);
+
+
+/// Return [start, end) indexes of first postgres URI from `start` onwards.
+/** If none is found, both indexes are `text.size>()`.
+ */
+[[nodiscard]] constexpr std::pair<std::size_t, std::size_t>
+find_uri(std::string_view text, std::size_t start)
+{
+  constexpr std::string_view longh{"postgresql://"}, shorth{"postgres://"};
+  auto const found{find_first_of(text, start, longh, shorth)};
+  return {found, find_uri_end(text, found)};
+}
+
+
+static_assert(find_uri("", 0u) == std::pair<std::size_t, std::size_t>{0u, 0u});
+static_assert(
+  find_uri(" arbitrary text ", 0u) ==
+  std::pair<std::size_t, std::size_t>{16u, 16u});
+static_assert(
+  find_uri("postgres://host", 0u) ==
+  std::pair<std::size_t, std::size_t>{0u, 15u});
+static_assert(
+  find_uri(" postgres://host", 0u) ==
+  std::pair<std::size_t, std::size_t>{1u, 16u});
+static_assert(
+  find_uri("postgres://host ", 0u) ==
+  std::pair<std::size_t, std::size_t>{0u, 15u});
+
+
+/// Replace secrets in a URI containing secrets.
+[[nodiscard]] constexpr std::string censor_uri(
+  std::string_view message, std::size_t start, std::size_t end,
+  std::string_view replacement)
+{
+  assert(start <= end);
+  constexpr std::string_view longh{"postgresql://"}, shorth{"postgres://"},
+    password{"password="};
+  std::string output;
+  // The output string contains the censored version of the URI up to this
+  // index (exclusive).
+  std::size_t saved_up_to{start};
+
+  assert(
+    (message.find(longh, start) == start) or
+    (message.find(shorth, start) == start));
+  std::size_t here{
+    (message.find(longh, start) == start) ? start + longh.size() :
+                                            start + shorth.size()};
+
+  auto const at_sign{message.find('@', here)}, colon{message.find(':', here)};
+  if ((colon < at_sign) and (at_sign <= end))
+  {
+    // Userspec with password.  Deprecated but allowed.
+    output += message.substr(saved_up_to, colon + 1 - saved_up_to);
+    output += replacement;
+    here = at_sign;
+    saved_up_to = here;
+  }
+
+  here = message.find('?', here);
+  // This finds both "password" and "sslpassword" parameters.  And perhaps
+  // an occasional false positive, but it's hard to imagine what.
+  for (here = message.find(password, here); here < end;
+       here = message.find(password, here))
+  {
+    here += password.size();
+    output += message.substr(saved_up_to, here - saved_up_to);
+    if (here < end)
+      output += replacement;
+    here = std::min(end, message.find('&', here));
+    saved_up_to = here;
+  }
+
+  output += message.substr(saved_up_to, end - saved_up_to);
+  return output;
+}
+
+
+static_assert(
+  censor_uri("postgresql://person@host", 0u, 24u, "nnn") ==
+  "postgresql://person@host");
+static_assert(
+  censor_uri("postgresql://person:pass@host", 0u, 29u, "nnn") ==
+  "postgresql://person:nnn@host");
+
+
+/// Local, `constexpr` version of @ref censor_connection_error.
+[[nodiscard]] constexpr std::string
+local_censor(std::string_view message, std::string_view replacement)
+{
+  std::string output;
+  output.reserve(message.size());
+  std::size_t const end{message.size()};
+  std::size_t here{0u};
+
+  // Look for URIs, and censor them.  In the spaces inbetween, look for
+  // key/value connection strings.
+  while (here < end)
+  {
+    auto const [begin_uri, end_uri]{find_uri(message, here)};
+    // Assume that the text between URIs may contain key/value pairs.
+    output += censor_connection_string(
+      message.substr(here, begin_uri - here), replacement);
+    if (begin_uri < end)
+      output += censor_uri(message, begin_uri, end_uri, replacement);
+    here = end_uri;
+  }
+  // Censor any last non-URI bit.
+  output += censor_connection_string(message.substr(here), replacement);
+  return output;
+}
+
+
+static_assert(local_censor("", "***") == "");
+static_assert(local_censor("Other text", "***") == "Other text");
+static_assert(local_censor("password=foo", "*") == "password=*");
+static_assert(local_censor(" password=foo ", "*") == " password=* ");
+static_assert(
+  local_censor("postgres://user:pw@db?sslmode=require", "***") ==
+  "postgres://user:***@db?sslmode=require");
+static_assert(
+  local_censor("postgres://user@db?sslmode=require&password=foo", "*****") ==
+  "postgres://user@db?sslmode=require&password=*****");
+static_assert(
+  local_censor("Found password=foo in postgres://me:foo@db", "...") ==
+  "Found password=... in postgres://me:...@db");
+static_assert(
+  local_censor(
+    "postgres://user1:pw1@db1/app and postgresql://user2:pw2@db2/app",
+    "***") ==
+  "postgres://user1:***@db1/app and postgresql://user2:***@db2/app");
 } // namespace
 
 
-std::string pqxx::internal::censor_connection_error(
+[[nodiscard]] std::string pqxx::internal::censor_connection_error(
   std::string_view message, std::string_view replacement)
 {
-  std::string const first_pass{censor_connection_string(message, replacement)};
-  return censor_connection_uri(first_pass, replacement);
+  return local_censor(message, replacement);
 }
 
 
@@ -503,8 +785,8 @@ connection_string_parser::parse() const
 
     // This will allocate room for all possible options, since the array of
     // PQconninfoOption we got from libpq includes options that were not
-    // specified (though their "val" will be null and we won't include them in
-    // our output).  It also includes room for a terminating null.
+    // specified (though their "val" will be null and we won't include them
+    // in our output).  It also includes room for a terminating null.
     //
     // The generous allocation is probably no big deal though since there are
     // only so many different connection options.  It also saves us having to
@@ -726,7 +1008,8 @@ void pqxx::connection::listen(
   if (m_trans != nullptr)
     throw usage_error{
       std::format(
-        "Attempting to listen for notifications on '{}' while transaction is "
+        "Attempting to listen for notifications on '{}' while transaction "
+        "is "
         "active.",
         channel),
       loc};
@@ -752,7 +1035,8 @@ void pqxx::connection::listen(
   {
     auto const pos{m_notification_handlers.lower_bound(name_str)};
 
-    // std::string_view::operator== compares contents, not just size & pointer.
+    // std::string_view::operator== compares contents, not just size &
+    // pointer.
     present =
       ((pos != std::end(m_notification_handlers)) and (pos->first == channel));
 
@@ -765,15 +1049,16 @@ void pqxx::connection::listen(
         // Overwriting an existing handler.  All we need to do is replace the
         // handler we had registered.  We keep listening just as we were.
         //
-        // The move() here is why we need have_handler: we can't tell from the
-        // value of handler itself afterwards.
+        // The move() here is why we need have_handler: we can't tell from
+        // the value of handler itself afterwards.
         pos->second = std::move(handler);
       }
       else
       {
         assert(present and not have_handler);
 
-        // Removing a handler.  We'll also need to stop listening further down.
+        // Removing a handler.  We'll also need to stop listening further
+        // down.
         m_notification_handlers.erase(pos);
         cmd = "UNLISTEN";
       }
@@ -801,8 +1086,8 @@ void pqxx::connection::listen(
 
   if (not cmd.empty())
   {
-    // We're either starting to listen on a new channel, or stopping listening
-    // on a channel on which we were previously listening.
+    // We're either starting to listen on a new channel, or stopping
+    // listening on a channel on which we were previously listening.
     assert((present and not have_handler) or (not present and have_handler));
 
     // We still have some SQL to run.  Don't check for pending notifications
@@ -965,8 +1250,8 @@ int pqxx::connection::get_notifs(sl loc)
   if (m_trans != nullptr) [[unlikely]]
     return 0;
 
-  // Don't check for new notifications while handling notifications.  Leave it
-  // for the next top-level call.
+  // Don't check for new notifications while handling notifications.  Leave
+  // it for the next top-level call.
   if (m_handling_notifications)
     return 0;
   m_handling_notifications = true;
@@ -1203,8 +1488,8 @@ void pqxx::connection::close(sl)
     {
       // It's a bit iffy to unregister these in this destructor.  There may
       // still be result objects that want to process notices.  But it's an
-      // improvement over the 7.9-and-older situation where you'd simply get a
-      // stale pointer.  Better yet, this whole mechanism is going away.
+      // improvement over the 7.9-and-older situation where you'd simply get
+      // a stale pointer.  Better yet, this whole mechanism is going away.
 #include "pqxx/internal/ignore-deprecated-pre.hxx"
       auto const old_handlers{get_errorhandlers()};
 #include "pqxx/internal/ignore-deprecated-post.hxx"
@@ -1449,11 +1734,13 @@ std::string pqxx::connection::esc_like(
     // No special characters at all.  Copy the entire input.
     return std::string{text};
 
-  // Still here?  Then we'll need to do some actual escaping.  Start a buffer.
+  // Still here?  Then we'll need to do some actual escaping.  Start a
+  // buffer.
   //
-  // In the worst case we'll need 2 * sz bytes.  So why not just reserve those?
-  // Because if the string is short, reserving too much space may lose us the
-  // Short String Optimization and cost us an unnecessary memory allocation.
+  // In the worst case we'll need 2 * sz bytes.  So why not just reserve
+  // those? Because if the string is short, reserving too much space may lose
+  // us the Short String Optimization and cost us an unnecessary memory
+  // allocation.
   //
   // For large inputs, std::string will have an efficient growth algorithm so
   // it's not like we'll be re-allocating for every byte.
@@ -1463,8 +1750,8 @@ std::string pqxx::connection::esc_like(
   out.append(data, data + next);
 
   // Now we loop.  This is the counterintuitive part.  We'll be dealing in
-  // chunks of text, each _starting_ with a special character with zero or more
-  // unremarkable ones after.
+  // chunks of text, each _starting_ with a special character with zero or
+  // more unremarkable ones after.
   for (std::size_t here{next}; here < sz; here = next)
   {
     // So we found a special character.  It's exactly 1 byte long.
@@ -1630,8 +1917,8 @@ char const *get_default(PQconninfoOption const &opt) noexcept
     return opt.compiled;
   }
   // As of C++11, std::getenv() uses thread-local storage, so it should be
-  // thread-safe so long as nobody modifies the environment.  MSVC still warns
-  // about it though.
+  // thread-safe so long as nobody modifies the environment.  MSVC still
+  // warns about it though.
 #if defined(_MSC_VER)
 #  pragma warning(push)
 #  pragma warning(disable : 4996)
@@ -1678,8 +1965,8 @@ std::string quote_connect_param(std::string_view val)
     {
     case '\'':
     case '\\':
-      // We need to escape an embedded single-quote or backslash, but in itself
-      // it doesn't mean that the string needs quoting.
+      // We need to escape an embedded single-quote or backslash, but in
+      // itself it doesn't mean that the string needs quoting.
       buf += '\\';
       break;
 
@@ -1738,8 +2025,8 @@ std::string pqxx::connection::connection_string() const
         buf += param.keyword;
         buf.push_back('=');
         // There is no particular encoding support for connection strings in
-        // libpq, not even percent-encoding.  They just have to be in ASCII or
-        // some ASCII-safe encoding.
+        // libpq, not even percent-encoding.  They just have to be in ASCII
+        // or some ASCII-safe encoding.
         buf += quote_connect_param(param.val);
       }
     }
