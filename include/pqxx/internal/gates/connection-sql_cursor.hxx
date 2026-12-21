@@ -22,8 +22,8 @@ class PQXX_PRIVATE connection_sql_cursor final : callgate<connection>
     return home().exec(query, loc);
   }
 
-  void register_cursor(sl loc) noexcept { home().register_cursor(loc); }
-  void unregister_cursor() { home().unregister_cursor(); }
+  void register_cursor(sl loc) { home().register_cursor(loc); }
+  void unregister_cursor() noexcept { home().unregister_cursor(); }
 };
 } // namespace pqxx::internal::gate
 #endif

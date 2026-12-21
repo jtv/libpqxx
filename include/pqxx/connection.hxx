@@ -1551,7 +1551,7 @@ private:
   /// Unique number to use as suffix for identifiers (see adorn_name()).
   int m_unique_id = 0;
 
-  /// Number cursors open on this connection.
+  /// Number of cursors open on this connection.
   unsigned m_cursors = 0;
 
   /// Is the server's character set `SQL_ASCII`?

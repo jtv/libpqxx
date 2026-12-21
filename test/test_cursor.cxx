@@ -77,7 +77,7 @@ void test_cursor_blocks_connection_move(pqxx::test::context &)
 
   // This detaches tx1 from the connection, but not cur because we declared it
   // "WITH HOLD."
-  tx1.abort();
+  tx1.commit();
 
   // We can't move cx1 because it still has that cursor.
   PQXX_CHECK_THROWS(cx2 = std::move(cx1), pqxx::usage_error);
