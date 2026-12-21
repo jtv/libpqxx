@@ -732,6 +732,12 @@ void pqxx::connection::listen(
         channel),
       loc};
 
+  if (std::size(channel) > 63)
+    throw usage_error{std::format(
+      "Attempting to listen on a channel whose name is {} bytes long.  The "
+      "server only supports 63.",
+      std::size(channel))};
+
   // Hold channel name as a std::string just because the call to the map's
   // lower_bound() needs a string, not a string_view.
   //

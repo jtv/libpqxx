@@ -473,6 +473,33 @@ void test_notification_handlers_follow_connection_move(
 }
 
 
+void test_notification_channel_names_are_limited(pqxx::test::context &tctx)
+{
+  auto const longer{tctx.make_name("", 63u)};
+  PQXX_CHECK(std::size(longer) == 64u);
+  pqxx::connection cx;
+  PQXX_CHECK_THROWS(cx.listen(longer), pqxx::usage_error);
+  {
+    pqxx::work tx1{cx};
+    PQXX_CHECK_THROWS(tx1.notify(longer), pqxx::usage_error);
+  }
+
+  // It does succeed with 63 bytes.
+  auto const shorter{tctx.make_name("", 62u)};
+  PQXX_CHECK(std::size(shorter) == 63u);
+  bool received{false};
+  cx.listen(
+    shorter, [&received](pqxx::notification const &) { received = true; });
+  {
+    pqxx::work tx2{cx};
+    tx2.notify(shorter);
+    tx2.commit();
+  }
+  cx.await_notification(3);
+  PQXX_CHECK(received);
+}
+
+
 PQXX_REGISTER_TEST(test_notification_classic);
 PQXX_REGISTER_TEST(test_notification_to_self_arrives_after_commit);
 PQXX_REGISTER_TEST(test_notification_has_payload);
@@ -490,4 +517,5 @@ PQXX_REGISTER_TEST(test_listen_on_same_channel_overwrites);
 PQXX_REGISTER_TEST(test_empty_notification_handler_disables);
 PQXX_REGISTER_TEST(test_notifications_do_not_come_in_until_commit);
 PQXX_REGISTER_TEST(test_notification_handlers_follow_connection_move);
+PQXX_REGISTER_TEST(test_notification_channel_names_are_limited);
 } // namespace

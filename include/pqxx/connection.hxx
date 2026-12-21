@@ -829,6 +829,8 @@ public:
    * invalidating your handler object.  Also, be aware that the new handler
    * may receive notifications that were sent while the old handler was still
    * active.
+   *
+   * @note The server limits channel names to 63 bytes.
    */
   void listen(
     std::string_view channel, notification_handler handler = {},
