@@ -695,11 +695,11 @@ static_assert(
     "postgres://user1:pw1@db1/app and postgresql://user2:pw2@db2/app",
     "***") ==
   "postgres://user1:***@db1/app and postgresql://user2:***@db2/app");
-// NOLINTNEXTLINE(modernize-raw-string-literal)
+// NOLINTBEGIN(modernize-raw-string-literal)
 static_assert(local_censor("\\\\\\password=\\", "x") == "\\\\\\password=x");
-// NOLINTNEXTLINE(modernize-raw-string-literal)
 static_assert(
   local_censor("\\\\\\\\\\\\password=\\\\", "x") == "\\\\\\\\\\\\password=x");
+// NOLINTEND(modernize-raw-string-literal)
 } // namespace
 
 

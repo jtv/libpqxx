@@ -72,8 +72,8 @@ void test_cursor_blocks_connection_move(pqxx::test::context &)
   pqxx::connection cx1, cx2;
   pqxx::work tx1{cx1};
   pqxx::stateless_cursor<
-    pqxx::cursor_base::read_only, pqxx::cursor_base::owned>
-    cur{tx1, "SELECT * FROM generate_series(1, 1)", "cur", true};
+    pqxx::cursor_base::read_only, pqxx::cursor_base::owned> const cur{
+    tx1, "SELECT * FROM generate_series(1, 1)", "cur", true};
 
   // This detaches tx1 from the connection, but not cur because it has the
   // "loose" ownership policy.
