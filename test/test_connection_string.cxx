@@ -460,7 +460,7 @@ void test_connection_error_hides_uri_password(pqxx::test::context &tctx)
     std::string const user{tctx.make_name()};
     std::string const pw{tctx.make_name("secret")};
     std::string const uri{std::format("{}://{}:{}@[::1", scheme, user, pw)};
-    std::string const text{std::format("connection{{}}", uri)};
+    std::string const text{std::format("connection({})", uri)};
 
     std::string const what{pqxx::test::check_throws(
       [&uri] { pqxx::connection{uri}; }, text.c_str(),

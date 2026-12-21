@@ -353,8 +353,8 @@ static_assert(not is_whitespace('\\'));
 static_assert(not is_whitespace('\0'));
 
 
-/// Find first occurrance of either `needle1` or `needle2` after `start`.
-/** If neither is found, returns * `haystack.size()`.
+/// Find first occurrence of either `needle1` or `needle2` after `start`.
+/** If neither is found, returns `haystack.size()`.
  */
 template<typename... NEEDLE>
 [[nodiscard]] constexpr std::size_t
@@ -430,10 +430,12 @@ scan_bare_password_param(std::string_view message, std::size_t start) noexcept
 {
   std::size_t const end{std::size(message)};
   assert(start <= end);
-  // This one's easy: there's no way to escape a space, so a space marks
-  // the end.
   std::size_t here{start};
-  while ((here < end) and not is_whitespace(message[here])) ++here;
+
+  // The libpq documentation sort of suggests that there's no way to escape
+  // whitespace, but libpq's actual code accepts backslash escapes.
+  while ((here < end) and not is_whitespace(message[here]))
+    here += (message[here] == '\\') ? 2u : 1u;
   assert(here <= end);
   return here;
 }
@@ -453,6 +455,7 @@ static_assert(scan_bare_password_param("pw\t", 0u) == 2u);
 static_assert(scan_bare_password_param("pw\r", 0u) == 2u);
 static_assert(scan_bare_password_param("pw\v", 0u) == 2u);
 static_assert(scan_bare_password_param("pw\f", 0u) == 2u);
+static_assert(scan_bare_password_param("  p\\ w ", 2u) == 6u);
 
 
 /// Censor any potential connection-string-style key/value passwords.
@@ -563,7 +566,7 @@ static_assert(find_uri_end("postgres://user:pw@db", 0u) == 21u);
 
 
 /// Return [start, end) indexes of first postgres URI from `start` onwards.
-/** If none is found, both indexes are `text.size>()`.
+/** If none is found, both indexes are `text.size()`.
  */
 [[nodiscard]] constexpr std::pair<std::size_t, std::size_t>
 find_uri(std::string_view text, std::size_t start)
@@ -656,7 +659,7 @@ local_censor(std::string_view message, std::string_view replacement)
   std::size_t const end{message.size()};
   std::size_t here{0u};
 
-  // Look for URIs, and censor them.  In the spaces inbetween, look for
+  // Look for URIs, and censor them.  In the spaces between URIs, look for
   // key/value connection strings.
   while (here < end)
   {
@@ -1010,8 +1013,7 @@ void pqxx::connection::listen(
     throw usage_error{
       std::format(
         "Attempting to listen for notifications on '{}' while transaction "
-        "is "
-        "active.",
+        "is active.",
         channel),
       loc};
 

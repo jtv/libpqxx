@@ -8,7 +8,7 @@
  * Usage:
  *   runner [-j<jobs>|--jobs=<jobs>]
  *          [-s<seed>|--seed=<seed>]
- *          [-v|--verrbose]
+ *          [-v|--verbose]
  *          [test function...]
  *
  * The -j option dictates the number of parallel threads that will run the
@@ -449,7 +449,7 @@ options parse_command_line(int argc, char const *argv[])
     {
       seed = elt.substr(7);
     }
-    else if (elt.starts_with("--verbose") or (elt == "-v"))
+    else if ((elt == "--verbose") or (elt == "-v"))
     {
       opts.verbose = true;
     }
