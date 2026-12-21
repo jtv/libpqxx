@@ -125,6 +125,16 @@ concept ZKey_ZValues = std::ranges::input_range<T> and requires(T t) {
 };
 
 
+/// Longest supported channel name for notifications.
+/** The server truncates channel names to this length, but to prevent
+ * misunderstandings, libpqxx disallows longer names outright.
+ *
+ * This limit is controlled by `NAMEDATALEN` in libpq.  If that value ever
+ * changes, we may want to update this value as well.
+ */
+constexpr std::size_t max_channel_name{63u};
+
+
 /// An incoming notification.
 /** PostgreSQL extends SQL with a "message bus" using the `LISTEN` and `NOTIFY`
  * commands.  In libpqxx you use @ref connection::listen() and (optionally)
@@ -829,6 +839,9 @@ public:
    * invalidating your handler object.  Also, be aware that the new handler
    * may receive notifications that were sent while the old handler was still
    * active.
+   *
+   * @note The server limits channel names to @ref max_channel_name bytes,
+   * i.e. 63.
    */
   void listen(
     std::string_view channel, notification_handler handler = {},

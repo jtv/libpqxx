@@ -975,7 +975,8 @@ public:
    * goes out once the outer transaction is committed.
    *
    * @param channel Name of the "channel" on which clients will need to be
-   * listening in order to receive this notification.
+   * listening in order to receive this notification.  This can be no longer
+   * than @ref max_channel_name bytes (i.e. 63).
    *
    * @param payload Optional argument string which any listeners will also
    * receive.  If you leave this out, they will receive an empty string as the
@@ -994,7 +995,8 @@ public:
    * goes out once the outer transaction is committed.
    *
    * @param channel Name of the "channel" on which clients will need to be
-   * listening in order to receive this notification.
+   * listening in order to receive this notification.  This can be no longer
+   * than @ref max_channel_name bytes (i.e. 63).
    */
   void notify(std::string_view channel, sl loc = sl::current())
   {

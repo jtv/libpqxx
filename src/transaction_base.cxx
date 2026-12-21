@@ -398,6 +398,14 @@ pqxx::result pqxx::transaction_base::internal_exec_params(
 void pqxx::transaction_base::notify(
   std::string_view channel, std::string_view payload, sl loc)
 {
+  if (std::size(channel) > max_channel_name)
+    throw usage_error{
+      std::format(
+        "Can't notify a channel whose name is more than {} bytes long; got "
+        "{}.",
+        max_channel_name, std::size(channel)),
+      loc};
+
   // For some reason, NOTIFY does not work as a parameterised statement,
   // even just for the payload (which is supposed to be a normal string).
   // Luckily, pg_notify() does.
