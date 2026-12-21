@@ -436,8 +436,8 @@ scan_bare_password_param(std::string_view message, std::size_t start) noexcept
   // whitespace, but libpq's actual code accepts backslash escapes.
   while ((here < end) and not is_whitespace(message[here]))
     here += (message[here] == '\\') ? 2u : 1u;
-  assert(here <= end);
-  return here;
+  // A backslash escape might have caused us to jump just past the end.
+  return (std::min)(here, end);
 }
 
 
@@ -695,6 +695,8 @@ static_assert(
     "postgres://user1:pw1@db1/app and postgresql://user2:pw2@db2/app",
     "***") ==
   "postgres://user1:***@db1/app and postgresql://user2:***@db2/app");
+static_assert(local_censor("\\\\\\password=\\", "x") == "\\\\\\password=x");
+static_assert(local_censor("\\\\\\\\\\\\password=\\\\", "x") == "\\\\\\\\\\\\password=x");
 } // namespace
 
 
