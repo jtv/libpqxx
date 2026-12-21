@@ -75,8 +75,8 @@ void test_cursor_blocks_connection_move(pqxx::test::context &)
     pqxx::cursor_base::read_only, pqxx::cursor_base::owned> const cur{
     tx1, "SELECT * FROM generate_series(1, 1)", "cur", true};
 
-  // This detaches tx1 from the connection, but not cur because it has the
-  // "loose" ownership policy.
+  // This detaches tx1 from the connection, but not cur because we declared it
+  // "WITH HOLD."
   tx1.abort();
 
   // We can't move cx1 because it still has that cursor.
@@ -85,11 +85,11 @@ void test_cursor_blocks_connection_move(pqxx::test::context &)
   // The connections are still good.  The move just didn't happen.
   pqxx::work tx2{cx1};
   PQXX_CHECK_EQUAL(tx2.query_value<int>("SELECT 12"), 12);
-  tx2.abort();
+  tx2.commit();
 
   // Another thing we can't do is move another connection into cx1 while it
   // still has that cursor.
-  PQXX_CHECK_THROWS(cx2 = std::move(cx1), pqxx::usage_error);
+  PQXX_CHECK_THROWS(cx1 = std::move(cx2), pqxx::usage_error);
 }
 
 

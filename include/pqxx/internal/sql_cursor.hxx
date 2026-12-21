@@ -127,6 +127,9 @@ private:
 
   /// The `std::source_location` for where this cursor was created.
   sl m_created_loc;
+
+  /// Are we registered with the connection?
+  bool m_registered = false;
 };
 
 
