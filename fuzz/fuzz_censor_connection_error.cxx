@@ -4,9 +4,7 @@ namespace
 {
 int fuzz_censor_connection_error(pqxx::fuzz::provider &source)
 {
-  std::string const msg{source.grab_string()};
-  std::string const replacement{source.grab_string()};
-  std::ignore = pqxx::internal::censor_connection_error(msg, replacement);
+  std::ignore = pqxx::internal::censor_connection_error(source.grab_string());
   return 0;
 }
 } // namespace
