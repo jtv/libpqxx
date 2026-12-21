@@ -619,10 +619,10 @@ static_assert(
   }
 
   here = message.find('?', here);
+  here = message.find(password, here);
   // This finds both "password" and "sslpassword" parameters.  And perhaps
   // an occasional false positive, but it's hard to imagine what.
-  for (here = message.find(password, here); here < end;
-       here = message.find(password, here))
+  while (here < end)
   {
     here += password.size();
     output += message.substr(saved_up_to, here - saved_up_to);
@@ -630,6 +630,7 @@ static_assert(
       output += replacement;
     here = std::min(end, message.find('&', here));
     saved_up_to = here;
+    here = message.find(password, here);
   }
 
   output += message.substr(saved_up_to, end - saved_up_to);

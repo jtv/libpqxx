@@ -27,7 +27,7 @@ constexpr std::string_view templates[]{
 
 
 /// Generate a password from fuzzed data.
-std::string grab_password(pqxx::fuzz::provider &source, bool spaces)
+[[nodiscard]] std::string grab_password(pqxx::fuzz::provider &source, bool spaces)
 {
   auto const len{source.grab_number<std::size_t>(1u, 32u)};
   std::string pw;
@@ -55,8 +55,8 @@ std::string grab_password(pqxx::fuzz::provider &source, bool spaces)
 {
   std::string out;
   out.reserve(std::size(pw));
-  for (std::size_t i{0u}; i < std::size(pw); ++i)
-    out.push_back((alnum.find(c) + 1) % std::size(alnum));
+  for (char const c : pw)
+    out.push_back((alnum.find(pw[c]) + 1) % std::size(alnum));
   return out;
 }
 
