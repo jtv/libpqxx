@@ -334,6 +334,7 @@ namespace
   case '\t':
   case '\f':
   case '\v': return true;
+  default: break;
   }
   return false;
 }
