@@ -182,7 +182,7 @@ pqxx::internal::sql_cursor::~sql_cursor() noexcept
 {
   if (m_registered)
   {
-    gate::connection_sql_cursor{m_home}.unregister_cursor(m_created_loc);
+    gate::connection_sql_cursor{m_home}.unregister_cursor();
     m_registered = false;
   }
   try
@@ -208,7 +208,7 @@ void pqxx::internal::sql_cursor::close(sl loc)
   }
   if (m_registered)
   {
-    gate::connection_sql_cursor{m_home}.unregister_cursor(m_created_loc);
+    gate::connection_sql_cursor{m_home}.unregister_cursor();
     m_registered = false;
   }
 }

@@ -375,10 +375,10 @@ public:
   //@}
 
   /// Move constructor.
-  /** Moving a connection is not allowed if it has an open transaction, or has
-   * error handlers or is listening for notifications.  In those situations,
-   * other objects may hold references to the old object which would become
-   * invalid and might produce hard-to-diagnose bugs.
+  /** Moving a connection is not allowed if it has a transaction, error
+   * handlers, or cursors open; or is listening for notifications.  In those
+   * situations, other objects may hold references to the old object which
+   * would become invalid and might produce hard-to-diagnose bugs.
    */
   connection(connection &&rhs, sl = sl::current());
 
@@ -396,8 +396,8 @@ public:
 
   // 9.0: Once we drop notification_receiver/errorhandler, move is easier.
   /// Move assignment.
-  /** Neither connection can have an open transaction, `errorhandler`, or
-   * `notification_receiver`.
+  /** Neither connection can have an open transaction, `errorhandler`, cursor,
+   * or `notification_receiver`.
    *
    * If libpqxx needs to throw an exception during this operation, its error
    * message will state the `std::source_location` not for where you call it,
@@ -1503,10 +1503,9 @@ private:
     if (m_cursors == 0)
       throw usage_error{"Cursor count overflow.", loc};
   }
-  PQXX_PRIVATE void unregister_cursor(sl loc)
+  PQXX_PRIVATE void unregister_cursor() noexcept
   {
-    if (m_cursors == 0)
-      throw internal_error{"Cursor count underflow.", loc};
+    assert(m_cursors != 0u);
     --m_cursors;
   }
 
