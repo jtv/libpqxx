@@ -1209,5 +1209,36 @@ inline constexpr void into_string(T const &value, std::string &out, ctx c = {})
   auto const end{into_buf(out, value, c)};
   out.resize(static_cast<std::size_t>(end - out.data()));
 }
+
+
+// XXX: int8_t etc. are _optional_ in the C++ standard!
+template<>
+[[nodiscard]] inline constexpr std::uint8_t from_bin(std::string_view data)
+{
+  if (data.size() != 1u)
+    throw binary_conversion_mismatch{
+      "Binary field is wrong size for uint8_t."};
+  return static_cast<std::uint8_t>(data.front());
+}
+template<>
+[[nodiscard]] inline constexpr std::int8_t from_bin(std::string_view data)
+{
+  if (data.size() != 1u)
+    throw binary_conversion_mismatch{"Binary field is wrong size for int8_t."};
+  return static_cast<std::int8_t>(data.front());
+}
+template<>
+[[nodiscard]] inline constexpr std::uint16_t from_bin(std::string_view data)
+{
+  switch (data.size())
+  {
+  case 1u: return from_bin<std::uint8_t>(data);
+  case 2u: return (data.front() << 8) | data.at(1);
+  default:
+    throw binary_conversion_mismatch{
+      "Binary field is wrong size for uint16_t."};
+  }
+}
+// XXX: Sign extension for int16_t.
 } // namespace pqxx
 #endif
