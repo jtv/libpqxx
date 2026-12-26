@@ -878,11 +878,8 @@ concept always_null_type = nullness<TYPE>::always_null;
 
 
 /// Parse a value from a binary representation received from the server.
-/** @warn The server does not send any type information except its size.  And
- * the type does not necessarily match `TYPE` precisely!  For example, you may
- * query 16-bit integers from the database and parse them as 32-bit integers
- * in your application, but for that to work, `parse_bin_value()` must be able
- * to handle 16-bit values as well as 32-bit ones.
+/** @warn The server does not send any type information except its size.  With
+ * binary data we have no reliable way to detect type mismatches.
  *
  * @warn This is still experimental.  Do not count on it.  Your feedback is
  * appreciated.
@@ -890,10 +887,18 @@ concept always_null_type = nullness<TYPE>::always_null;
  * @param data The value's binary data received from the server.
  *
  * @throw pqxx::binary_conversion_mismatch If `data.size()` does not match any
- * supported size for a `TYPE` value.
+ *   supported size for a `TYPE` value.
+ * @throw pqxx::conversion_error If `data`'s contents are not suitable for
+ *   parsing as a `TYPE`.
  */
 template<typename TYPE>
-[[nodiscard]] inline constexpr TYPE from_bin(std::string_view data);
+[[nodiscard]] inline constexpr TYPE
+from_bin(std::string_view data, sl loc = sl::current());
+
+
+template<typename TYPE>
+concept has_from_bin =
+  requires(TYPE t, std::string_view v, sl loc) { t = from_bin<TYPE>(v, loc); };
 //@}
 } // namespace pqxx
 

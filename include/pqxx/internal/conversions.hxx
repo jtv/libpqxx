@@ -1209,36 +1209,132 @@ inline constexpr void into_string(T const &value, std::string &out, ctx c = {})
   auto const end{into_buf(out, value, c)};
   out.resize(static_cast<std::size_t>(end - out.data()));
 }
+} // namespace pqxx
 
 
-// XXX: int8_t etc. are _optional_ in the C++ standard!
-template<>
-[[nodiscard]] inline constexpr std::uint8_t from_bin(std::string_view data)
+namespace pqxx::internal
 {
-  if (data.size() != 1u)
+/// Throw exception: Binary value is the wrong size for the expected type.
+template<typename TYPE>
+[[noreturn]] inline constexpr void
+wrong_bin_len([[maybe_unused]] std::string_view data, sl loc)
+{
+  // C++26: Use constexpr std::format().
+  if (std::is_constant_evaluated())
     throw binary_conversion_mismatch{
-      "Binary field is wrong size for uint8_t."};
-  return static_cast<std::uint8_t>(data.front());
+      "Wrong data size for "s + std::string{name_type<TYPE>()} + "."s, loc};
+  else
+    throw binary_conversion_mismatch{
+      std::format(
+        "Wrong data size for {}: got {} byte(s).", name_type<TYPE>(),
+        data.size()),
+      loc};
 }
-template<>
-[[nodiscard]] inline constexpr std::int8_t from_bin(std::string_view data)
+} // namespace pqxx::internal
+
+
+namespace pqxx
 {
-  if (data.size() != 1u)
-    throw binary_conversion_mismatch{"Binary field is wrong size for int8_t."};
-  return static_cast<std::int8_t>(data.front());
-}
-template<>
-[[nodiscard]] inline constexpr std::uint16_t from_bin(std::string_view data)
+/// Parse a built-in unsigned integer type from binary.
+/** Use this for `std::uint8_t`, `std::uint16_t`, etc.
+ *
+ * If `data.size() != sizeof(TYPE)`, throws @ref binary_conversion_mismatch.
+ */
+template<std::unsigned_integral TYPE>
+inline constexpr TYPE from_bin(std::string_view data, sl loc = sl::current())
+  requires(not std::same_as<TYPE, bool>)
 {
-  switch (data.size())
+  if (data.size() != sizeof(TYPE))
+    pqxx::internal::wrong_bin_len<TYPE>(data, loc);
+  TYPE out{0u};
+
+  // PostgreSQL sends data in network byte order.
+  if constexpr (std::endian::native == std::endian::big)
   {
-  case 1u: return from_bin<std::uint8_t>(data);
-  case 2u: return (data.front() << 8) | data.at(1);
-  default:
-    throw binary_conversion_mismatch{
-      "Binary field is wrong size for uint16_t."};
+    // Specialise loops for Big-Endian & Little-Endian systems.  PostgreSQL
+    // sends the data in network byte order, i.e. Big-Endian.
+    //
+    // Skip the shift by 8 bits if 8 bits is all we have; that operation would
+    // be undefined.
+    for (std::size_t i{0u}; i < sizeof(TYPE); ++i)
+    {
+      if constexpr (sizeof(TYPE) > 1)
+        out <<= 8;
+      out |= static_cast<unsigned char>(data[i]);
+    }
+  }
+  else
+  {
+    for (std::size_t i{sizeof(TYPE)}; i > 0u; --i)
+    {
+      if constexpr (sizeof(TYPE) > 1)
+        out <<= 8;
+      out |= static_cast<unsigned char>(data[i - 1]);
+    }
+  }
+  return out;
+}
+
+
+/// Parse a built-in signed integer type from binary.
+/** Use this for `std::int8_t`, `std::int16_t`, etc.
+ *
+ * If `data.size() != sizeof(TYPE)`, throws @ref binary_conversion_mismatch.
+ */
+template<std::signed_integral TYPE>
+inline constexpr TYPE from_bin(std::string_view data, sl loc = sl::current())
+{
+  if (data.size() != sizeof(TYPE))
+    pqxx::internal::wrong_bin_len<TYPE>(data, loc);
+  return from_bin<std::make_unsigned<TYPE>>(data, loc);
+}
+
+
+template<>
+[[nodiscard]] inline constexpr bool
+from_bin<bool>(std::string_view data, sl loc)
+{
+  if (data.size() != 1u)
+    pqxx::internal::wrong_bin_len<bool>(data, loc);
+  switch (data.front())
+  {
+  case '\0': return false;
+  case '\1': return true;
+  default: throw conversion_error{"Invalid data for bool.", loc};
   }
 }
-// XXX: Sign extension for int16_t.
+
+
+template<>
+[[nodiscard]] inline bytes from_bin<bytes>(std::string_view data, sl)
+{
+  std::span<char const> const sp{data.begin(), data.end()};
+  auto const bt{std::as_bytes(sp)};
+  return {bt.begin(), bt.end()};
+}
+
+
+template<>
+[[nodiscard]] inline bytes_view from_bin<bytes_view>(std::string_view data, sl)
+{
+  std::span<char const> const sp{data.begin(), data.end()};
+  return std::as_bytes(sp);
+}
+
+
+template<>
+[[nodiscard]] inline constexpr std::string_view
+from_bin<std::string_view>(std::string_view data, sl)
+{
+  return data;
+}
+
+
+template<>
+[[nodiscard]] inline constexpr std::string
+from_bin<std::string>(std::string_view data, sl)
+{
+  return std::string{data};
+}
 } // namespace pqxx
 #endif
