@@ -171,8 +171,7 @@ pqxx::internal::sql_cursor::sql_cursor(
         m_ownership{op},
         m_at_end{0},
         m_pos{-1},
-        m_created_loc{loc},
-        m_registered{false}
+        m_created_loc{loc}
 {
   gate::connection_sql_cursor{m_home}.register_cursor(loc);
   m_registered = true;
