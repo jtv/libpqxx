@@ -136,9 +136,6 @@ pqxx::internal::sql_cursor::sql_cursor(
         m_pos{0},
         m_created_loc{loc}
 {
-  if (&t.conn() != &m_home)
-    throw internal_error{"Using cursor in the wrong connection.", loc};
-
   if (std::empty(query))
     throw usage_error{"Cursor has empty query.", loc};
   auto const enc{t.conn().effective_encoding_group(loc)};
@@ -161,6 +158,8 @@ pqxx::internal::sql_cursor::sql_cursor(
   init_empty_result(t, loc);
 
   m_ownership = op;
+  gate::connection_sql_cursor{m_home}.register_cursor(loc);
+  m_registered = true;
 }
 
 
@@ -172,12 +171,21 @@ pqxx::internal::sql_cursor::sql_cursor(
         m_ownership{op},
         m_at_end{0},
         m_pos{-1},
-        m_created_loc{loc}
-{}
+        m_created_loc{loc},
+        m_registered{false}
+{
+  gate::connection_sql_cursor{m_home}.register_cursor(loc);
+  m_registered = true;
+}
 
 
 pqxx::internal::sql_cursor::~sql_cursor() noexcept
 {
+  if (m_registered)
+  {
+    gate::connection_sql_cursor{m_home}.unregister_cursor();
+    m_registered = false;
+  }
   try
   {
     close(m_created_loc);
@@ -198,6 +206,11 @@ void pqxx::internal::sql_cursor::close(sl loc)
     gate::connection_sql_cursor{m_home}.exec(
       std::format("CLOSE {}", m_home.quote_name(name())).c_str(), loc);
     m_ownership = cursor_base::loose;
+  }
+  if (m_registered)
+  {
+    gate::connection_sql_cursor{m_home}.unregister_cursor();
+    m_registered = false;
   }
 }
 

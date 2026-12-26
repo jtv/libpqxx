@@ -192,19 +192,21 @@ PQXX_COLD PQXX_LIBEXPORT void pqxx::internal::skip_init_ssl(int skips) noexcept
 }
 
 
+// NOLINTBEGIN(readability-redundant-member-init)
 pqxx::connection::connection(connection &&rhs, sl loc) :
         m_conn{rhs.m_conn},
-        m_notice_waiters{std::move(rhs.m_notice_waiters)},
-        m_notification_handlers{std::move(rhs.m_notification_handlers)},
         m_created_loc{loc},
         m_unique_id{rhs.m_unique_id},
         m_server_is_sql_ascii{rhs.m_server_is_sql_ascii},
         m_handling_notifications{rhs.m_handling_notifications}
 {
   rhs.check_movable(loc);
+  m_notice_waiters = std::move(rhs.m_notice_waiters);
+  m_notification_handlers = std::move(rhs.m_notification_handlers);
   rhs.m_conn = nullptr;
   rhs.m_handling_notifications = false;
 }
+// NOLINTEND(readability-redundant-member-init)
 
 
 pqxx::connection::connection(
@@ -695,10 +697,11 @@ static_assert(
     "postgres://user1:pw1@db1/app and postgresql://user2:pw2@db2/app",
     "***") ==
   "postgres://user1:***@db1/app and postgresql://user2:***@db2/app");
-// NOLINTNEXTLINE(modernize-raw-string-literal)
+// NOLINTBEGIN(modernize-raw-string-literal)
 static_assert(local_censor("\\\\\\password=\\", "x") == "\\\\\\password=x");
-// NOLINTNEXTLINE(modernize-raw-string-literal)
-static_assert(local_censor("\\\\\\\\\\\\password=\\\\", "x") == "\\\\\\\\\\\\password=x");
+static_assert(
+  local_censor("\\\\\\\\\\\\password=\\\\", "x") == "\\\\\\\\\\\\password=x");
+// NOLINTEND(modernize-raw-string-literal)
 } // namespace
 
 
@@ -832,6 +835,8 @@ void pqxx::connection::check_movable(sl loc) const
   if (not std::empty(m_receivers))
     throw pqxx::usage_error{
       "Moving a connection with notification receivers registered.", loc};
+  if (m_cursors != 0u)
+    throw pqxx::usage_error{"Moving a connection with cursors open.", loc};
 }
 
 
@@ -845,6 +850,9 @@ void pqxx::connection::check_overwritable(sl loc) const
       "Moving a connection onto one "
       "with notification receivers registered.",
       loc};
+  if (m_cursors != 0u)
+    throw pqxx::usage_error{
+      "Moving a connection onto one with cursors open.", loc};
 }
 
 
@@ -852,6 +860,9 @@ pqxx::connection &pqxx::connection::operator=(connection &&rhs)
 {
   check_overwritable(m_created_loc);
   rhs.check_movable(m_created_loc);
+
+  assert(m_cursors == 0u);
+  assert(rhs.m_cursors == 0u);
 
   // Close our old connection, if any.
   close(m_created_loc);
