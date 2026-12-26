@@ -174,6 +174,7 @@ pqxx::internal::sql_cursor::sql_cursor(
         m_created_loc{loc}
 {
   gate::connection_sql_cursor{m_home}.register_cursor(loc);
+  // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer)
   m_registered = true;
 }
 

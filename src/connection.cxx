@@ -192,7 +192,9 @@ PQXX_COLD PQXX_LIBEXPORT void pqxx::internal::skip_init_ssl(int skips) noexcept
 }
 
 
-// NOLINTBEGIN(readability-redundant-member-init)
+// One clang-tidy rule wants us to add member initialisers for m_notice_waiters
+// and m_notification_handlers, and another complains that they're redundant.
+// NOLINTBEGIN(cppcoreguidelines-prefer-member-initializer)
 pqxx::connection::connection(connection &&rhs, sl loc) :
         m_conn{rhs.m_conn},
         m_created_loc{loc},
@@ -206,7 +208,7 @@ pqxx::connection::connection(connection &&rhs, sl loc) :
   rhs.m_conn = nullptr;
   rhs.m_handling_notifications = false;
 }
-// NOLINTEND(readability-redundant-member-init)
+// NOLINTEND(cppcoreguidelines-prefer-member-initializer)
 
 
 pqxx::connection::connection(
