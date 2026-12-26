@@ -192,10 +192,9 @@ PQXX_COLD PQXX_LIBEXPORT void pqxx::internal::skip_init_ssl(int skips) noexcept
 }
 
 
+// NOLINTBEGIN(readability-redundant-member-init)
 pqxx::connection::connection(connection &&rhs, sl loc) :
         m_conn{rhs.m_conn},
-        m_notice_waiters{},
-        m_notification_handlers{},
         m_created_loc{loc},
         m_unique_id{rhs.m_unique_id},
         m_server_is_sql_ascii{rhs.m_server_is_sql_ascii},
@@ -207,6 +206,7 @@ pqxx::connection::connection(connection &&rhs, sl loc) :
   rhs.m_conn = nullptr;
   rhs.m_handling_notifications = false;
 }
+// NOLINTEND(readability-redundant-member-init)
 
 
 pqxx::connection::connection(
