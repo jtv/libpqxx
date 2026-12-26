@@ -2,6 +2,7 @@
 #define PQXX_INTERNAL_CONVERSIONS_HXX
 
 #include <array>
+#include <bit>
 #include <concepts>
 #include <cstring>
 #include <map>
