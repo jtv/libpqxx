@@ -187,7 +187,7 @@ constexpr zview bin_copy_signature{"PGCOPY\n\377\r\n"};
 static_assert(bin_copy_signature.size() == 10);
 
 
-template<typename... TYPE> inline auto stream_query_bin<TYPE...>::begin(sl loc) &
+template<has_from_bin... TYPE> inline auto stream_query_bin<TYPE...>::begin(sl loc) &
 {
   constexpr std::size_t header_len{std::size(bin_copy_signature) + 1u + 8u};
   // In the binary format, we receive a header along with the first line, so
