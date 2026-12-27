@@ -184,12 +184,12 @@ inline stream_query_bin<TYPE...>::stream_query_bin(
 
 /// Leading "signature" on a binary COPY stream.  PostgreSQL zero-terminates.
 constexpr zview bin_copy_signature{"PGCOPY\n\377\r\n"};
-static_assert(copy_header.size() == 10);
+static_assert(bin_copy_signature.size() == 10);
 
 
 template<typename... TYPE> inline auto stream_query_bin<TYPE...>::begin(sl loc) &
 {
-  constexpr std::size_t header_len{std::size(bin_copy_signature + 1u + 8u};
+  constexpr std::size_t header_len{std::size(bin_copy_signature) + 1u + 8u};
   // In the binary format, we receive a header along with the first line, so
   // we need to treat that a little differently.
   //

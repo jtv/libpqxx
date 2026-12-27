@@ -390,7 +390,7 @@ public:
   [[nodiscard]] bool done() const & noexcept { return m_done; }
 
   /// Begin iterator.  Only for use by "range for."
-  [[nodiscard]] inline auto begin() &;
+  [[nodiscard]] inline auto begin(sl loc = sl::current()) &;
 
   // XXX: Rewrite from here.
   /// End iterator.  Only for use by "range for."
@@ -399,6 +399,9 @@ public:
    * to the end pointer.
    */
   [[nodiscard]] auto end() const & { return stream_query_end_iterator{}; }
+
+  /// Read a COPY line from the server.
+  std::pair<line_handle, std::size_t> read_line(sl) &;
 
 private:
   /// Parse the next field.
