@@ -670,6 +670,17 @@ public:
     for (auto const &fields : data_stream) std::apply(func, fields);
   }
 
+  /// Stream query results in binary form.
+  /** @warn This is still experimental.  It may change, or disappear.
+   */
+  template<has_from_bin... TYPE>
+  [[nodiscard]] auto
+  stream_binary(std::string_view query, sl loc = sl::current()) &
+  {
+    auto const c{make_context(loc)};
+    return pqxx::internal::stream_query_bin<TYPE...>{*this, query, c};
+  }
+
   template<typename CALLABLE>
   [[deprecated(
     "pqxx::transaction_base::for_each is now called for_stream.")]] auto

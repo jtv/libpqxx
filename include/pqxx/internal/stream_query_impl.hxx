@@ -166,5 +166,22 @@ stream_query<TYPE...>::read_line(sl loc) &
     throw;
   }
 }
+
+
+template<has_from_bin... TYPE>
+inline stream_query_bin<TYPE...>::stream_query_bin(
+  transaction_base &tx, std::string_view query, conversion_context c) :
+        transaction_focus{tx, "stream_query"}, m_ctx{c}
+{
+  auto const r{tx.exec(
+    std::format("COPY ({}) TO STDOUT WITH (FORMAT BIN)", query), m_ctx.loc)};
+  r.expect_columns(sizeof...(TYPE), m_ctx.loc);
+  r.expect_rows(0, m_ctx.loc);
+  register_me();
+
+  // XXX: Read first line, parse header, store rest away for iteration.
+}
+
+
 } // namespace pqxx::internal
 #endif

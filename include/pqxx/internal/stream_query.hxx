@@ -35,7 +35,7 @@ class stream_query_end_iterator
 {};
 
 
-// TODO: Can we use generators, and maybe get speedup from HALO?
+// TODO: Can we make this clearer & simpler by writing it as a generator?
 /// Stream query results from the database.  Used by transaction_base::stream.
 /** For larger data sets, retrieving data this way is likely to be faster than
  * executing a query and then iterating and converting the rows' fields.  You
@@ -356,5 +356,92 @@ private:
   /// Caller source location, encoding group, possibly more.
   conversion_context const m_ctx;
 };
+
+
+// TODO: Can we make this clearer & simpler by writing it as a generator?
+/// Binary-streaming version of @ref stream_query.
+template<has_from_bin... TYPE> class stream_query_bin final : transaction_focus
+{
+public:
+  using line_handle = std::unique_ptr<char[], void (*)(void const *)>;
+
+  /// Execute `query` on `tx`, stream results.
+  inline stream_query_bin(
+    transaction_base &tx, std::string_view query, conversion_context c);
+
+  stream_query_bin(stream_query_bin const &) = delete;
+  stream_query_bin(stream_query_bin &&) = delete;
+  stream_query_bin &operator=(stream_query_bin const &) = delete;
+  stream_query_bin &operator=(stream_query_bin &&) = delete;
+
+  ~stream_query_bin() noexcept
+  {
+    try
+    {
+      close();
+    }
+    catch (std::exception const &e)
+    {
+      reg_pending_error(e.what(), sl::current());
+    }
+  }
+
+  /// Has this stream reached the end of its data?
+  [[nodiscard]] bool done() const & noexcept { return m_done; }
+
+  /// Begin iterator.  Only for use by "range for."
+  [[nodiscard]] inline auto begin() &;
+
+  // XXX: Rewrite from here.
+  /// End iterator.  Only for use by "range for."
+  /** The end iterator is a different type than the regular iterator.  It
+   * simplifies the comparisons: we know at compile time that we're comparing
+   * to the end pointer.
+   */
+  [[nodiscard]] auto end() const & { return stream_query_end_iterator{}; }
+
+private:
+  /// Parse the next field.
+  /**
+   * Using non-const reference parameters here, so we can propagate side
+   * effects across a fold expression.
+   *
+   * @param line The latest COPY line.
+   * @param offset The current parsing offset in `line`.  The function will
+   *   update this value.
+   * @param write The current writing position in the row buffer.  The
+   *   function will update this value.
+   * @return Field value converted to TARGET type.
+   */
+  template<typename TARGET>
+  TARGET parse_field(std::size_t & /*offset*/, char *& /*write*/, ctx /*c*/)
+  {
+    // XXX:
+  }
+
+  /// If this stream isn't already closed, close it now.
+  void close() noexcept
+  {
+    if (not done())
+    {
+      m_done = true;
+      unregister_me();
+    }
+  }
+
+
+  /// Current row's fields' data, combined into one reusable string.
+  /** We carry this buffer over from one invocation to the next, not because we
+   * need the data, but just so we can reuse the space.  It saves us having to
+   * re-allocate it every time.
+   */
+  std::string m_row;
+
+  /// Caller source location, encoding group, possibly more.
+  conversion_context const m_ctx;
+
+  bool m_done = false;
+};
+
 } // namespace pqxx::internal
 #endif
