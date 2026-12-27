@@ -178,8 +178,33 @@ inline stream_query_bin<TYPE...>::stream_query_bin(
   r.expect_columns(sizeof...(TYPE), m_ctx.loc);
   r.expect_rows(0, m_ctx.loc);
   register_me();
-
   // XXX: Read first line, parse header, store rest away for iteration.
+}
+
+
+/// Leading "signature" on a binary COPY stream.  PostgreSQL zero-terminates.
+constexpr zview bin_copy_signature{"PGCOPY\n\377\r\n"};
+static_assert(copy_header.size() == 10);
+
+
+template<typename... TYPE> inline auto stream_query_bin<TYPE...>::begin(sl loc) &
+{
+  constexpr std::size_t header_len{std::size(bin_copy_signature + 1u + 8u};
+  // In the binary format, we receive a header along with the first line, so
+  // we need to treat that a little differently.
+  //
+  // This is why we've got separate m_line and m_fields members: on that first
+  // line the latter is shorter.
+  auto [line, size]{read_line(loc)};
+  m_line = line;
+  if (line < header_len)
+    throw internal_error{
+      std::format(
+        "Did not receive full signature and header for binary stream: "
+	"need {} bytes, got {}.", header_len, size)};
+  m_fields = std::string_view{m_line.get() + header_len, size - header_len};
+  // XXX:
+  return stream_query_iterator<TYPE...>{*this, m_ctx.loc};
 }
 
 

@@ -1,6 +1,6 @@
 /* Definition of the pqxx::internal::stream_query class.
  *
- * Enables optimized batch reads from a database table.
+ * Enables optimized batch reads of data from the database.
  *
  * DO NOT INCLUDE THIS FILE DIRECTLY; include pqxx/transaction_base instead.
  *
@@ -429,14 +429,13 @@ private:
     }
   }
 
+  /// The latest line of data we've received from the database.
+  std::unique_ptr<char[], void (*)(void const*)> m_line;
 
-  /// Current row's fields' data, combined into one reusable string.
-  /** We carry this buffer over from one invocation to the next, not because we
-   * need the data, but just so we can reuse the space.  It saves us having to
-   * re-allocate it every time.
-   */
-  std::string m_row;
+  /// The contents of @ref m_line, excluding the COPY header.
+  std::string_view m_fields;
 
+  // XXX: Will we still need this?
   /// Caller source location, encoding group, possibly more.
   conversion_context const m_ctx;
 
