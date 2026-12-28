@@ -178,7 +178,6 @@ inline stream_query_bin<TYPE...>::stream_query_bin(
   r.expect_columns(sizeof...(TYPE), m_ctx.loc);
   r.expect_rows(0, m_ctx.loc);
   register_me();
-  // XXX: Read first line, parse header, store rest away for iteration.
 }
 
 
@@ -187,23 +186,87 @@ constexpr zview bin_copy_signature{"PGCOPY\n\377\r\n"};
 static_assert(bin_copy_signature.size() == 10);
 
 
-template<has_from_bin... TYPE> inline auto stream_query_bin<TYPE...>::begin(sl loc) &
+/// Check binary COPY header, return payload.
+constexpr std::string_view check_bin_copy_header(std::string_view line, sl loc)
 {
-  constexpr std::size_t header_len{std::size(bin_copy_signature) + 1u + 8u};
-  // In the binary format, we receive a header along with the first line, so
-  // we need to treat that a little differently.
-  //
-  // This is why we've got separate m_line and m_fields members: on that first
-  // line the latter is shorter.
-  auto [line, size]{read_line(loc)};
-  m_line = line;
-  if (line < header_len)
+  // The (fixed part of) the header starts with the signature, including the
+  // terminating zero, followed by two 32-bit fields.
+  constexpr std::size_t header_len{bin_copy_signature.size() + 1u + 4u + 4u};
+  if (not line.starts_with(bin_copy_signature))
+    throw internal_error{
+      "Binary COPY data did not start with expected signature.", loc};
+  if (line.size() < header_len)
     throw internal_error{
       std::format(
         "Did not receive full signature and header for binary stream: "
-	"need {} bytes, got {}.", header_len, size)};
-  m_fields = std::string_view{m_line.get() + header_len, size - header_len};
-  // XXX:
+        "need {} bytes, got {}.",
+        header_len, line.size()),
+      loc};
+  if (line.at(bin_copy_signature.size()) != '\0')
+    throw internal_error{"No zero byte at end of binary COPY header.", loc};
+
+  // Extract a byte from metadata.
+  auto const extract_byte{[](std::string_view meta, std::size_t index) {
+    assert(index < std::size(meta));
+    return unsigned{static_cast<unsigned char>(meta[index])};
+  }};
+
+  // Extract a fixed-length numeric or bit field from metadata.
+  auto const extract_field{
+    [extract_byte](std::string_view meta, std::size_t ifrom, std::size_t ito) {
+      static_assert(sizeof(unsigned) > 1);
+      assert(ifrom < ito);
+      assert((ito - ifrom) <= sizeof(unsigned));
+      assert(ito <= meta.size());
+      unsigned out{0u};
+      for (std::size_t i{ifrom}; i < ito; ++i)
+        out = (out << 8) | extract_byte(meta, i);
+      return out;
+    }};
+
+  std::string_view const metadata{line.substr(bin_copy_signature.size() + 1u)};
+
+  // The first 2 bytes are flags for critical issues.  They must be zero.
+  unsigned const critical_flags{extract_field(metadata, 0u, 2u)};
+  if (critical_flags != 0u)
+  {
+    if ((critical_flags & 0x01) != 0x0)
+      throw usage_error{
+        "COPY output seems to contain obsolete OID fields.", loc};
+    else
+      throw usage_error{
+        std::format(
+          "Unexpected critical flag set in COPY header: {:#04x}.  Your "
+          "libpqxx may "
+          "need updating.",
+          critical_flags),
+        loc};
+  }
+
+  // The next two bytes contain backward-compatible format flags.  We ignore
+  // those.
+
+  // Next, the 32-bit length field for an optional "header extension"
+  // (currently always zero).
+  std::size_t const header_extension_length{extract_field(metadata, 4u, 8u)};
+
+  // The header extension length field is the last fixed item in the header.
+  // Return everything after that.
+  return line.substr(header_len + header_extension_length);
+}
+
+
+template<has_from_bin... TYPE>
+inline auto stream_query_bin<TYPE...>::begin(sl loc) &
+{
+  // In the binary format, we receive a header along with the first line, so
+  // we need to treat that a little differently.
+  //
+  // This is why we've got separate m_line and m_fields members: that first
+  // line contains a header before we get to the `m_line` part.
+  auto [line, size]{read_line(loc)};
+  m_line = line;
+  m_fields = check_bin_copy_header(std::string_view{line.get(), size}, loc);
   return stream_query_iterator<TYPE...>{*this, m_ctx.loc};
 }
 

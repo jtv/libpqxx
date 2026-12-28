@@ -433,7 +433,7 @@ private:
   }
 
   /// The latest line of data we've received from the database.
-  std::unique_ptr<char[], void (*)(void const*)> m_line;
+  std::unique_ptr<char[], void (*)(void const *)> m_line;
 
   /// The contents of @ref m_line, excluding the COPY header.
   std::string_view m_fields;
