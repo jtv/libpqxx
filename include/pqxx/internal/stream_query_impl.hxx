@@ -257,11 +257,11 @@ void stream_query_bin<TYPE...>::read_line(sl loc) &
   try
   {
     auto [line, size]{gate.read_copy_line(loc)};
-    if (not line) [[unlikely]]
+    m_line = std::move(line);
+    if (not m_line) [[unlikely]]
       throw broken_connection{"Stream ended unexpectedly.", loc};
 
-    m_line = std::move(line);
-    m_fields = std::string_view{line.get(), size};
+    m_fields = std::string_view{m_line.get(), size};
   }
   catch (std::exception const &)
   {

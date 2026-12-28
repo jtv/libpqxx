@@ -441,6 +441,7 @@ public:
   /// Parse the last-read line into a tuple of fields.
   [[nodiscard]] std::tuple<TYPE...> parse_line(sl loc) &
   {
+    assert(m_line);
     assert(not done());
     if (std::size(m_fields) < 2u)
       throw internal_error{
