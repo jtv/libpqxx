@@ -33,11 +33,46 @@ void test_stream_bin_int(pqxx::test::context &)
 
   for (auto [i] : tx.stream_binary<int>(query)) outputs.push_back(i);
 
-  std::vector<int> const expected{0, 1, 2, 3, 4};
+  std::vector<int> expected{0, 1, 2, 3, 4};
   PQXX_CHECK_EQUAL(outputs, expected);
+}
+
+
+void test_stream_bin_string(pqxx::test::context &tctx)
+{
+  pqxx::connection cx;
+  pqxx::work tx{cx};
+  std::vector<std::string> const expected{{tctx.make_name()}};
+  std::vector<std::string> output;
+
+  for (auto [s] : tx.stream_binary<std::string>(
+         std::format("SELECT '{}'", expected.at(0))))
+    output.push_back(s);
+
+  PQXX_CHECK_EQUAL(output, expected);
+}
+
+
+void test_stream_bin_string_view(pqxx::test::context &tctx)
+{
+  pqxx::connection cx;
+  pqxx::work tx{cx};
+  std::vector<std::string> const expected{{tctx.make_name()}};
+  // We store the value we receive here.  We're querying string_view, but we
+  // can't store string_view results for longer than a single iteration, so
+  // store as std::string.
+  std::vector<std::string> output;
+
+  for (auto [v] : tx.stream_binary<std::string_view>(
+         std::format("SELECT '{}'", expected.at(0))))
+    output.emplace_back(v);
+
+  PQXX_CHECK_EQUAL(output, expected);
 }
 
 
 PQXX_REGISTER_TEST(test_stream_bin_bool);
 PQXX_REGISTER_TEST(test_stream_bin_int);
+PQXX_REGISTER_TEST(test_stream_bin_string);
+PQXX_REGISTER_TEST(test_stream_bin_string_view);
 } // namespace

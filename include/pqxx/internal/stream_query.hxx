@@ -497,7 +497,7 @@ private:
     auto const start{offset + 4u};
     offset = start + len;
     // XXX: Implicit type conversions, e.g. 4-byte int to 8-byte int.
-    return from_bin<TARGET>(m_fields.substr(start, len));
+    return from_bin<TARGET>(m_fields.substr(start, len), loc);
   }
 
   /// If this stream isn't already closed, close it now.
