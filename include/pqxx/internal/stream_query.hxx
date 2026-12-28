@@ -436,31 +436,7 @@ public:
   /// Read a line from the server, and update state accordingly.
   /** Sets `m_line`, `m_fields`, and `m_done`.
    */
-  void read_line(sl loc) &
-  {
-    assert(not done());
-    pqxx::internal::gate::connection_stream_from gate{trans().conn()};
-    try
-    {
-      auto [line, size]{gate.read_copy_line(loc)};
-      if (not line) [[unlikely]]
-        throw broken_connection{"Stream ended unexpectedly.", loc};
-
-      m_line = std::move(line);
-      m_fields = std::string_view{line.get(), size};
-    }
-    catch (std::exception const &)
-    {
-      close();
-      throw;
-    }
-
-    // At our next attempt to read a line of data after the last actual tuple,
-    // we'll get the "file trailer": a 16-bit "-1" value.
-    m_done =
-      ((std::size(m_fields) == 2u) and
-       (extract_bytefield<>(m_fields, 0u, 2u) == 0xffff));
-  }
+  void read_line(sl loc) &;
 
   /// Parse the last-read line into a tuple of fields.
   [[nodiscard]] std::tuple<TYPE...> parse_line(sl loc) &

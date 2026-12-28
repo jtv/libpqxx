@@ -249,6 +249,34 @@ constexpr std::string_view check_bin_copy_header(std::string_view line, sl loc)
 // XXX: Static tests for check_bin_copy_header().
 
 
+template<has_from_bin... TYPE>
+void stream_query_bin<TYPE...>::read_line(sl loc) &
+{
+  assert(not done());
+  pqxx::internal::gate::connection_stream_from gate{trans().conn()};
+  try
+  {
+    auto [line, size]{gate.read_copy_line(loc)};
+    if (not line) [[unlikely]]
+      throw broken_connection{"Stream ended unexpectedly.", loc};
+
+    m_line = std::move(line);
+    m_fields = std::string_view{line.get(), size};
+  }
+  catch (std::exception const &)
+  {
+    close();
+    throw;
+  }
+
+  // At our next attempt to read a line of data after the last actual tuple,
+  // we'll get the "file trailer": a 16-bit "-1" value.
+  m_done =
+    ((std::size(m_fields) == 2u) and
+     (extract_bytefield<>(m_fields, 0u, 2u) == 0xffff));
+}
+
+
 /// Minimal iterator type for @ref query_stream_bin.
 template<typename... TYPE> class binstream_iterator final
 {
