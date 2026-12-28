@@ -173,8 +173,8 @@ inline stream_query_bin<TYPE...>::stream_query_bin(
   transaction_base &tx, std::string_view query, sl loc) :
         transaction_focus{tx, "stream_query"}, m_line{nullptr, nullptr}
 {
-  auto const r{
-    tx.exec(std::format("COPY ({}) TO STDOUT WITH (FORMAT BIN)", query), loc)};
+  auto const r{tx.exec(
+    std::format("COPY ({}) TO STDOUT WITH (FORMAT BINARY)", query), loc)};
   r.expect_columns(sizeof...(TYPE), loc);
   r.no_rows(loc);
   register_me();
