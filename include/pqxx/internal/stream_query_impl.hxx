@@ -17,12 +17,12 @@ inline stream_query<TYPE...>::stream_query(
   assert(finder != nullptr);
   auto const r{tx.exec(std::format("COPY ({}) TO STDOUT", query), m_ctx.loc)};
   r.expect_columns(sizeof...(TYPE), m_ctx.loc);
-  r.expect_rows(0, m_ctx.loc);
+  r.no_rows(m_ctx.loc);
   register_me();
 }
 
 
-// TODO: Replace with generator?  Could be faster (local vars vs. members).
+// C++23: Replace iteration fittings with std::generator.
 /// Minimal iterator for stream_query.
 /** Just barely enough to support range-based "for" loops on @ref stream_query.
  * It's so minimal, it isn't even an `input_iterator`.
@@ -170,13 +170,13 @@ stream_query<TYPE...>::read_line(sl loc) &
 
 template<has_from_bin... TYPE>
 inline stream_query_bin<TYPE...>::stream_query_bin(
-  transaction_base &tx, std::string_view query, conversion_context c) :
-        transaction_focus{tx, "stream_query"}, m_ctx{c}
+  transaction_base &tx, std::string_view query, sl loc) :
+        transaction_focus{tx, "stream_query"}, m_line{nullptr, nullptr}
 {
-  auto const r{tx.exec(
-    std::format("COPY ({}) TO STDOUT WITH (FORMAT BIN)", query), m_ctx.loc)};
-  r.expect_columns(sizeof...(TYPE), m_ctx.loc);
-  r.expect_rows(0, m_ctx.loc);
+  auto const r{
+    tx.exec(std::format("COPY ({}) TO STDOUT WITH (FORMAT BIN)", query), loc)};
+  r.expect_columns(sizeof...(TYPE), loc);
+  r.no_rows(loc);
   register_me();
 }
 
@@ -205,29 +205,10 @@ constexpr std::string_view check_bin_copy_header(std::string_view line, sl loc)
   if (line.at(bin_copy_signature.size()) != '\0')
     throw internal_error{"No zero byte at end of binary COPY header.", loc};
 
-  // Extract a byte from metadata.
-  auto const extract_byte{[](std::string_view meta, std::size_t index) {
-    assert(index < std::size(meta));
-    return unsigned{static_cast<unsigned char>(meta[index])};
-  }};
-
-  // Extract a fixed-length numeric or bit field from metadata.
-  auto const extract_field{
-    [extract_byte](std::string_view meta, std::size_t ifrom, std::size_t ito) {
-      static_assert(sizeof(unsigned) > 1);
-      assert(ifrom < ito);
-      assert((ito - ifrom) <= sizeof(unsigned));
-      assert(ito <= meta.size());
-      unsigned out{0u};
-      for (std::size_t i{ifrom}; i < ito; ++i)
-        out = (out << 8) | extract_byte(meta, i);
-      return out;
-    }};
-
   std::string_view const metadata{line.substr(bin_copy_signature.size() + 1u)};
 
   // The first 2 bytes are flags for critical issues.  They must be zero.
-  unsigned const critical_flags{extract_field(metadata, 0u, 2u)};
+  unsigned const critical_flags{extract_bytefield<>(metadata, 0u, 2u)};
   if (critical_flags != 0u)
   {
     if ((critical_flags & 0x01) != 0x0)
@@ -244,16 +225,96 @@ constexpr std::string_view check_bin_copy_header(std::string_view line, sl loc)
   }
 
   // The next two bytes contain backward-compatible format flags.  We ignore
-  // those.
+  // those, at least until we know of something in there we might want to pay
+  // attention to.
 
   // Next, the 32-bit length field for an optional "header extension"
   // (currently always zero).
-  std::size_t const header_extension_length{extract_field(metadata, 4u, 8u)};
+  std::size_t const header_extension_length{
+    extract_bytefield<>(metadata, 4u, 8u)};
 
   // The header extension length field is the last fixed item in the header.
   // Return everything after that.
-  return line.substr(header_len + header_extension_length);
+  auto const payload{line.substr(header_len + header_extension_length)};
+
+  if (std::size(payload) < 2u)
+    throw internal_error{std::format(
+      "Expected at least 2 bytes of binary tuple payload, got {}.",
+      std::size(payload))};
+
+  return payload;
 }
+
+
+// XXX: Static tests for check_bin_copy_header().
+
+
+/// Minimal iterator type for @ref query_stream_bin.
+template<typename... TYPE> class binstream_iterator final
+{
+  using stream_t = stream_query_bin<TYPE...>;
+
+public:
+  using value_type = std::tuple<TYPE...>;
+  using difference_type = long;
+
+  binstream_iterator(stream_t &home, sl loc) :
+          m_home(&home), m_created_loc{loc}
+  {}
+
+  binstream_iterator(binstream_iterator const &) = delete;
+  binstream_iterator(binstream_iterator &&) = delete;
+  ~binstream_iterator() = default;
+
+  binstream_iterator &operator=(binstream_iterator const &) = delete;
+  binstream_iterator &operator=(binstream_iterator &&) = delete;
+
+  /// Pre-increment.
+  /** We don't even support post-increment, because we only do what's needed
+   * for range-based `for` loops.
+   */
+  binstream_iterator &operator++() &
+  {
+    // clang-tidy rule bug:
+    // NOLINTNEXTLINE(cert-dcl03-c)
+    assert(not done());
+    m_home->read_line(m_created_loc);
+    return *this;
+  }
+
+  /// Dereference.  There's no caching in here, so don't repeat calls.
+  value_type operator*() const { return m_home->parse_line(m_created_loc); }
+
+  /// Are we at the end?
+  bool operator==(stream_query_end_iterator) const noexcept { return done(); }
+
+  /// Do we have more iterations to go?
+  bool operator!=(stream_query_end_iterator) const noexcept
+  {
+    return not done();
+  }
+
+  friend bool
+  operator==(stream_query_end_iterator, binstream_iterator const &i)
+  {
+    return i.done();
+  }
+
+  friend bool
+  operator!=(stream_query_end_iterator, binstream_iterator const &i)
+  {
+    return not i.done();
+  }
+
+private:
+  /// Have we finished?
+  [[nodiscard]] bool done() const noexcept { return m_home->done(); }
+
+  stream_t *const m_home = nullptr;
+
+  /// A `std::source_location` for where this object was created.
+  sl const m_created_loc;
+};
 
 
 template<has_from_bin... TYPE>
@@ -264,12 +325,13 @@ inline auto stream_query_bin<TYPE...>::begin(sl loc) &
   //
   // This is why we've got separate m_line and m_fields members: that first
   // line contains a header before we get to the `m_line` part.
-  auto [line, size]{read_line(loc)};
-  m_line = line;
-  m_fields = check_bin_copy_header(std::string_view{line.get(), size}, loc);
-  return stream_query_iterator<TYPE...>{*this, m_ctx.loc};
+  read_line(loc);
+
+  // Overwrite m_fields for the first line, restricting it to just its
+  // payload part.  On future lines, the payload is all we'll get.
+  m_fields = check_bin_copy_header(m_fields, loc);
+
+  return binstream_iterator<TYPE...>{*this, loc};
 }
-
-
 } // namespace pqxx::internal
 #endif

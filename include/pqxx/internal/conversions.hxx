@@ -1287,7 +1287,7 @@ inline constexpr TYPE from_bin(std::string_view data, sl loc = sl::current())
 {
   if (data.size() != sizeof(TYPE))
     pqxx::internal::wrong_bin_len<TYPE>(data, loc);
-  return from_bin<std::make_unsigned<TYPE>>(data, loc);
+  return static_cast<TYPE>(from_bin<std::make_unsigned_t<TYPE>>(data, loc));
 }
 
 

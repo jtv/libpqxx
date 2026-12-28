@@ -35,7 +35,7 @@ class stream_query_end_iterator
 {};
 
 
-// TODO: Can we make this clearer & simpler by writing it as a generator?
+// C++23: Replace iteration fittings with std::generator.
 /// Stream query results from the database.  Used by transaction_base::stream.
 /** For larger data sets, retrieving data this way is likely to be faster than
  * executing a query and then iterating and converting the rows' fields.  You
@@ -358,7 +358,34 @@ private:
 };
 
 
-// TODO: Can we make this clearer & simpler by writing it as a generator?
+/// Extract a Big-Endian unsigned integral value from `buffer`.
+/** The field does not need to be aligned, but it does need to begin and end
+ * at byte boundaries.
+ */
+template<std::unsigned_integral TYPE = unsigned>
+[[nodiscard]] constexpr TYPE extract_bytefield(
+  std::string_view buffer, std::size_t startpos, std::size_t endpos) noexcept
+{
+  assert(startpos < endpos);
+  assert((endpos - startpos) <= sizeof(TYPE));
+  assert(endpos <= buffer.size());
+
+  constexpr auto get_byte{[](std::string_view buf, std::size_t index) {
+    return unsigned{static_cast<unsigned char>(buf[index])};
+  }};
+
+  // Avoid shifting for that first byte: we might be reading a single-byte
+  // value, where shifting by 8 bits is undefined.
+  TYPE out{get_byte(buffer, startpos++)};
+  while (startpos < endpos) out = (out << 8) | get_byte(buffer, startpos++);
+  return out;
+}
+
+
+// XXX: Static tests for extract_bytefield().
+
+
+// C++23: Replace iteration fittings with std::generator.
 /// Binary-streaming version of @ref stream_query.
 template<has_from_bin... TYPE> class stream_query_bin final : transaction_focus
 {
@@ -367,7 +394,7 @@ public:
 
   /// Execute `query` on `tx`, stream results.
   inline stream_query_bin(
-    transaction_base &tx, std::string_view query, conversion_context c);
+    transaction_base &tx, std::string_view query, sl loc = sl::current());
 
   stream_query_bin(stream_query_bin const &) = delete;
   stream_query_bin(stream_query_bin &&) = delete;
@@ -392,7 +419,6 @@ public:
   /// Begin iterator.  Only for use by "range for."
   [[nodiscard]] inline auto begin(sl loc = sl::current()) &;
 
-  // XXX: Rewrite from here.
   /// End iterator.  Only for use by "range for."
   /** The end iterator is a different type than the regular iterator.  It
    * simplifies the comparisons: we know at compile time that we're comparing
@@ -400,8 +426,63 @@ public:
    */
   [[nodiscard]] auto end() const & { return stream_query_end_iterator{}; }
 
-  /// Read a COPY line from the server.
-  std::pair<line_handle, std::size_t> read_line(sl) &;
+  /// Contents of the last data line we received from the server.
+  [[nodiscard]] std::string_view last_read_line() const noexcept
+  {
+    assert(not done());
+    return m_fields;
+  }
+
+  /// Read a line from the server, and update state accordingly.
+  /** Sets `m_line`, `m_fields`, and `m_done`.
+   */
+  void read_line(sl loc) &
+  {
+    assert(not done());
+    pqxx::internal::gate::connection_stream_from gate{trans().conn()};
+    try
+    {
+      auto [line, size]{gate.read_copy_line(loc)};
+      if (not line) [[unlikely]]
+        throw broken_connection{"Stream ended unexpectedly.", loc};
+
+      m_line = std::move(line);
+      m_fields = std::string_view{line.get(), size};
+    }
+    catch (std::exception const &)
+    {
+      close();
+      throw;
+    }
+
+    // At our next attempt to read a line of data after the last actual tuple,
+    // we'll get the "file trailer": a 16-bit "-1" value.
+    m_done =
+      ((std::size(m_fields) == 2u) and
+       (extract_bytefield<>(m_fields, 0u, 2u) == 0xffff));
+  }
+
+  /// Parse the last-read line into a tuple of fields.
+  [[nodiscard]] std::tuple<TYPE...> parse_line(sl loc) &
+  {
+    assert(not done());
+    if (std::size(m_fields) < 2u)
+      throw internal_error{
+        std::format(
+          "Expected at least 2 bytes for streamed tuple, got {}.",
+          std::size(m_fields)),
+        loc};
+    unsigned const fields{extract_bytefield(m_fields, 0u, 2u)};
+
+    if (fields > sizeof...(TYPE))
+      throw internal_error{
+        std::format(
+          "Expected tuple of {} field(s), got {}.", sizeof...(TYPE), fields),
+        loc};
+
+    std::size_t offset{2u};
+    return std::tuple<TYPE...>{parse_field<TYPE>(offset, loc)...};
+  }
 
 private:
   /// Parse the next field.
@@ -416,10 +497,30 @@ private:
    *   function will update this value.
    * @return Field value converted to TARGET type.
    */
-  template<typename TARGET>
-  TARGET parse_field(std::size_t & /*offset*/, char *& /*write*/, ctx /*c*/)
+  template<typename TARGET> TARGET parse_field(std::size_t &offset, sl loc)
   {
-    // XXX:
+    // TODO: Restructure for RVO.  Single return!
+    if (offset >= std::size(m_fields))
+    {
+      // We got no value for this field.  Treat it as null, if possible.
+      if constexpr (has_null<TARGET>())
+        return make_null<TARGET>();
+      else
+        throw usage_error{
+          std::format(
+            "Binary stream left out a {} value, which can't be null.",
+            name_type<TARGET>()),
+          loc};
+    }
+
+    if ((std::size(m_fields) - offset) < 4u)
+      throw internal_error{"Unexpected end of binary tuple.", loc};
+
+    unsigned const len{extract_bytefield<>(m_fields, offset, offset + 4u)};
+    auto const start{offset + 4u};
+    offset = start + len;
+    // XXX: Implicit type conversions, e.g. 4-byte int to 8-byte int.
+    return from_bin<TARGET>(m_fields.substr(start, len));
   }
 
   /// If this stream isn't already closed, close it now.
@@ -438,12 +539,7 @@ private:
   /// The contents of @ref m_line, excluding the COPY header.
   std::string_view m_fields;
 
-  // XXX: Will we still need this?
-  /// Caller source location, encoding group, possibly more.
-  conversion_context const m_ctx;
-
   bool m_done = false;
 };
-
 } // namespace pqxx::internal
 #endif

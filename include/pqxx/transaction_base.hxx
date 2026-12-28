@@ -677,8 +677,7 @@ public:
   [[nodiscard]] auto
   stream_binary(std::string_view query, sl loc = sl::current()) &
   {
-    auto const c{make_context(loc)};
-    return pqxx::internal::stream_query_bin<TYPE...>{*this, query, c};
+    return pqxx::internal::stream_query_bin<TYPE...>{*this, query, loc};
   }
 
   template<typename CALLABLE>
