@@ -150,7 +150,16 @@ void test_stream_bin_maybe_type(pqxx::test::context &tctx)
   PQXX_CHECK_EQUAL(
     stream_one<std::optional<int>>(tx, std::format("SELECT {}", expected)),
     std::optional<int>{expected});
-  // XXX: Now do the same for std::shared_ptr<int>, etc.
+
+  using convoluted_t = std::optional<std::shared_ptr<int>>;
+  convoluted_t const convoluted{std::make_shared<int>(expected)};
+  convoluted_t const received{
+    stream_one<convoluted_t>(tx, std::format("SELECT {}", expected))};
+  PQXX_CHECK(convoluted.has_value());
+  PQXX_CHECK(received.has_value());
+  PQXX_CHECK(bool{convoluted.value()});
+  PQXX_CHECK(bool{received.value()});
+  PQXX_CHECK_EQUAL(*received.value(), *convoluted.value());
 }
 
 

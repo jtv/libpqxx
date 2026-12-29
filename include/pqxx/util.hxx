@@ -490,7 +490,7 @@ template<typename CONTAINED> struct maybe_traits<std::shared_ptr<CONTAINED>>
 
   [[nodiscard]] static constexpr maybe_t make(contained_t &&c)
   {
-    return std::make_shared<maybe_t>(c);
+    return std::make_shared<contained_t>(c);
   }
 };
 
