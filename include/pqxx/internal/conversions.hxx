@@ -1314,5 +1314,22 @@ struct bin_traits<TYPE> final
     return maybe_traits<TYPE>::make(pqxx::from_bin<contained_t>(data, loc));
   }
 };
+
+
+/// Can't convert a non-null value to a `nullptr_t`.
+template<always_null_type TYPE> struct bin_traits<TYPE> final
+{
+  [[noreturn]] static TYPE from_bin(std::string_view, sl loc)
+  {
+    // If the value were null, this function wouldn't even have been called.
+    // The streaming code would just have accepted the field as null and
+    // returned it as such.
+    throw conversion_error{
+      std::format(
+        "Can't convert a non-null value to {}, which is always null.",
+        name_type<TYPE>()),
+      loc};
+  }
+};
 } // namespace pqxx
 #endif

@@ -159,7 +159,67 @@ void test_stream_bin_maybe_type(pqxx::test::context &tctx)
   PQXX_CHECK(received.has_value());
   PQXX_CHECK(bool{convoluted.value()});
   PQXX_CHECK(bool{received.value()});
+  // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
   PQXX_CHECK_EQUAL(*received.value(), *convoluted.value());
+}
+
+
+void test_stream_bin_null(pqxx::test::context &)
+{
+  pqxx::connection cx;
+  pqxx::work tx{cx};
+
+  // A null value can stream into a nullable type.
+  PQXX_CHECK(
+    not stream_one<std::optional<int>>(tx, "SELECT NULL").has_value());
+
+  // A null value can't stream into a non-nullable type.
+  PQXX_CHECK_THROWS(stream_one<int>(tx, "SELECT NULL"), pqxx::usage_error);
+
+  // A null value can stream into an always-null type.
+  PQXX_CHECK(stream_one<std::nullptr_t>(tx, "SELECT NULL") == nullptr);
+
+  // A non-null value can't stream into an always-null type.
+  PQXX_CHECK_THROWS(
+    stream_one<std::nullptr_t>(tx, "SELECT 0"), pqxx::conversion_error);
+}
+
+
+void test_stream_bin_multiple_columns(pqxx::test::context &tctx)
+{
+  pqxx::connection cx;
+  pqxx::work tx{cx};
+
+  int const a{tctx.make_num()};
+  unsigned const b{static_cast<unsigned>(tctx.make_num())};
+  std::string const c{tctx.make_name()};
+  bool const d{(tctx.make_num() % 2) == 1};
+
+  tx.exec("CREATE TABLE pqxxmulti(a integer, b integer, c varchar, d bool)");
+  tx.exec(
+    "INSERT INTO pqxxmulti(a, b, c, d) VALUES ($1, $2, $3, $4)",
+    pqxx::params{a, b, c, d});
+
+  int count{0};
+  int got_a{0};
+  unsigned got_b{0u};
+  std::string got_c{"none"};
+  bool got_d{false};
+  for (auto const [xa, xb, xc, xd] :
+       tx.stream_binary<int, unsigned, std::string, bool>(
+         "SELECT * FROM pqxxmulti"))
+  {
+    ++count;
+    got_a = xa;
+    got_b = xb;
+    got_c = xc;
+    got_d = xd;
+  }
+  PQXX_CHECK_EQUAL(count, 1);
+  PQXX_CHECK_EQUAL(got_a, a);
+  PQXX_CHECK_EQUAL(got_b, b);
+  PQXX_CHECK_EQUAL(got_c, c);
+  PQXX_CHECK_EQUAL(got_d, d);
 }
 
 
@@ -170,7 +230,7 @@ PQXX_REGISTER_TEST(test_stream_bin_string);
 PQXX_REGISTER_TEST(test_stream_bin_string_view);
 PQXX_REGISTER_TEST(test_stream_bin_bytea);
 PQXX_REGISTER_TEST(test_stream_bin_maybe_type);
-// XXX: Test nulls.
-// XXX: Test multi-column results.
-// XXX: Test maybe_types.
+PQXX_REGISTER_TEST(test_stream_bin_null);
+PQXX_REGISTER_TEST(test_stream_bin_multiple_columns);
+// XXX: Test more numeric types.
 } // namespace

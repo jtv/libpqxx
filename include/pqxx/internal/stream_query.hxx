@@ -434,24 +434,23 @@ public:
           "Expected at least 2 bytes for streamed tuple, got {}.",
           std::size(m_fields)),
         loc};
-    unsigned const fields{extract_bytefield(m_fields, 0u, 2u)};
+    unsigned const num_fields{extract_bytefield(m_fields, 0u, 2u)};
 
-    if (fields > sizeof...(TYPE))
+    if (num_fields > sizeof...(TYPE))
       throw internal_error{
         std::format(
-          "Expected tuple of {} field(s), got {}.", sizeof...(TYPE), fields),
+          "Expected tuple of {} field(s), got {}.", sizeof...(TYPE),
+          num_fields),
         loc};
 
     std::size_t offset{2u};
     std::tuple<TYPE...> const out{parse_field<TYPE>(offset, loc)...};
     if (offset != std::size(m_fields))
-    {
       throw internal_error{
         std::format(
-          "Read {} field(s) in binary tuple, but used {} of {} bytes.", fields,
-          offset, std::size(m_fields)),
+          "Read all {} field(s) in binary tuple, but used {} of {} bytes.",
+          num_fields, offset, std::size(m_fields)),
         loc};
-    }
     return out;
   }
 
@@ -496,9 +495,12 @@ private:
     auto const start{offset + 4u};
     unsigned const len{extract_bytefield<>(m_fields, offset, start)};
     if (len == 0xffffffff)
+    {
+      offset = start;
       return make_null<TARGET>(loc);
-
+    }
     offset = start + len;
+
     if (offset > std::size(m_fields))
       throw internal_error{
         std::format(
