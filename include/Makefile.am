@@ -1,5 +1,6 @@
 nobase_include_HEADERS= pqxx/pqxx \
 	pqxx/array pqxx/array.hxx \
+	pqxx/binconv pqxx/binconv.hxx \
 	pqxx/blob pqxx/blob.hxx \
 	pqxx/composite pqxx/composite.hxx \
 	pqxx/config-compiler.h \

@@ -12,6 +12,7 @@
 #include <type_traits>
 #include <variant>
 
+#include "pqxx/binconv.hxx"
 #include "pqxx/encoding_group.hxx"
 #include "pqxx/strconv.hxx"
 
@@ -1210,149 +1211,108 @@ inline constexpr void into_string(T const &value, std::string &out, ctx c = {})
   auto const end{into_buf(out, value, c)};
   out.resize(static_cast<std::size_t>(end - out.data()));
 }
-} // namespace pqxx
 
 
-namespace pqxx::internal
-{
-/// Throw exception: Binary value is the wrong size for the expected type.
-template<typename TYPE>
-[[noreturn]] inline constexpr void
-wrong_bin_len([[maybe_unused]] std::string_view data, sl loc)
-{
-  // C++26: Use constexpr std::format().
-  if (std::is_constant_evaluated())
-    throw binary_conversion_mismatch{
-      "Wrong data size for "s + std::string{name_type<TYPE>()} + "."s, loc};
-  else
-    throw binary_conversion_mismatch{
-      std::format(
-        "Wrong data size for {}: got {} byte(s).", name_type<TYPE>(),
-        data.size()),
-      loc};
-}
-
-
-/// Extract a Big-Endian unsigned integral value from `buffer`.
-/** The field does not need to be aligned, but it does need to begin and end
- * at byte boundaries.
- *
- * It's the caller's job to ensure that the byte field falls entirely within
- * `buffer`.
- */
-template<std::unsigned_integral TYPE = unsigned>
-[[nodiscard]] constexpr TYPE extract_bytefield(
-  std::string_view buffer, std::size_t startpos, std::size_t endpos) noexcept
-{
-  assert(startpos < endpos);
-  assert((endpos - startpos) <= sizeof(TYPE));
-  assert(endpos <= buffer.size());
-
-  constexpr auto get_byte{[](std::string_view buf, std::size_t index) {
-    return unsigned{static_cast<unsigned char>(buf[index])};
-  }};
-
-  // Avoid shifting for that first byte: we might be reading a single-byte
-  // value, where shifting by 8 bits is undefined.
-  TYPE out{get_byte(buffer, startpos++)};
-  while (startpos < endpos) out = (out << 8) | get_byte(buffer, startpos++);
-  return out;
-}
-
-
-// XXX: Static tests for extract_bytefield().
-} // namespace pqxx::internal
-
-
-namespace pqxx
-{
-/// Parse a built-in unsigned integer type from binary.
-/** Use this for `std::uint8_t`, `std::uint16_t`, etc.
- *
- * If `data.size() != sizeof(TYPE)`, throws @ref binary_conversion_mismatch.
- */
 template<std::unsigned_integral TYPE>
-inline constexpr TYPE from_bin(std::string_view data, sl loc = sl::current())
   requires(not std::same_as<TYPE, bool>)
+struct bin_traits<TYPE> final
 {
-  if (data.size() != sizeof(TYPE))
-    pqxx::internal::wrong_bin_len<TYPE>(data, loc);
-  return pqxx::internal::extract_bytefield(data, 0u, sizeof(TYPE));
-}
-
-
-/// Parse a built-in signed integer type from binary.
-/** Use this for `std::int8_t`, `std::int16_t`, etc.
- *
- * If `data.size() != sizeof(TYPE)`, throws @ref binary_conversion_mismatch.
- */
-template<std::signed_integral TYPE>
-inline constexpr TYPE from_bin(std::string_view data, sl loc = sl::current())
-{
-  if (data.size() != sizeof(TYPE))
-    pqxx::internal::wrong_bin_len<TYPE>(data, loc);
-  using utype = std::make_unsigned_t<TYPE>;
-  return static_cast<TYPE>(
-    pqxx::internal::extract_bytefield<utype>(data, 0u, sizeof(TYPE)));
-}
-
-
-template<>
-[[nodiscard]] inline constexpr bool
-from_bin<bool>(std::string_view data, sl loc)
-{
-  if (data.size() != 1u)
-    pqxx::internal::wrong_bin_len<bool>(data, loc);
-  switch (data.front())
+  [[nodiscard]] static constexpr TYPE
+  from_bin(std::string_view data, sl loc = sl::current())
   {
-  case '\0': return false;
-  case '\1': return true;
-  default: throw conversion_error{"Invalid data for bool.", loc};
+    if (data.size() != sizeof(TYPE))
+      pqxx::internal::wrong_bin_len<TYPE>(data, loc);
+    return pqxx::internal::extract_bytefield(data, 0u, sizeof(TYPE));
   }
-}
+};
 
 
-template<>
-[[nodiscard]] inline bytes from_bin<bytes>(std::string_view data, sl)
+template<std::signed_integral TYPE> struct bin_traits<TYPE> final
 {
-  std::span<char const> const sp{data.begin(), data.end()};
-  auto const bt{std::as_bytes(sp)};
-  return {bt.begin(), bt.end()};
-}
+  [[nodiscard]] static constexpr TYPE
+  from_bin(std::string_view data, sl loc = sl::current())
+  {
+    if (data.size() != sizeof(TYPE))
+      pqxx::internal::wrong_bin_len<TYPE>(data, loc);
+    using utype = std::make_unsigned_t<TYPE>;
+    return static_cast<TYPE>(
+      pqxx::internal::extract_bytefield<utype>(data, 0u, sizeof(TYPE)));
+  }
+};
 
 
-template<>
-[[nodiscard]] inline bytes_view from_bin<bytes_view>(std::string_view data, sl)
+template<> struct bin_traits<bool> final
 {
-  std::span<char const> const sp{data.begin(), data.end()};
-  return std::as_bytes(sp);
-}
+  [[nodiscard]] static constexpr bool from_bin(std::string_view data, sl loc)
+  {
+    if (data.size() != 1u)
+      pqxx::internal::wrong_bin_len<bool>(data, loc);
+    switch (data.front())
+    {
+    case '\0': return false;
+    case '\1': return true;
+    default: throw conversion_error{"Invalid data for bool.", loc};
+    }
+  }
+};
 
 
-template<>
-[[nodiscard]] inline constexpr std::string_view
-from_bin<std::string_view>(std::string_view data, sl)
+template<> struct bin_traits<bytes> final
 {
-  return data;
-}
+  // TODO: Could probably make this constexpr: cast bytes, not pointers.
+  /// (Not `constexpr` because it uses `as_bytes()`.)
+  [[nodiscard]] static bytes from_bin(std::string_view data, sl)
+  {
+    std::span<char const> const sp{data.begin(), data.end()};
+    auto const bt{std::as_bytes(sp)};
+    return {bt.begin(), bt.end()};
+  }
+};
 
 
-template<>
-[[nodiscard]] inline constexpr std::string
-from_bin<std::string>(std::string_view data, sl)
+template<> struct bin_traits<bytes_view> final
 {
-  return std::string{data};
-}
+  /// Dangerous conversion: refers to the original binary buffer.
+  [[nodiscard]] static bytes_view from_bin(std::string_view data, sl) noexcept
+  {
+    /// (Not `constexpr` because it uses `as_bytes()`.)
+    std::span<char const> const sp{data.begin(), data.end()};
+    return std::as_bytes(sp);
+  }
+};
 
 
-// XXX: Support maybe_type types...  Will need to make this a struct first!
-/*
-template<maybe_type TYPE> [[nodiscard]] inline constexpr TYPE
-from_bin<TYPE>(std::string_view data, sl loc) requires (has_from_bin<typename
-maybe_traits<TYPE>::contained_t>)
+template<> struct bin_traits<std::string_view> final
 {
-  return from_bin<typename maybe_traits<TYPE>::contained_t>(data, loc);
-}
-*/
+  /// Dangerous conversion: refers to the original binary buffer.
+  [[nodiscard]] static constexpr std::string_view
+  from_bin(std::string_view data, sl) noexcept
+  {
+    return data;
+  }
+};
+
+
+template<> struct bin_traits<std::string> final
+{
+  [[nodiscard]] static constexpr std::string
+  from_bin(std::string_view data, sl)
+  {
+    return std::string{data};
+  }
+};
+
+
+template<maybe_type TYPE>
+  requires(has_from_bin<typename maybe_traits<TYPE>::contained_t>)
+struct bin_traits<TYPE> final
+{
+  using contained_t = typename maybe_traits<TYPE>::contained_t;
+
+  [[nodiscard]] static constexpr TYPE from_bin(std::string_view data, sl loc)
+  {
+    return maybe_traits<TYPE>::make(pqxx::from_bin<contained_t>(data, loc));
+  }
+};
 } // namespace pqxx
 #endif

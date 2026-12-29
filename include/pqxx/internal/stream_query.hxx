@@ -17,6 +17,7 @@
 #  error "Include libpqxx headers as <pqxx/header>, not <pqxx/header.hxx>."
 #endif
 
+#include "pqxx/binconv.hxx"
 #include "pqxx/internal/encodings.hxx"
 #include "pqxx/internal/gates/connection-stream_from.hxx"
 #include "pqxx/transaction_focus.hxx"
@@ -460,7 +461,7 @@ private:
   [[nodiscard]] static constexpr TARGET make_null(sl loc)
   {
     if constexpr (has_null<TARGET>())
-      return make_null<TARGET>();
+      return pqxx::make_null<TARGET>();
     else
       // C++26: Use std::format() once it's constexpr.
       throw usage_error{

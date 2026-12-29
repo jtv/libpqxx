@@ -1109,6 +1109,54 @@ private:
 
   std::list<std::vector<char>> m_store;
 };
+
+
+/// Throw exception: Binary value is the wrong size for the expected type.
+template<typename TYPE>
+[[noreturn]] inline constexpr void
+wrong_bin_len([[maybe_unused]] std::string_view data, sl loc)
+{
+  // C++26: Use constexpr std::format().
+  if (std::is_constant_evaluated())
+    throw binary_conversion_mismatch{
+      "Wrong data size for "s + std::string{name_type<TYPE>()} + "."s, loc};
+  else
+    throw binary_conversion_mismatch{
+      std::format(
+        "Wrong data size for {}: got {} byte(s).", name_type<TYPE>(),
+        data.size()),
+      loc};
+}
+
+
+/// Extract a Big-Endian unsigned integral value from `buffer`.
+/** The field does not need to be aligned, but it does need to begin and end
+ * at byte boundaries.
+ *
+ * It's the caller's job to ensure that the byte field falls entirely within
+ * `buffer`.
+ */
+template<std::unsigned_integral TYPE = unsigned>
+[[nodiscard]] constexpr TYPE extract_bytefield(
+  std::string_view buffer, std::size_t startpos, std::size_t endpos) noexcept
+{
+  assert(startpos < endpos);
+  assert((endpos - startpos) <= sizeof(TYPE));
+  assert(endpos <= buffer.size());
+
+  constexpr auto get_byte{[](std::string_view buf, std::size_t index) {
+    return unsigned{static_cast<unsigned char>(buf[index])};
+  }};
+
+  // Avoid shifting for that first byte: we might be reading a single-byte
+  // value, where shifting by 8 bits is undefined.
+  TYPE out{get_byte(buffer, startpos++)};
+  while (startpos < endpos) out = (out << 8) | get_byte(buffer, startpos++);
+  return out;
+}
+
+
+// XXX: Static tests for extract_bytefield().
 } // namespace pqxx::internal
 
 

@@ -53,7 +53,7 @@ TYPE stream_one(
   for (auto [item] : tx.stream_binary<TYPE>(query, loc))
   {
     ++count;
-    value = item;
+    value = std::move(item);
   }
   pqxx::test::check_equal(
     count, "count", 1, "1", "Was expecting to stream 1 row.", loc);
@@ -144,9 +144,13 @@ void test_stream_bin_maybe_type(pqxx::test::context &tctx)
   pqxx::connection cx;
   pqxx::work tx{cx};
   int const expected{tctx.make_num()};
+
   PQXX_CHECK_EQUAL(
     stream_one<int>(tx, std::format("SELECT {}", expected)), expected);
-  // XXX: Now do the same for std::optional<int>, std::shared_ptr<int>, etc.
+  PQXX_CHECK_EQUAL(
+    stream_one<std::optional<int>>(tx, std::format("SELECT {}", expected)),
+    std::optional<int>{expected});
+  // XXX: Now do the same for std::shared_ptr<int>, etc.
 }
 
 
