@@ -1343,5 +1343,16 @@ from_bin<std::string>(std::string_view data, sl)
 {
   return std::string{data};
 }
+
+
+// XXX: Support maybe_type types...  Will need to make this a struct first!
+/*
+template<maybe_type TYPE> [[nodiscard]] inline constexpr TYPE
+from_bin<TYPE>(std::string_view data, sl loc) requires (has_from_bin<typename
+maybe_traits<TYPE>::contained_t>)
+{
+  return from_bin<typename maybe_traits<TYPE>::contained_t>(data, loc);
+}
+*/
 } // namespace pqxx
 #endif

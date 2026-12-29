@@ -41,6 +41,25 @@ void test_stream_bin_bool(pqxx::test::context &)
 }
 
 
+/// Stream query, check that it returns exactly 1 value, return it.
+template<pqxx::has_from_bin TYPE>
+TYPE stream_one(
+  pqxx::transaction_base &tx, std::string_view query,
+  pqxx::sl loc = pqxx::sl::current())
+{
+  int count{0};
+  TYPE value;
+  for (auto [item] : tx.stream_binary<TYPE>(query, loc))
+  {
+    ++count;
+    value = item;
+  }
+  pqxx::test::check_equal(
+    count, "count", 1, "1", "Was expecting to stream 1 row.", loc);
+  return value;
+}
+
+
 void test_stream_bin_int(pqxx::test::context &tctx)
 {
   pqxx::connection cx;
@@ -55,15 +74,9 @@ void test_stream_bin_int(pqxx::test::context &tctx)
 
   for (int i{0}; i < 10; ++i)
   {
-    int rd{tctx.make_num()};
-    int got{0}, count{0};
-    for (auto [n] : tx.stream_binary<int>(std::format("SELECT {}", rd)))
-    {
-      got = n;
-      ++count;
-    }
-    PQXX_CHECK_EQUAL(count, 1);
-    PQXX_CHECK_EQUAL(got, rd);
+    int const rd{tctx.make_num()};
+    int const out{stream_one<int>(tx, std::format("SELECT {}", rd))};
+    PQXX_CHECK_EQUAL(out, rd);
   }
 }
 
@@ -111,15 +124,28 @@ void test_stream_bin_bytea(pqxx::test::context &tctx)
   tx.exec("CREATE TEMP TABLE pqxxbin(b bytea)").no_rows();
   tx.exec("INSERT INTO pqxxbin(b) VALUES ($1::bytea)", pqxx::params{data});
 
-  pqxx::bytes got{};
-  for (auto [g] : tx.stream_binary<pqxx::bytes>("SELECT * FROM pqxxbin"))
-  {
-    PQXX_CHECK_EQUAL(std::size(got), 0u);
-    got = g;
-    PQXX_CHECK_NOT_EQUAL(std::size(got), 0u);
-  }
-
+  pqxx::bytes const got{stream_one<pqxx::bytes>(tx, "SELECT * FROM pqxxbin")};
   PQXX_CHECK_EQUAL(got, data);
+
+  int count{0};
+  for (auto const [d] :
+       tx.stream_binary<pqxx::bytes_view>("SELECT * FROM pqxxbin"))
+  {
+    PQXX_CHECK_EQUAL(pqxx::to_string(d), pqxx::to_string(data));
+    ++count;
+  }
+  PQXX_CHECK_EQUAL(count, 1);
+}
+
+
+void test_stream_bin_maybe_type(pqxx::test::context &tctx)
+{
+  pqxx::connection cx;
+  pqxx::work tx{cx};
+  int const expected{tctx.make_num()};
+  PQXX_CHECK_EQUAL(
+    stream_one<int>(tx, std::format("SELECT {}", expected)), expected);
+  // XXX: Now do the same for std::optional<int>, std::shared_ptr<int>, etc.
 }
 
 
@@ -129,6 +155,8 @@ PQXX_REGISTER_TEST(test_stream_bin_int);
 PQXX_REGISTER_TEST(test_stream_bin_string);
 PQXX_REGISTER_TEST(test_stream_bin_string_view);
 PQXX_REGISTER_TEST(test_stream_bin_bytea);
+PQXX_REGISTER_TEST(test_stream_bin_maybe_type);
 // XXX: Test nulls.
 // XXX: Test multi-column results.
+// XXX: Test maybe_types.
 } // namespace
