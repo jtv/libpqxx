@@ -31,17 +31,24 @@ public:
 #include "pqxx/internal/ignore-deprecated-pre.hxx"
 
   transaction_focus(
-    transaction_base &t, std::string_view cname, std::string_view oname) :
-          m_trans{&t}, m_classname{cname}, m_name{oname}
+    transaction_base &t, std::string_view cname, std::string_view oname,
+    sl loc) :
+          m_trans{&t},
+          m_classname{cname},
+          m_name{oname},
+          m_focus_created_loc{loc}
   {}
 
   transaction_focus(
-    transaction_base &t, std::string_view cname, std::string &&oname) :
-          m_trans{&t}, m_classname{cname}, m_name{std::move(oname)}
+    transaction_base &t, std::string_view cname, std::string &&oname, sl loc) :
+          m_trans{&t},
+          m_classname{cname},
+          m_name{std::move(oname)},
+          m_focus_created_loc{loc}
   {}
 
-  transaction_focus(transaction_base &t, std::string_view cname) :
-          m_trans{&t}, m_classname{cname}
+  transaction_focus(transaction_base &t, std::string_view cname, sl loc) :
+          m_trans{&t}, m_classname{cname}, m_focus_created_loc{loc}
   {}
 
 #include "pqxx/internal/ignore-deprecated-post.hxx"
@@ -66,7 +73,7 @@ public:
   }
 
 #include "pqxx/internal/ignore-deprecated-pre.hxx"
-  transaction_focus(transaction_focus &&other) :
+  transaction_focus(transaction_focus &&other, sl loc = sl::current()) :
           m_trans{other.m_trans},
           m_classname{other.m_classname},
           m_registered{other.m_registered}
@@ -74,7 +81,7 @@ public:
     // This is a bit more complicated than you might expect.  The transaction
     // has a backpointer to the focus, and we need to transfer that to the new
     // focus.
-    move_name_and_registration(other);
+    move_name_and_registration(other, loc);
   }
 
   transaction_focus &operator=(transaction_focus &&other)
@@ -85,17 +92,24 @@ public:
         unregister_me();
       m_trans = other.m_trans;
       m_classname = other.m_classname;
-      move_name_and_registration(other);
+      move_name_and_registration(other, sl::current());
     }
     return *this;
   }
 #include "pqxx/internal/ignore-deprecated-post.hxx"
 
 protected:
-  void register_me();
+  void register_me(sl);
   void unregister_me() noexcept;
+  void unregister_me(sl loc) noexcept;
   void reg_pending_error(std::string const &, sl) noexcept;
   [[nodiscard]] bool registered() const noexcept { return m_registered; }
+
+  /// A `std::source_location` for where the derived object was created.
+  [[nodiscard]] sl focus_created_loc() const noexcept
+  {
+    return m_focus_created_loc;
+  }
 
 #include "pqxx/internal/ignore-deprecated-pre.hxx"
   /// The transaction focused on this `transaction_focus`.
@@ -121,21 +135,22 @@ protected:
 
 private:
   /// Perform part of a move operation.
-  void move_name_and_registration(transaction_focus &other)
+  void move_name_and_registration(transaction_focus &other, sl loc)
   {
     bool const reg{other.m_registered};
     // Unregister the original while it still owns its name.
     if (reg)
-      other.unregister_me();
+      other.unregister_me(loc);
     // Now!  Quick!  Steal that name.
     m_name = std::move(other.m_name);
     // Now that we own the name, register ourselves instead.
     if (reg)
-      this->register_me();
+      this->register_me(loc);
   }
 
   std::string_view m_classname;
   std::string m_name;
+  sl m_focus_created_loc;
   bool m_registered = false;
 };
 } // namespace pqxx

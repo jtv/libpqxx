@@ -822,7 +822,7 @@ public:
   result
   exec_params_n(std::size_t rows, std::string_view query, Args &&...args)
   {
-    sl const loc{m_created_loc};
+    sl const loc{tx_created_loc()};
     return exec(query, params{*this, args...}, loc)
       .expect_rows(
         check_cast<result_size_type>(rows, "number of rows", loc), loc);
@@ -1118,7 +1118,7 @@ public:
     "Use exec(string_view, params) and call one_row() on the result.")]]
   row exec_prepared1(zview statement, Args &&...args)
   {
-    sl const loc{m_created_loc};
+    sl const loc{tx_created_loc()};
     return exec(prepped{statement}, params{*this, args...}).one_row(loc);
   }
 
@@ -1130,7 +1130,7 @@ public:
     "Use exec(prepped, params), and call no_rows() on the result.")]]
   result exec_prepared0(zview statement, Args &&...args)
   {
-    sl const loc{m_created_loc};
+    sl const loc{tx_created_loc()};
     return exec(prepped{statement}, params{*this, args...}).no_rows(loc);
   }
 
@@ -1144,7 +1144,7 @@ public:
   result
   exec_prepared_n(result::size_type rows, zview statement, Args &&...args)
   {
-    sl const loc{m_created_loc};
+    sl const loc{tx_created_loc()};
     return exec(pqxx::prepped{statement}, params{*this, args...})
       .expect_rows(rows, loc);
   }
@@ -1219,7 +1219,7 @@ protected:
   explicit transaction_base(connection &cx, sl loc = sl::current());
 
   /// Register this transaction with the connection.
-  void register_transaction();
+  void register_transaction(sl);
 
   /// End transaction.  To be called by implementing class' destructor.
   void close(sl = sl::current()) noexcept;
@@ -1255,7 +1255,7 @@ protected:
   }
 
   /// The `std::source_location` for this transaction's creation.
-  [[nodiscard]] sl created_loc() const { return m_created_loc; }
+  [[nodiscard]] sl tx_created_loc() const noexcept { return m_tx_created_loc; }
 
 private:
   enum class status
@@ -1291,8 +1291,8 @@ private:
   [[nodiscard]] std::string description() const;
 
   friend class pqxx::internal::gate::transaction_transaction_focus;
-  PQXX_PRIVATE void register_focus(transaction_focus *);
-  PQXX_PRIVATE void unregister_focus(transaction_focus *) noexcept;
+  PQXX_PRIVATE void register_focus(transaction_focus *, sl);
+  PQXX_PRIVATE void unregister_focus(transaction_focus *, sl) noexcept;
   PQXX_PRIVATE void register_pending_error(zview, sl) noexcept;
   PQXX_PRIVATE void register_pending_error(std::string &&, sl) noexcept;
 
@@ -1322,7 +1322,7 @@ private:
   status m_status = status::active;
 
   /// A `std::source_location` for where this transaction object was created.
-  sl m_created_loc;
+  sl m_tx_created_loc;
 
   static constexpr std::string_view s_type_name{"transaction"sv};
 

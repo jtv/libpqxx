@@ -125,7 +125,7 @@ public:
   [[deprecated("Use transaction_base::stream instead.")]] static stream_from
   raw_table(
     transaction_base &tx, std::string_view path,
-    std::string_view columns = ""sv);
+    std::string_view columns = ""sv, sl loc = sl::current());
 
   /// Factory: Stream data from a given table.
   /** This is the convenient way to stream from a table.
@@ -133,20 +133,23 @@ public:
   [[deprecated("Use transaction_base::stream instead.")]] static stream_from
   table(
     transaction_base &tx, table_path path,
-    std::initializer_list<std::string_view> columns = {});
+    std::initializer_list<std::string_view> columns = {},
+    sl loc = sl::current());
   //@}
 
   /// Execute query, and stream over the results.
   /** @deprecated Use factory function @ref query instead.
    */
   [[deprecated("Use transaction_base::stream instead.")]] stream_from(
-    transaction_base &, from_query_t, std::string_view query);
+    transaction_base &, from_query_t, std::string_view query,
+    sl loc = sl::current());
 
   /// Stream all rows in table, all columns.
   /** @deprecated Use factories @ref table or @ref raw_table instead.
    */
   [[deprecated("Use transaction_base::stream instead.")]] stream_from(
-    transaction_base &, from_table_t, std::string_view table);
+    transaction_base &, from_table_t, std::string_view table,
+    sl loc = sl::current());
 
   /// Stream given columns from all rows in table.
   /** @deprecated Use factories @ref table or @ref raw_table instead.
@@ -154,7 +157,7 @@ public:
   template<typename Iter>
   [[deprecated("Use transaction_base::stream instead.")]] stream_from(
     transaction_base &, from_table_t, std::string_view table,
-    Iter columns_begin, Iter columns_end);
+    Iter columns_begin, Iter columns_end, sl loc = sl::current());
 
   /// Stream given columns from all rows in table.
   /** @deprecated Use factory function @ref query instead.
@@ -162,28 +165,29 @@ public:
   template<typename Columns>
   [[deprecated("Use transaction_base::stream() instead.")]] stream_from(
     transaction_base &tx, from_table_t, std::string_view table,
-    Columns const &columns);
+    Columns const &columns, sl loc = sl::current());
 
 #include "pqxx/internal/ignore-deprecated-pre.hxx"
   /// @deprecated Use factories @ref table or @ref raw_table instead.
   [[deprecated("Use transaction_base::stream instead.")]] stream_from(
-    transaction_base &tx, std::string_view table) :
-          stream_from{tx, from_table, table}
+    transaction_base &tx, std::string_view table, sl loc = sl::current()) :
+          stream_from{tx, from_table, table, loc}
   {}
 #include "pqxx/internal/ignore-deprecated-post.hxx"
 
   /// @deprecated Use factories @ref table or @ref raw_table instead.
   template<typename Columns>
   [[deprecated("Use transaction_base::stream instead.")]] stream_from(
-    transaction_base &tx, std::string_view table, Columns const &columns) :
-          stream_from{tx, from_table, table, columns}
+    transaction_base &tx, std::string_view table, Columns const &columns,
+    sl loc = sl::current()) :
+          stream_from{tx, from_table, table, columns, loc}
   {}
 
   /// @deprecated Use factories @ref table or @ref raw_table instead.
   template<typename Iter>
   [[deprecated("Use transaction_base::stream instead.")]] stream_from(
     transaction_base &, std::string_view table, Iter columns_begin,
-    Iter columns_end);
+    Iter columns_end, sl loc = sl::current());
 
   stream_from(stream_from const &) = delete;
   stream_from(stream_from &&) = delete;
@@ -265,13 +269,13 @@ private:
   /// @deprecated
   stream_from(
     transaction_base &tx, std::string_view table, std::string_view columns,
-    from_table_t);
+    from_table_t, sl loc);
 
   // 9.0: Clean up this signature once we cull the deprecated constructors.
   /// @deprecated
   stream_from(
     transaction_base &, std::string_view unquoted_table,
-    std::string_view columns, from_table_t, int);
+    std::string_view columns, from_table_t, int, sl loc);
 
   template<typename Tuple, std::size_t... indexes>
   void extract_fields(Tuple &t, std::index_sequence<indexes...>, sl loc) const
@@ -302,19 +306,20 @@ private:
 template<typename Columns>
 inline stream_from::stream_from(
   transaction_base &tx, from_table_t, std::string_view table_name,
-  Columns const &columns) :
+  Columns const &columns, sl loc) :
         stream_from{
-          tx, from_table, table_name, std::begin(columns), std::end(columns)}
+          tx, from_table, table_name, std::begin(columns), std::end(columns),
+          loc}
 {}
 
 
 template<typename Iter>
 inline stream_from::stream_from(
   transaction_base &tx, from_table_t, std::string_view table,
-  Iter columns_begin, Iter columns_end) :
+  Iter columns_begin, Iter columns_end, sl loc) :
         stream_from{
-          tx, table, separated_list(",", columns_begin, columns_end),
-          from_table, 1}
+          tx,         table, separated_list(",", columns_begin, columns_end),
+          from_table, 1,     loc}
 {}
 
 

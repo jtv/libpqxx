@@ -47,13 +47,13 @@ void pqxx::pipeline::init(sl loc)
 {
   m_encoding = trans().conn().effective_encoding_group(loc);
   m_issuedrange = make_pair(std::end(m_queries), std::end(m_queries));
-  attach();
+  attach(loc);
 }
 
 
 pqxx::pipeline::~pipeline() noexcept
 {
-  sl const loc{m_created_loc};
+  sl const loc{focus_created_loc()};
   try
   {
     cancel(loc);
@@ -64,10 +64,10 @@ pqxx::pipeline::~pipeline() noexcept
 }
 
 
-void pqxx::pipeline::attach()
+void pqxx::pipeline::attach(sl loc)
 {
   if (not registered())
-    register_me();
+    register_me(loc);
 }
 
 
@@ -80,7 +80,7 @@ void pqxx::pipeline::detach()
 
 pqxx::pipeline::query_id pqxx::pipeline::insert(std::string_view q, sl loc) &
 {
-  attach();
+  attach(loc);
   query_id const qid{generate_id()};
   auto const i{m_queries.insert(std::make_pair(qid, Query(q))).first};
 

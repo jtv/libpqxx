@@ -12,13 +12,15 @@ template<typename... TYPE>
 inline stream_query<TYPE...>::stream_query(
   transaction_base &tx, std::string_view query, char_finder_func *finder,
   conversion_context c) :
-        transaction_focus{tx, "stream_query"}, m_char_finder{finder}, m_ctx{c}
+        transaction_focus{tx, "stream_query", c.loc},
+        m_char_finder{finder},
+        m_ctx{c}
 {
   assert(finder != nullptr);
   auto const r{tx.exec(std::format("COPY ({}) TO STDOUT", query), m_ctx.loc)};
   r.expect_columns(sizeof...(TYPE), m_ctx.loc);
   r.no_rows(m_ctx.loc);
-  register_me();
+  register_me(m_ctx.loc);
 }
 
 
@@ -176,13 +178,13 @@ stream_query<TYPE...>::read_line(sl loc) &
 template<has_from_bin... TYPE>
 inline stream_query_bin<TYPE...>::stream_query_bin(
   transaction_base &tx, std::string_view query, sl loc) :
-        transaction_focus{tx, "stream_query"}, m_line{nullptr, nullptr}
+        transaction_focus{tx, "stream_query", loc}, m_line{nullptr, nullptr}
 {
   auto const r{tx.exec(
     std::format("COPY ({}) TO STDOUT WITH (FORMAT BINARY)", query), loc)};
   r.expect_columns(sizeof...(TYPE), loc);
   r.no_rows(loc);
-  register_me();
+  register_me(loc);
 }
 
 

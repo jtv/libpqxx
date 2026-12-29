@@ -16,13 +16,13 @@ class PQXX_PRIVATE transaction_transaction_focus final
           super(x)
   {}
 
-  void register_focus(transaction_focus *focus)
+  void register_focus(transaction_focus *focus, sl loc)
   {
-    home().register_focus(focus);
+    home().register_focus(focus, loc);
   }
-  void unregister_focus(transaction_focus *focus) noexcept
+  void unregister_focus(transaction_focus *focus, sl loc) noexcept
   {
-    home().unregister_focus(focus);
+    home().unregister_focus(focus, loc);
   }
   void register_pending_error(zview error, sl loc)
   {

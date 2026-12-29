@@ -1462,8 +1462,9 @@ private:
     return exec(query, "", true, loc);
   }
 
-  PQXX_PRIVATE void register_transaction(transaction_base *);
-  PQXX_PRIVATE void unregister_transaction(transaction_base *) noexcept;
+  PQXX_PRIVATE void register_transaction(transaction_base *, sl loc);
+  PQXX_PRIVATE void
+  unregister_transaction(transaction_base *, sl loc) noexcept;
 
   friend class internal::gate::connection_stream_from;
   /// Read a line of COPY output.

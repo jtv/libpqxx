@@ -24,7 +24,7 @@ void test_stream_bin_bool(pqxx::test::context &)
 }
 
 
-void test_stream_bin_int(pqxx::test::context &)
+void test_stream_bin_int(pqxx::test::context &tctx)
 {
   pqxx::connection cx;
   pqxx::work tx{cx};
@@ -33,9 +33,21 @@ void test_stream_bin_int(pqxx::test::context &)
 
   for (auto [i] : tx.stream_binary<int>(query)) outputs.push_back(i);
 
-  // XXX: Still failing...  {0,16777216,33554432,50331648,67108864}.
   std::vector<int> expected{0, 1, 2, 3, 4};
   PQXX_CHECK_EQUAL(outputs, expected);
+
+  for (int i{0}; i < 10; ++i)
+  {
+    int rd{tctx.make_num()};
+    int got{0}, count{0};
+    for (auto [n] : tx.stream_binary<int>(std::format("SELECT {}", rd)))
+    {
+      got = n;
+      ++count;
+    }
+    PQXX_CHECK_EQUAL(count, 1);
+    PQXX_CHECK_EQUAL(got, rd);
+  }
 }
 
 

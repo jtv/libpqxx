@@ -26,7 +26,8 @@ using namespace std::literals;
 
 pqxx::subtransaction::subtransaction(
   dbtransaction &t, std::string_view tname, sl loc) :
-        transaction_focus{t, "subtransaction"sv, t.conn().adorn_name(tname)},
+        transaction_focus{
+          t, "subtransaction"sv, t.conn().adorn_name(tname), loc},
         // We can't initialise the rollback command here, because we don't yet
         // have a full object to implement quoted_name().
         dbtransaction{t.conn(), tname, std::shared_ptr<std::string>{}, loc}
@@ -55,7 +56,7 @@ pqxx::subtransaction::subtransaction(
 
 pqxx::subtransaction::~subtransaction() noexcept
 {
-  close(created_loc());
+  close(tx_created_loc());
 }
 
 

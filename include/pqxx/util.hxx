@@ -668,8 +668,8 @@ describe_object(std::string_view class_name, std::string_view name);
  */
 void check_unique_register(
   void const *old_guest, std::string_view old_class, std::string_view old_name,
-  void const *new_guest, std::string_view new_class,
-  std::string_view new_name);
+  void const *new_guest, std::string_view new_class, std::string_view new_name,
+  sl loc);
 
 
 /// Like @ref check_unique_register, but for un-registering a guest.
@@ -678,8 +678,8 @@ void check_unique_register(
  */
 void check_unique_unregister(
   void const *old_guest, std::string_view old_class, std::string_view old_name,
-  void const *new_guest, std::string_view new_class,
-  std::string_view new_name);
+  void const *new_guest, std::string_view new_class, std::string_view new_name,
+  sl loc);
 
 
 /// Compute buffer size needed to escape binary data for use as a BYTEA.

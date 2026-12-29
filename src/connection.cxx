@@ -1554,21 +1554,23 @@ std::string_view get_name(pqxx::transaction_base const *t)
 } // namespace
 
 
-void pqxx::connection::register_transaction(transaction_base *t)
+void pqxx::connection::register_transaction(transaction_base *t, sl loc)
 {
   internal::check_unique_register(
-    m_trans, "transaction", get_name(m_trans), t, "transaction", get_name(t));
+    m_trans, "transaction", get_name(m_trans), t, "transaction", get_name(t),
+    loc);
   m_trans = t;
 }
 
 
-void pqxx::connection::unregister_transaction(transaction_base *t) noexcept
+void pqxx::connection::unregister_transaction(
+  transaction_base *t, sl loc) noexcept
 {
   try
   {
     internal::check_unique_unregister(
-      m_trans, "transaction", get_name(m_trans), t, "transaction",
-      get_name(t));
+      m_trans, "transaction", get_name(m_trans), t, "transaction", get_name(t),
+      loc);
   }
   catch (std::exception const &e)
   {

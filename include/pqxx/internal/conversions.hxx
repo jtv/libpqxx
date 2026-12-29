@@ -1231,6 +1231,36 @@ wrong_bin_len([[maybe_unused]] std::string_view data, sl loc)
         data.size()),
       loc};
 }
+
+
+/// Extract a Big-Endian unsigned integral value from `buffer`.
+/** The field does not need to be aligned, but it does need to begin and end
+ * at byte boundaries.
+ *
+ * It's the caller's job to ensure that the byte field falls entirely within
+ * `buffer`.
+ */
+template<std::unsigned_integral TYPE = unsigned>
+[[nodiscard]] constexpr TYPE extract_bytefield(
+  std::string_view buffer, std::size_t startpos, std::size_t endpos) noexcept
+{
+  assert(startpos < endpos);
+  assert((endpos - startpos) <= sizeof(TYPE));
+  assert(endpos <= buffer.size());
+
+  constexpr auto get_byte{[](std::string_view buf, std::size_t index) {
+    return unsigned{static_cast<unsigned char>(buf[index])};
+  }};
+
+  // Avoid shifting for that first byte: we might be reading a single-byte
+  // value, where shifting by 8 bits is undefined.
+  TYPE out{get_byte(buffer, startpos++)};
+  while (startpos < endpos) out = (out << 8) | get_byte(buffer, startpos++);
+  return out;
+}
+
+
+// XXX: Static tests for extract_bytefield().
 } // namespace pqxx::internal
 
 
@@ -1247,33 +1277,7 @@ inline constexpr TYPE from_bin(std::string_view data, sl loc = sl::current())
 {
   if (data.size() != sizeof(TYPE))
     pqxx::internal::wrong_bin_len<TYPE>(data, loc);
-  TYPE out{0u};
-
-  // PostgreSQL sends data in network byte order.
-  if constexpr (std::endian::native == std::endian::big)
-  {
-    // Specialise loops for Big-Endian & Little-Endian systems.  PostgreSQL
-    // sends the data in network byte order, i.e. Big-Endian.
-    //
-    // Skip the shift by 8 bits if 8 bits is all we have; that operation would
-    // be undefined.
-    for (std::size_t i{0u}; i < sizeof(TYPE); ++i)
-    {
-      if constexpr (sizeof(TYPE) > 1)
-        out <<= 8;
-      out |= static_cast<unsigned char>(data[i]);
-    }
-  }
-  else
-  {
-    for (std::size_t i{sizeof(TYPE)}; i > 0u; --i)
-    {
-      if constexpr (sizeof(TYPE) > 1)
-        out <<= 8;
-      out |= static_cast<unsigned char>(data[i - 1]);
-    }
-  }
-  return out;
+  return pqxx::internal::extract_bytefield(data, 0u, sizeof(TYPE));
 }
 
 
@@ -1287,7 +1291,9 @@ inline constexpr TYPE from_bin(std::string_view data, sl loc = sl::current())
 {
   if (data.size() != sizeof(TYPE))
     pqxx::internal::wrong_bin_len<TYPE>(data, loc);
-  return static_cast<TYPE>(from_bin<std::make_unsigned_t<TYPE>>(data, loc));
+  using utype = std::make_unsigned_t<TYPE>;
+  return static_cast<TYPE>(
+    pqxx::internal::extract_bytefield<utype>(data, 0u, sizeof(TYPE)));
 }
 
 

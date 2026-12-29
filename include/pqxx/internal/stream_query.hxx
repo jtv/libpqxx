@@ -358,33 +358,6 @@ private:
 };
 
 
-/// Extract a Big-Endian unsigned integral value from `buffer`.
-/** The field does not need to be aligned, but it does need to begin and end
- * at byte boundaries.
- */
-template<std::unsigned_integral TYPE = unsigned>
-[[nodiscard]] constexpr TYPE extract_bytefield(
-  std::string_view buffer, std::size_t startpos, std::size_t endpos) noexcept
-{
-  assert(startpos < endpos);
-  assert((endpos - startpos) <= sizeof(TYPE));
-  assert(endpos <= buffer.size());
-
-  constexpr auto get_byte{[](std::string_view buf, std::size_t index) {
-    return unsigned{static_cast<unsigned char>(buf[index])};
-  }};
-
-  // Avoid shifting for that first byte: we might be reading a single-byte
-  // value, where shifting by 8 bits is undefined.
-  TYPE out{get_byte(buffer, startpos++)};
-  while (startpos < endpos) out = (out << 8) | get_byte(buffer, startpos++);
-  return out;
-}
-
-
-// XXX: Static tests for extract_bytefield().
-
-
 // C++23: Replace iteration fittings with std::generator.
 /// Binary-streaming version of @ref stream_query.
 template<has_from_bin... TYPE> class stream_query_bin final : transaction_focus
