@@ -5,6 +5,23 @@
 
 namespace
 {
+void test_stream_bin_empty(pqxx::test::context &)
+{
+  pqxx::connection cx;
+  pqxx::work tx{cx};
+  tx.exec("CREATE TEMP TABLE pqxxempty (n integer)").no_rows();
+  bool got_rows{false};
+  int out{0};
+  for (auto [n] : tx.stream_binary<int>("SELECT * FROM pqxxempty"))
+  {
+    got_rows = true;
+    out = n;
+  }
+  PQXX_CHECK(not got_rows);
+  PQXX_CHECK_EQUAL(out, 0);
+}
+
+
 void test_stream_bin_bool(pqxx::test::context &)
 {
   pqxx::connection cx;
@@ -106,9 +123,12 @@ void test_stream_bin_bytea(pqxx::test::context &tctx)
 }
 
 
+PQXX_REGISTER_TEST(test_stream_bin_empty);
 PQXX_REGISTER_TEST(test_stream_bin_bool);
 PQXX_REGISTER_TEST(test_stream_bin_int);
 PQXX_REGISTER_TEST(test_stream_bin_string);
 PQXX_REGISTER_TEST(test_stream_bin_string_view);
 PQXX_REGISTER_TEST(test_stream_bin_bytea);
+// XXX: Test nulls.
+// XXX: Test multi-column results.
 } // namespace

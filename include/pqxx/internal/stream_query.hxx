@@ -409,6 +409,19 @@ public:
    */
   void read_line(sl loc) &;
 
+  /// Check whether we're finished.  Set `m_done` if so.
+  /** This won't work immediately upon reading the first line, because
+   * `m_line` at that point will continue the file header _as well as_ the
+   * field count that would indicate an immediate end to the result.  But,
+   * after we check and strip the header, the check does work.
+   */
+  void check_done() & noexcept
+  {
+    std::size_t sz{std::size(m_fields)};
+    if ((sz == 2u) and (extract_bytefield<>(m_fields, 0u, 2u) == 0xffff))
+      close();
+  }
+
   /// Parse the last-read line into a tuple of fields.
   [[nodiscard]] std::tuple<TYPE...> parse_line(sl loc) &
   {

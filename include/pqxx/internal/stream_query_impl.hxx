@@ -284,13 +284,7 @@ void stream_query_bin<TYPE...>::read_line(sl loc) &
     close();
     throw;
   }
-
-  // At our next attempt to read a line of data after the last actual tuple,
-  // we'll get the "file trailer": a 16-bit "-1" value.
-  if (
-    (std::size(m_fields) == 2u) and
-    (extract_bytefield<>(m_fields, 0u, 2u) == 0xffff))
-    close();
+  check_done();
 }
 
 
@@ -376,6 +370,8 @@ inline auto stream_query_bin<TYPE...>::begin(sl loc) &
   // payload part.  On future lines, the payload is all we'll get.
   m_fields = check_bin_copy_header(m_fields, loc);
 
+  // After stripping away the header from `m_line`, we can check for EOF.
+  check_done();
   return binstream_iterator<TYPE...>{*this, loc};
 }
 } // namespace pqxx::internal
