@@ -483,7 +483,6 @@ private:
    */
   template<typename TARGET> TARGET parse_field(std::size_t &offset, sl loc)
   {
-    // XXX: If always_null, require a null value.
     // TODO: Restructure for RVO.  Single return!
     // If we ran out of fields, treat this as a null.
     if (offset >= std::size(m_fields))

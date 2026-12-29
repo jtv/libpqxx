@@ -232,5 +232,4 @@ PQXX_REGISTER_TEST(test_stream_bin_bytea);
 PQXX_REGISTER_TEST(test_stream_bin_maybe_type);
 PQXX_REGISTER_TEST(test_stream_bin_null);
 PQXX_REGISTER_TEST(test_stream_bin_multiple_columns);
-// XXX: Test more numeric types.
 } // namespace
