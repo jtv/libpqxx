@@ -287,9 +287,10 @@ void stream_query_bin<TYPE...>::read_line(sl loc) &
 
   // At our next attempt to read a line of data after the last actual tuple,
   // we'll get the "file trailer": a 16-bit "-1" value.
-  m_done =
-    ((std::size(m_fields) == 2u) and
-     (extract_bytefield<>(m_fields, 0u, 2u) == 0xffff));
+  if (
+    (std::size(m_fields) == 2u) and
+    (extract_bytefield<>(m_fields, 0u, 2u) == 0xffff))
+    close();
 }
 
 
