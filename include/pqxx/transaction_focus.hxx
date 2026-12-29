@@ -100,7 +100,7 @@ public:
 
 protected:
   void register_me(sl);
-  void unregister_me() noexcept;
+  void unregister_me() noexcept { unregister_me(focus_created_loc()); }
   void unregister_me(sl loc) noexcept;
   void reg_pending_error(std::string const &, sl) noexcept;
   [[nodiscard]] bool registered() const noexcept { return m_registered; }

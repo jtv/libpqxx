@@ -33,7 +33,7 @@ void test_stream_bin_int(pqxx::test::context &tctx)
 
   for (auto [i] : tx.stream_binary<int>(query)) outputs.push_back(i);
 
-  std::vector<int> expected{0, 1, 2, 3, 4};
+  std::vector<int> const expected{0, 1, 2, 3, 4};
   PQXX_CHECK_EQUAL(outputs, expected);
 
   for (int i{0}; i < 10; ++i)
@@ -71,6 +71,7 @@ void test_stream_bin_string_view(pqxx::test::context &tctx)
   pqxx::connection cx;
   pqxx::work tx{cx};
   std::vector<std::string> const expected{{tctx.make_name()}};
+
   // We store the value we receive here.  We're querying string_view, but we
   // can't store string_view results for longer than a single iteration, so
   // store as std::string.
@@ -84,9 +85,30 @@ void test_stream_bin_string_view(pqxx::test::context &tctx)
 }
 
 
+void test_stream_bin_bytea(pqxx::test::context &tctx)
+{
+  pqxx::connection cx;
+  pqxx::work tx{cx};
+  pqxx::bytes const data{tctx.make_bytes(1, 200)};
+
+  tx.exec("CREATE TEMP TABLE pqxxbin(b bytea)").no_rows();
+  tx.exec("INSERT INTO pqxxbin(b) VALUES ($1::bytea)", pqxx::params{data});
+
+  pqxx::bytes got{};
+  for (auto [g] : tx.stream_binary<pqxx::bytes>("SELECT * FROM pqxxbin"))
+  {
+    PQXX_CHECK_EQUAL(std::size(got), 0u);
+    got = g;
+    PQXX_CHECK_NOT_EQUAL(std::size(got), 0u);
+  }
+
+  PQXX_CHECK_EQUAL(got, data);
+}
+
+
 PQXX_REGISTER_TEST(test_stream_bin_bool);
 PQXX_REGISTER_TEST(test_stream_bin_int);
 PQXX_REGISTER_TEST(test_stream_bin_string);
 PQXX_REGISTER_TEST(test_stream_bin_string_view);
-// XXX: Test bytea.
+PQXX_REGISTER_TEST(test_stream_bin_bytea);
 } // namespace

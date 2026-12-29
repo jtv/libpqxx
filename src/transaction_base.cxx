@@ -638,14 +638,6 @@ void pqxx::transaction_focus::unregister_me(sl loc) noexcept
 }
 
 
-void pqxx::transaction_focus::unregister_me() noexcept
-{
-  pqxx::internal::gate::transaction_transaction_focus{trans()}
-    .unregister_focus(this, focus_created_loc());
-  m_registered = false;
-}
-
-
 void pqxx::transaction_focus::reg_pending_error(
   std::string const &err, sl loc) noexcept
 {
