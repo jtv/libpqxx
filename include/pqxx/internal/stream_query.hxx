@@ -390,8 +390,6 @@ template<std::unsigned_integral TYPE = unsigned>
 template<has_from_bin... TYPE> class stream_query_bin final : transaction_focus
 {
 public:
-  using line_handle = std::unique_ptr<char[], void (*)(void const *)>;
-
   /// Execute `query` on `tx`, stream results.
   inline stream_query_bin(
     transaction_base &tx, std::string_view query, sl loc = sl::current());
@@ -458,10 +456,33 @@ public:
         loc};
 
     std::size_t offset{2u};
-    return std::tuple<TYPE...>{parse_field<TYPE>(offset, loc)...};
+    std::tuple<TYPE...> const out{parse_field<TYPE>(offset, loc)...};
+    if (offset != std::size(m_fields))
+    {
+      throw internal_error{
+        std::format(
+          "Read {} field(s) in binary tuple, but used {} of {} bytes.", fields,
+          offset, std::size(m_fields)),
+        loc};
+    }
+    return out;
   }
 
 private:
+  /// Return a null value for `TYPE`, or throw if that's not possible.
+  template<typename TARGET>
+  [[nodiscard]] static constexpr TARGET make_null(sl loc)
+  {
+    if constexpr (has_null<TARGET>())
+      return make_null<TARGET>();
+    else
+      // C++26: Use std::format() once it's constexpr.
+      throw usage_error{
+        "Binary stream contains a null "s + std::string{name_type<TARGET>()} +
+          ", which has no null value."s,
+        loc};
+  }
+
   /// Parse the next field.
   /**
    * Using non-const reference parameters here, so we can propagate side
@@ -476,26 +497,28 @@ private:
    */
   template<typename TARGET> TARGET parse_field(std::size_t &offset, sl loc)
   {
+    // XXX: If always_null, require a null value.
     // TODO: Restructure for RVO.  Single return!
+    // If we ran out of fields, treat this as a null.
     if (offset >= std::size(m_fields))
-    {
-      // We got no value for this field.  Treat it as null, if possible.
-      if constexpr (has_null<TARGET>())
-        return make_null<TARGET>();
-      else
-        throw usage_error{
-          std::format(
-            "Binary stream left out a {} value, which can't be null.",
-            name_type<TARGET>()),
-          loc};
-    }
+      return make_null<TARGET>(loc);
 
     if ((std::size(m_fields) - offset) < 4u)
       throw internal_error{"Unexpected end of binary tuple.", loc};
 
-    unsigned const len{extract_bytefield<>(m_fields, offset, offset + 4u)};
     auto const start{offset + 4u};
+    unsigned const len{extract_bytefield<>(m_fields, offset, start)};
+    if (len == 0xffffffff)
+      return make_null<TARGET>(loc);
+
     offset = start + len;
+    if (offset > std::size(m_fields))
+      throw internal_error{
+        std::format(
+          "Binary row specifies {}-byte {} field from offset {}, but only has "
+          "room for {} byte(s).",
+          len, name_type<TARGET>(), start, std::size(m_fields)),
+        loc};
     // XXX: Implicit type conversions, e.g. 4-byte int to 8-byte int.
     return from_bin<TARGET>(m_fields.substr(start, len), loc);
   }

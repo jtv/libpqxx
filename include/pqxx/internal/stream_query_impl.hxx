@@ -117,8 +117,8 @@ private:
       char *const ptr{m_line.get()};
       // clang-tidy rule bug:
       // NOLINTNEXTLINE(cert-dcl03-c)
-      assert(ptr[size] == '\n');
-      ptr[size] = '\t';
+      assert(ptr[m_line_size] == '\n');
+      ptr[m_line_size] = '\t';
     }
   }
 
@@ -152,13 +152,18 @@ stream_query<TYPE...>::read_line(sl loc) &
   internal::gate::connection_stream_from gate{trans().conn()};
   try
   {
-    auto line{gate.read_copy_line(loc)};
-    if (not line.first) [[unlikely]]
+    auto [line, size]{gate.read_copy_line(loc)};
+    if (line) [[likely]]
+    {
+      // The size includes a newline, which we ignore.
+      assert(size > 0u);
+    }
+    else
     {
       // This is how we get told the iteration is finished.
       close();
     }
-    return line;
+    return std::make_pair(std::move(line), line ? size - 1u : 0u);
   }
   catch (std::exception const &)
   {
@@ -181,20 +186,23 @@ inline stream_query_bin<TYPE...>::stream_query_bin(
 }
 
 
-/// Leading "signature" on a binary COPY stream.  PostgreSQL zero-terminates.
-constexpr zview bin_copy_signature{"PGCOPY\n\377\r\n"};
-static_assert(bin_copy_signature.size() == 10);
+/// Leading "signature" on a binary COPY stream.  Includes terminating zero.
+constexpr zview bin_copy_signature{"PGCOPY\n\xff\r\n"};
+static_assert(bin_copy_signature.size() == 10u);
 
 
 /// Check binary COPY header, return payload.
 constexpr std::string_view check_bin_copy_header(std::string_view line, sl loc)
 {
-  // The (fixed part of) the header starts with the signature, including the
-  // terminating zero, followed by two 32-bit fields.
-  constexpr std::size_t header_len{bin_copy_signature.size() + 1u + 4u + 4u};
   if (not line.starts_with(bin_copy_signature))
     throw internal_error{
       "Binary COPY data did not start with expected signature.", loc};
+
+  // The signature's length includes the zero at the end.
+  constexpr std::size_t sig_len{bin_copy_signature.size() + 1u};
+  // The (fixed part of) the header starts with the signature, including the
+  // terminating zero, followed by two 32-bit fields.
+  constexpr std::size_t header_len{sig_len + 4u + 4u};
   if (line.size() < header_len)
     throw internal_error{
       std::format(
@@ -204,10 +212,14 @@ constexpr std::string_view check_bin_copy_header(std::string_view line, sl loc)
       loc};
   if (line.at(bin_copy_signature.size()) != '\0')
     throw internal_error{"No zero byte at end of binary COPY header.", loc};
+  assert(line.at(sig_len - 2u) == '\n');
 
-  std::string_view const metadata{line.substr(bin_copy_signature.size() + 1u)};
+  // After the fixed-length header, there's 8 bytes of fixed metadata followed
+  // by the payload.
+  std::string_view const metadata{line.substr(sig_len)};
 
-  // The first 2 bytes are flags for critical issues.  They must be zero.
+  // The first 2 bytes of metadata are flags for critical issues.  They must
+  // be zero.
   unsigned const critical_flags{extract_bytefield<>(metadata, 0u, 2u)};
   if (critical_flags != 0u)
   {
@@ -217,7 +229,7 @@ constexpr std::string_view check_bin_copy_header(std::string_view line, sl loc)
     else
       throw usage_error{
         std::format(
-          "Unexpected critical flag set in COPY header: {:#04x}.  Your "
+          "Unexpected critical flag set in COPY header: {:#06x}.  Your "
           "libpqxx may "
           "need updating.",
           critical_flags),
@@ -232,10 +244,11 @@ constexpr std::string_view check_bin_copy_header(std::string_view line, sl loc)
   // (currently always zero).
   std::size_t const header_extension_length{
     extract_bytefield<>(metadata, 4u, 8u)};
+  assert(header_extension_length == 0u); // XXX: For now.
 
   // The header extension length field is the last fixed item in the header.
-  // Return everything after that.
-  auto const payload{line.substr(header_len + header_extension_length)};
+  // Skip past that, as well as the header extension itself.
+  auto const payload{metadata.substr(8u + header_extension_length)};
 
   if (std::size(payload) < 2u)
     throw internal_error{std::format(

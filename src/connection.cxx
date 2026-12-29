@@ -1622,15 +1622,10 @@ pqxx::connection::read_copy_line(sl loc)
     throw internal_error{"table read inexplicably went asynchronous", loc};
 
   default: // Success, got buffer size.
-    [[likely]]
-    {
-      // Line size includes a trailing zero, which we ignore.
-      auto const text_len{static_cast<std::size_t>(line_len) - 1};
-      return std::make_pair(
-        std::unique_ptr<char[], void (*)(void const *)>{
-          buf, pqxx::internal::pq::pqfreemem},
-        text_len);
-    }
+    [[likely]] return std::make_pair(
+      std::unique_ptr<char[], void (*)(void const *)>{
+        buf, pqxx::internal::pq::pqfreemem},
+      static_cast<std::size_t>(line_len));
   }
 }
 

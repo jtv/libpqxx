@@ -33,6 +33,7 @@ void test_stream_bin_int(pqxx::test::context &)
 
   for (auto [i] : tx.stream_binary<int>(query)) outputs.push_back(i);
 
+  // XXX: Still failing...  {0,16777216,33554432,50331648,67108864}.
   std::vector<int> expected{0, 1, 2, 3, 4};
   PQXX_CHECK_EQUAL(outputs, expected);
 }
@@ -75,4 +76,5 @@ PQXX_REGISTER_TEST(test_stream_bin_bool);
 PQXX_REGISTER_TEST(test_stream_bin_int);
 PQXX_REGISTER_TEST(test_stream_bin_string);
 PQXX_REGISTER_TEST(test_stream_bin_string_view);
+// XXX: Test bytea.
 } // namespace

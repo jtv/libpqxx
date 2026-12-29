@@ -195,18 +195,21 @@ void pqxx::stream_from::parse_line(sl loc)
   if (m_finished) [[unlikely]]
     return;
 
-  // TODO: Any way to keep current size in a local var, for speed?
   m_fields.clear();
 
-  auto const [line, line_size] = get_raw_line(loc);
+  auto const [line, sz] = get_raw_line(loc);
   if (line.get() == nullptr)
   {
     m_finished = true;
     return;
   }
 
-  if (line_size >= (std::numeric_limits<decltype(line_size)>::max() / 2))
+  if (sz >= (std::numeric_limits<decltype(sz)>::max() / 2))
     throw range_error{"Stream produced a ridiculously long line.", loc};
+
+  // The line size we got included a newline at the end, which we ignore.
+  assert(sz > 0u);
+  std::size_t const line_size{sz - 1u};
 
   // Make room for unescaping the line.  It's a pessimistic size.
   //
