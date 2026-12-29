@@ -48,7 +48,8 @@ TYPE stream_one(
   pqxx::sl loc = pqxx::sl::current())
 {
   int count{0};
-  TYPE value;
+  // C++26: [[indeterminate]]
+  TYPE value{};
   for (auto [item] : tx.stream_binary<TYPE>(query, loc))
   {
     ++count;
