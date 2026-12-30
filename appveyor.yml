@@ -37,12 +37,12 @@ install:
 before_build:
   - cmd: call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat"
   - cmd: >-
-      cmake -G "Ninja Multi-Config"
-          -DCMAKE_CXX_COMPILER=cl
-          -DBUILD_SHARED_LIBS=1 -DBUILD_TOOLS=1
-          -DCMAKE_CXX_STANDARD=%CXX_VERSION%
-          -DCMAKE_CXX_FLAGS="/analyze /EHsc /Wall /sdl /options:strict /MP
-          /wd4514 /wd4702 /wd4800 /wd4820 /wd4866 /wd4868 /wd5031 /wd5032
+      cmake -G "Ninja Multi-Config" \
+          -DCMAKE_CXX_COMPILER=cl \
+          -DBUILD_SHARED_LIBS=1 -DBUILD_TOOLS=1 \
+          -DCMAKE_CXX_STANDARD=%CXX_VERSION% \
+          -DCMAKE_CXX_FLAGS="/analyze /EHsc /Wall /sdl /options:strict /MP \
+          /wd4514 /wd4702 /wd4800 /wd4820 /wd4866 /wd4868 /wd5031 /wd5032 \
           /wd5045 /wd5246 /wd5264 /wd6924"
       .
   - cmd: 7z a -bsp0 config-headers.zip "%APPVEYOR_BUILD_FOLDER%/include/pqxx/internal/config.h"
