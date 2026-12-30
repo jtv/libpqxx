@@ -141,7 +141,7 @@ void test_stream_bin_bytea(pqxx::test::context &tctx)
 
 
 // XXX: Restore these calls.
-void test_stream_bin_maybe_type(pqxx::test::context &/*tctx*/)
+void test_stream_bin_maybe_type(pqxx::test::context &tctx)
 {
   pqxx::connection cx;
   pqxx::work tx{cx};
