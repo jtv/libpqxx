@@ -41,6 +41,19 @@ void test_stream_bin_bool(pqxx::test::context &)
 }
 
 
+/// Construct an object of `TYPE`.
+template<typename T> [[nodiscard]] T construct()
+{
+  return T{};
+}
+
+/// Specialisation: we can't construct `std::nullopt_t`.
+template<> [[nodiscard]] std::nullopt_t construct<std::nullopt_t>()
+{
+  return std::nullopt;
+}
+
+
 /// Stream query, check that it returns exactly 1 value, return that.
 template<pqxx::has_from_bin TYPE>
 TYPE stream_one(
@@ -50,7 +63,7 @@ TYPE stream_one(
 {
   int count{0};
   // C++26: [[indeterminate]]
-  TYPE value{};
+  TYPE value{construct<TYPE>()};
   for (auto [item] : tx.stream_binary<TYPE>(query, loc))
   {
     ++count;
@@ -146,8 +159,6 @@ void test_stream_bin_maybe_type(pqxx::test::context &tctx)
   pqxx::work tx{cx};
   int const expected{tctx.make_num()};
 
-// XXX: Restore these calls...  But I think Infer has a problem with them.
-/*
   PQXX_CHECK_EQUAL(
     stream_one<int>(tx, std::format("SELECT {}", expected)), expected);
   PQXX_CHECK_EQUAL(
@@ -165,7 +176,6 @@ void test_stream_bin_maybe_type(pqxx::test::context &tctx)
   PQXX_CHECK(bool{received.value()});
   PQXX_CHECK_EQUAL(*received.value(), *convoluted.value());
   // NOLINTEND(bugprone-unchecked-optional-access)
-*/
 }
 
 
@@ -182,11 +192,14 @@ void test_stream_bin_null(pqxx::test::context &)
   PQXX_CHECK_THROWS(stream_one<int>(tx, "SELECT NULL"), pqxx::usage_error);
 
   // A null value can stream into an always-null type.
-  PQXX_CHECK(stream_one<std::nullptr_t>(tx, "SELECT NULL") == nullptr);
+  // (We can't test this with std::nullptr_t: Infer issues a false-positive
+  // warning about stream_one() returning an address of a local stack
+  // variable.)
+  std::ignore = stream_one<std::nullopt_t>(tx, "SELECT NULL");
 
   // A non-null value can't stream into an always-null type.
   PQXX_CHECK_THROWS(
-    stream_one<std::nullptr_t>(tx, "SELECT 0"), pqxx::conversion_error);
+    stream_one<std::nullopt_t>(tx, "SELECT 0"), pqxx::conversion_error);
 }
 
 
