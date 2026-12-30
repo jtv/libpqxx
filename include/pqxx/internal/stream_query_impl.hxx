@@ -195,7 +195,8 @@ static_assert(bin_copy_signature.size() == 10u);
 
 
 /// Check binary COPY header, return payload.
-constexpr std::string_view check_bin_copy_header(std::string_view line, sl loc)
+inline constexpr std::string_view
+check_bin_copy_header(std::string_view line, sl loc)
 {
   if (not line.starts_with(bin_copy_signature))
     throw internal_error{
@@ -283,7 +284,7 @@ static_assert(
 
 
 template<has_from_bin... TYPE>
-void stream_query_bin<TYPE...>::read_line(sl loc) &
+inline void stream_query_bin<TYPE...>::read_line(sl loc) &
 {
   assert(not done());
   pqxx::internal::gate::connection_stream_from gate{trans().conn()};
@@ -302,6 +303,26 @@ void stream_query_bin<TYPE...>::read_line(sl loc) &
     throw;
   }
   check_done(loc);
+}
+
+
+template<has_from_bin... TYPE>
+inline void stream_query_bin<TYPE...>::check_done(sl loc) &
+{
+  std::size_t sz{std::size(m_fields)};
+  if ((sz == 2u) and (extract_bytefield<>(m_fields, 0u, 2u) == 0xffff))
+  {
+    // Arguably we should do this in close(), but if things go horribly
+    // wrong, it's probably better to just close the stream without fully
+    // wrapping up.
+    pqxx::internal::gate::connection_stream_from gate{trans().conn()};
+    auto [line, ignore]{gate.read_copy_line(loc)};
+    std::ignore = ignore;
+    if (line)
+      throw broken_connection{"Stream produced data beyond end."};
+
+    close();
+  }
 }
 
 

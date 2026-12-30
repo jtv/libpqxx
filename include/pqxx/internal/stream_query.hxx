@@ -416,23 +416,7 @@ public:
    * field count that would indicate an immediate end to the result.  But,
    * after we check and strip the header, the check does work.
    */
-  void check_done(sl loc) &
-  {
-    std::size_t sz{std::size(m_fields)};
-    if ((sz == 2u) and (extract_bytefield<>(m_fields, 0u, 2u) == 0xffff))
-    {
-      // Arguably we should do this in close(), but if things go horribly
-      // wrong, it's probably better to just close the stream without fully
-      // wrapping up.
-      pqxx::internal::gate::connection_stream_from gate{trans().conn()};
-      auto [line, ignore]{gate.read_copy_line(loc)};
-      std::ignore = ignore;
-      if (line)
-        throw broken_connection{"Stream produced data beyond end."};
-
-      close();
-    }
-  }
+  void check_done(sl loc) &;
 
   /// Parse the last-read line into a tuple of fields.
   [[nodiscard]] std::tuple<TYPE...> parse_line(sl loc) &
