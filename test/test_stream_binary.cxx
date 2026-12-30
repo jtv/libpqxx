@@ -152,7 +152,7 @@ void test_stream_bin_maybe_type(pqxx::test::context &tctx)
     stream_one<std::optional<int>>(tx, std::format("SELECT {}", expected)),
     std::optional<int>{expected});
 
-// XXX: Restore these calls.
+// XXX: Restore these calls...  But I think Infer has a problem with them.
 /*
   using convoluted_t = std::optional<std::shared_ptr<int>>;
   convoluted_t const convoluted{std::make_shared<int>(expected)};
