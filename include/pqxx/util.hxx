@@ -1158,7 +1158,15 @@ template<std::unsigned_integral TYPE = unsigned>
 }
 
 
-// XXX: Static tests for extract_bytefield().
+#ifndef NDEBUG
+static_assert(
+  extract_bytefield<>("n", 0u, 1u) == static_cast<unsigned char>('n'));
+static_assert(
+  extract_bytefield<>("abcde", 2u, 3u) == static_cast<unsigned char>('c'));
+static_assert(
+  extract_bytefield<>("abcde", 2u, 4u) ==
+  ((static_cast<unsigned char>('c') << 8) | static_cast<unsigned char>('d')));
+#endif
 } // namespace pqxx::internal
 
 

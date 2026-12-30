@@ -518,7 +518,7 @@ private:
           "room for {} byte(s).",
           len, name_type<TARGET>(), start, std::size(m_fields)),
         loc};
-    // XXX: Implicit type conversions, e.g. 4-byte int to 8-byte int.
+    // TODO: Implicit type conversions, e.g. 4-byte int to 8-byte int.
     return from_bin<TARGET>(m_fields.substr(start, len), loc);
   }
 

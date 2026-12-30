@@ -252,10 +252,12 @@ void test_stream_bin_multiple_columns(pqxx::test::context &tctx)
 
 void test_stream_bin_integer_types(pqxx::test::context &)
 {
-  // XXX: smallint
-  // XXX: bigint
-  // XXX: char?
-  // XXX: integer -> unsigned
+  pqxx::connection cx;
+  pqxx::work tx{cx};
+
+  PQXX_CHECK_EQUAL(stream_one<std::uint16_t>(tx, "SELECT 33::int2"), 33u);
+  PQXX_CHECK_EQUAL(stream_one<std::uint32_t>(tx, "SELECT 66::int4"), 66u);
+  PQXX_CHECK_EQUAL(stream_one<std::uint64_t>(tx, "SELECT 999::int8"), 999u);
 }
 
 

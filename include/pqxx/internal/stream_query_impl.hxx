@@ -267,7 +267,19 @@ constexpr std::string_view check_bin_copy_header(std::string_view line, sl loc)
 }
 
 
-// XXX: Static tests for check_bin_copy_header().
+#ifndef NDEBUG
+static_assert(
+  check_bin_copy_header(
+    "PGCOPY\n\xff\r\n\0\0\0\0\0\0\0\0\0hello"sv, sl::current()) == "hello");
+static_assert(
+  check_bin_copy_header(
+    "PGCOPY\n\xff\r\n\0\0\0\0\0\0\0\0\x03nnnhello"sv, sl::current()) ==
+  "hello");
+static_assert(
+  check_bin_copy_header(
+    "PGCOPY\n\xff\r\n\0\0\0\xff\xff\0\0\0\0hello"sv, sl::current()) ==
+  "hello");
+#endif
 
 
 template<has_from_bin... TYPE>
