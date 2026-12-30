@@ -21,6 +21,7 @@ environment:
   matrix:
     - CXX_VERSION: 20
     - CXX_VERSION: 23
+    # TODO: Once AppVeyor's MSVC26 goes beyond v19.52.37029, add C++26.
 
 services: postgresql%PGVERSION%
 install:
