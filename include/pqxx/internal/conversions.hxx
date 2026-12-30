@@ -1222,7 +1222,7 @@ struct bin_traits<TYPE> final
   {
     if (data.size() != sizeof(TYPE))
       pqxx::internal::wrong_bin_len<TYPE>(data, loc);
-    return pqxx::internal::extract_bytefield(data, 0u, sizeof(TYPE));
+    return pqxx::internal::extract_bytefield<TYPE>(data, 0u, sizeof(TYPE));
   }
 };
 
