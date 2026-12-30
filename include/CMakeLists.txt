@@ -19,6 +19,7 @@ install(
     PATTERN *.hxx
     # TODO: Is there any way to do this with CMake's globbing?
     PATTERN array
+    PATTERN binconv
     PATTERN blob
     PATTERN composite
     PATTERN connection
