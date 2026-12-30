@@ -1,3 +1,4 @@
+#include <pqxx/blob>
 #include <pqxx/transaction>
 
 #include "helpers.hxx"
@@ -256,8 +257,17 @@ void test_stream_bin_integer_types(pqxx::test::context &)
   pqxx::work tx{cx};
 
   PQXX_CHECK_EQUAL(stream_one<std::uint16_t>(tx, "SELECT 33::int2"), 33u);
+  PQXX_CHECK_EQUAL(stream_one<std::int16_t>(tx, "SELECT 33::int2"), 33);
+  PQXX_CHECK_EQUAL(stream_one<std::int16_t>(tx, "SELECT -33::int2"), -33);
   PQXX_CHECK_EQUAL(stream_one<std::uint32_t>(tx, "SELECT 66::int4"), 66u);
+  PQXX_CHECK_EQUAL(stream_one<std::int32_t>(tx, "SELECT 66::int4"), 66);
+  PQXX_CHECK_EQUAL(stream_one<std::int32_t>(tx, "SELECT -66::int4"), -66);
   PQXX_CHECK_EQUAL(stream_one<std::uint64_t>(tx, "SELECT 999::int8"), 999u);
+  PQXX_CHECK_EQUAL(stream_one<std::int64_t>(tx, "SELECT 999::int8"), 999);
+  PQXX_CHECK_EQUAL(stream_one<std::int64_t>(tx, "SELECT -999::int8"), -999);
+  PQXX_CHECK_EQUAL(
+    stream_one<std::uint64_t>(tx, std::format("SELECT {}", 1ul << 33)),
+    1ul << 33);
 }
 
 
@@ -295,6 +305,28 @@ void test_stream_bin_wrong_sizes(pqxx::test::context &)
 }
 
 
+void test_stream_bin_closes_properly(pqxx::test::context &)
+{
+  pqxx::connection cx;
+  pqxx::work tx{cx};
+
+  // Create a blob here.  Accessing the blob immediately after streaming is a
+  // rare operation that would fail if the stream didn't get closed properly
+  // and left the connection in the special COPY state.  (Anything that calls
+  // PQexec() instead would apparently reset the state.)
+  auto const bid{pqxx::blob::create(tx)};
+
+  // Do some binary streaming.
+  std::ignore = stream_one<int32_t>(tx, "SELECT 1");
+
+  // Now try to read a blob.  This does not PQexec(), but it won't work if
+  // the connection is still in the COPY state.
+  auto blob{pqxx::blob::open_r(tx, bid)};
+  pqxx::bytes buf;
+  PQXX_CHECK_EQUAL(blob.read(buf, 1), 0u);
+}
+
+
 PQXX_REGISTER_TEST(test_stream_bin_empty);
 PQXX_REGISTER_TEST(test_stream_bin_bool);
 PQXX_REGISTER_TEST(test_stream_bin_int);
@@ -306,4 +338,5 @@ PQXX_REGISTER_TEST(test_stream_bin_null);
 PQXX_REGISTER_TEST(test_stream_bin_multiple_columns);
 PQXX_REGISTER_TEST(test_stream_bin_integer_types);
 PQXX_REGISTER_TEST(test_stream_bin_wrong_sizes);
+PQXX_REGISTER_TEST(test_stream_bin_closes_properly);
 } // namespace

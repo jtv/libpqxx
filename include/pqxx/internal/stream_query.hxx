@@ -500,7 +500,7 @@ private:
         std::format(
           "Binary row specifies {}-byte {} field from offset {}, but only has "
           "room for {} byte(s).",
-          len, name_type<TARGET>(), start, std::size(m_fields)),
+          len, name_type<TARGET>(), start, std::size(m_fields) - start),
         loc};
     // TODO: Implicit type conversions, e.g. 4-byte int to 8-byte int.
     return from_bin<TARGET>(m_fields.substr(start, len), loc);

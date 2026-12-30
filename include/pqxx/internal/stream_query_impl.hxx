@@ -255,9 +255,15 @@ check_bin_copy_header(std::string_view line, sl loc)
         header_extension_length),
       loc};
 
+  // The number of bytes from the beginning of the metadata view to the
+  // beginning of the first line header.
+  std::size_t const metadata_to_payload{8u + header_extension_length};
+  if (metadata_to_payload > metadata.size())
+    throw usage_error{"Truncated binary COPY header.", loc};
+
   // The header extension length field is the last fixed item in the header.
   // Skip past that, as well as the header extension itself.
-  auto const payload{metadata.substr(8u + header_extension_length)};
+  auto const payload{metadata.substr(metadata_to_payload)};
 
   if (std::size(payload) < 2u)
     throw internal_error{std::format(

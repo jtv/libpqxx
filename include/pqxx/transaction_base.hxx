@@ -671,9 +671,9 @@ public:
   }
 
   /// Stream query results in binary form.
-  /** @warn This is still experimental.  It may change, or disappear.
+  /** @warning This is still experimental.  It may change, or disappear.
    *
-   * @warn **There is no way to tell whether you're streaming the right data
+   * @warning **There is no way to tell whether you're streaming the right data
    * types** beyond their sizes.  For example, if your query produces 4-byte
    * floating-point numbers or even 4-byte strings, but you stream them as
    * 4-byte integers, then you will simply get the wrong data with no warning.
