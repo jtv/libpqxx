@@ -19,9 +19,6 @@ environment:
   # PostgreSQL version.  We need it in several places.
   PGVERSION: 15
 
-  # Shortcut to make stupidly long line fit.
-  MSVCINST: Microsoft Visual Studio\Installer
-
   matrix:
     - CXX_VERSION: 20
     - CXX_VERSION: 23
@@ -34,8 +31,10 @@ install:
   # Find Visual Studio, whichever version this image has.  The vswhere tool is
   # always in this same location.
   - ps: |
-      $vswhere = "${env:ProgramFiles(x86)}\${env:MSVCINST}\vswhere.exe"
-      $env:VSDIR = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+      $dir = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
+      $tools = "Microsoft.VisualStudio.Component.VC.Tools.x86.x64"
+      $find = "-latest", "-products", "*", "-requires", $tools
+      $env:VSDIR = & "$dir\vswhere.exe" @find -property installationPath
       if (-not $env:VSDIR) { throw "No Visual Studio with C++ tools found." }
       Write-Host "Using Visual Studio in $env:VSDIR"
 
