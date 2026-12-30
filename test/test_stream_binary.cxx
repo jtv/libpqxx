@@ -171,8 +171,6 @@ void test_stream_bin_maybe_type(pqxx::test::context &tctx)
 
 void test_stream_bin_null(pqxx::test::context &)
 {
-// XXX: Restore these calls.
-/*
   pqxx::connection cx;
   pqxx::work tx{cx};
 
@@ -189,7 +187,6 @@ void test_stream_bin_null(pqxx::test::context &)
   // A non-null value can't stream into an always-null type.
   PQXX_CHECK_THROWS(
     stream_one<std::nullptr_t>(tx, "SELECT 0"), pqxx::conversion_error);
-*/
 }
 
 
