@@ -11,8 +11,8 @@ void test_stream_bin_empty(pqxx::test::context &)
   pqxx::work tx{cx};
   tx.exec("CREATE TEMP TABLE pqxxempty (n integer)").no_rows();
   bool got_rows{false};
-  int out{0};
-  for (auto [n] : tx.stream_binary<int>("SELECT * FROM pqxxempty"))
+  std::int32_t out{0};
+  for (auto [n] : tx.stream_binary<std::int32_t>("SELECT * FROM pqxxempty"))
   {
     got_rows = true;
     out = n;
@@ -80,17 +80,18 @@ void test_stream_bin_int(pqxx::test::context &tctx)
   pqxx::connection cx;
   pqxx::work tx{cx};
   std::string_view const query{"SELECT * FROM generate_series(0, 4)"};
-  std::vector<int> outputs;
+  std::vector<std::int32_t> outputs;
 
-  for (auto [i] : tx.stream_binary<int>(query)) outputs.push_back(i);
+  for (auto [i] : tx.stream_binary<std::int32_t>(query)) outputs.push_back(i);
 
-  std::vector<int> const expected{0, 1, 2, 3, 4};
+  std::vector<std::int32_t> const expected{0, 1, 2, 3, 4};
   PQXX_CHECK_EQUAL(outputs, expected);
 
   for (int i{0}; i < 10; ++i)
   {
     int const rd{tctx.make_num()};
-    int const out{stream_one<int>(tx, std::format("SELECT {}", rd))};
+    std::int32_t const out{
+      stream_one<std::int32_t>(tx, std::format("SELECT {}", rd))};
     PQXX_CHECK_EQUAL(out, rd);
   }
 }
@@ -108,6 +109,8 @@ void test_stream_bin_string(pqxx::test::context &tctx)
     output.push_back(s);
 
   PQXX_CHECK_EQUAL(output, expected);
+
+  PQXX_CHECK_EQUAL(stream_one<std::string>(tx, "SELECT ''"), "");
 }
 
 
@@ -160,13 +163,15 @@ void test_stream_bin_maybe_type(pqxx::test::context &tctx)
   int const expected{tctx.make_num()};
 
   PQXX_CHECK_EQUAL(
-    stream_one<int>(tx, std::format("SELECT {}", expected)), expected);
+    stream_one<std::int32_t>(tx, std::format("SELECT {}", expected)),
+    expected);
   PQXX_CHECK_EQUAL(
-    stream_one<std::optional<int>>(tx, std::format("SELECT {}", expected)),
-    std::optional<int>{expected});
+    stream_one<std::optional<std::int32_t>>(
+      tx, std::format("SELECT {}", expected)),
+    std::optional<std::int32_t>{expected});
 
-  using convoluted_t = std::optional<std::shared_ptr<int>>;
-  convoluted_t const convoluted{std::make_shared<int>(expected)};
+  using convoluted_t = std::optional<std::shared_ptr<std::int32_t>>;
+  convoluted_t const convoluted{std::make_shared<std::int32_t>(expected)};
   convoluted_t const received{
     stream_one<convoluted_t>(tx, std::format("SELECT {}", expected))};
   PQXX_CHECK(convoluted.has_value());
@@ -176,6 +181,9 @@ void test_stream_bin_maybe_type(pqxx::test::context &tctx)
   PQXX_CHECK(bool{received.value()});
   PQXX_CHECK_EQUAL(*received.value(), *convoluted.value());
   // NOLINTEND(bugprone-unchecked-optional-access)
+
+  PQXX_CHECK_EQUAL(
+    stream_one<pqxx::bytes>(tx, "SELECT ''::bytea"), pqxx::bytes{});
 }
 
 
@@ -185,11 +193,12 @@ void test_stream_bin_null(pqxx::test::context &)
   pqxx::work tx{cx};
 
   // A null value can stream into a nullable type.
-  PQXX_CHECK(
-    not stream_one<std::optional<int>>(tx, "SELECT NULL").has_value());
+  PQXX_CHECK(not stream_one<std::optional<std::int32_t>>(tx, "SELECT NULL")
+                   .has_value());
 
   // A null value can't stream into a non-nullable type.
-  PQXX_CHECK_THROWS(stream_one<int>(tx, "SELECT NULL"), pqxx::usage_error);
+  PQXX_CHECK_THROWS(
+    stream_one<std::int32_t>(tx, "SELECT NULL"), pqxx::usage_error);
 
   // A null value can stream into an always-null type.
   // (We can't test this with std::nullptr_t: Infer issues a false-positive
@@ -219,12 +228,12 @@ void test_stream_bin_multiple_columns(pqxx::test::context &tctx)
     pqxx::params{a, b, c, d});
 
   int count{0};
-  int got_a{0};
-  unsigned got_b{0u};
+  std::int32_t got_a{0};
+  std::uint32_t got_b{0u};
   std::string got_c{"none"};
   bool got_d{false};
   for (auto const [xa, xb, xc, xd] :
-       tx.stream_binary<int, unsigned, std::string, bool>(
+       tx.stream_binary<std::int32_t, std::uint32_t, std::string, bool>(
          "SELECT * FROM pqxxmulti"))
   {
     ++count;
@@ -241,6 +250,49 @@ void test_stream_bin_multiple_columns(pqxx::test::context &tctx)
 }
 
 
+void test_stream_bin_integer_types(pqxx::test::context &)
+{
+  // XXX: smallint
+  // XXX: bigint
+  // XXX: char?
+  // XXX: integer -> unsigned
+}
+
+
+void test_stream_bin_wrong_sizes(pqxx::test::context &)
+{
+  pqxx::connection cx;
+  pqxx::work tx{cx};
+
+  // Cast a char value to uint32_t.
+  constexpr auto ubyte{
+    [](char c) { return std::uint32_t{static_cast<unsigned char>(c)}; }};
+
+  // If you try to stream a string value into an integer of the exact same
+  // size, there is no error.  You simply get the bit pattern of the string's
+  // contents stupidly reinterpreted as the integer type.
+  PQXX_CHECK_EQUAL(
+    stream_one<std::uint32_t>(tx, "SELECT '0xyz'"),
+    (ubyte('0') << 24) | (ubyte('x') << 16) | (ubyte('y') << 8) | ubyte('z'));
+
+  // Likewise you can stream a signed integer into an unsigned integer
+  // variable of the same size.  (The converse would work as well, except that
+  // postgres doesn't have an unsigned integer type.)
+  PQXX_CHECK_EQUAL(stream_one<std::uint32_t>(tx, "SELECT 99"), 99u);
+
+  // If you stream a negative number into an unsigned variable, you get the
+  // same bit pattern stupidly reinterpreted as a large unsigned value.
+  PQXX_CHECK_EQUAL(stream_one<std::uint32_t>(tx, "SELECT -1"), 0xffffffff);
+
+  // However, streaming an integer value into a type of a different size will
+  // fail with an error.
+  PQXX_CHECK_THROWS(
+    stream_one<std::uint16_t>(tx, "SELECT 12"), pqxx::conversion_error);
+  PQXX_CHECK_THROWS(
+    stream_one<std::uint64_t>(tx, "SELECT 12"), pqxx::conversion_error);
+}
+
+
 PQXX_REGISTER_TEST(test_stream_bin_empty);
 PQXX_REGISTER_TEST(test_stream_bin_bool);
 PQXX_REGISTER_TEST(test_stream_bin_int);
@@ -250,4 +302,6 @@ PQXX_REGISTER_TEST(test_stream_bin_bytea);
 PQXX_REGISTER_TEST(test_stream_bin_maybe_type);
 PQXX_REGISTER_TEST(test_stream_bin_null);
 PQXX_REGISTER_TEST(test_stream_bin_multiple_columns);
+PQXX_REGISTER_TEST(test_stream_bin_integer_types);
+PQXX_REGISTER_TEST(test_stream_bin_wrong_sizes);
 } // namespace

@@ -42,7 +42,7 @@ namespace pqxx
  * representations.  The _binary conversions_ define how the server represents
  * them in binary communication.
  *
- * In libpqxx, most communication happens in binary format, but where possible,
+ * In libpqxx, most communication happens in text format, but where possible,
  * the library will try to use the binary formats for efficiency.
  *
  * Each string conversion is defined by a specialisation of the @ref

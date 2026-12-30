@@ -1151,7 +1151,9 @@ template<std::unsigned_integral TYPE = unsigned>
   // Avoid shifting for that first byte: we might be reading a single-byte
   // value, where shifting by 8 bits is undefined.
   TYPE out{static_cast<TYPE>(get_byte(buffer, startpos++))};
-  while (startpos < endpos) out = (out << 8) | get_byte(buffer, startpos++);
+  while (startpos < endpos)
+    out = static_cast<TYPE>(
+      static_cast<TYPE>(out << 8) | get_byte(buffer, startpos++));
   return out;
 }
 

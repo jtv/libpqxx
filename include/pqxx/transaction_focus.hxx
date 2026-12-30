@@ -76,6 +76,7 @@ public:
   transaction_focus(transaction_focus &&other, sl loc = sl::current()) :
           m_trans{other.m_trans},
           m_classname{other.m_classname},
+          m_focus_created_loc{other.m_focus_created_loc},
           m_registered{other.m_registered}
   {
     // This is a bit more complicated than you might expect.  The transaction
@@ -92,6 +93,7 @@ public:
         unregister_me();
       m_trans = other.m_trans;
       m_classname = other.m_classname;
+      m_focus_created_loc = other.m_focus_created_loc;
       move_name_and_registration(other, sl::current());
     }
     return *this;

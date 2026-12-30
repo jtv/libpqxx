@@ -247,7 +247,12 @@ constexpr std::string_view check_bin_copy_header(std::string_view line, sl loc)
   // (currently always zero).
   std::size_t const header_extension_length{
     extract_bytefield<>(metadata, 4u, 8u)};
-  assert(header_extension_length == 0u); // XXX: For now.
+  if (header_extension_length > 65536)
+    throw internal_error{
+      std::format(
+        "Suspiciously long header extension: {} bytes.",
+        header_extension_length),
+      loc};
 
   // The header extension length field is the last fixed item in the header.
   // Skip past that, as well as the header extension itself.
@@ -284,7 +289,7 @@ void stream_query_bin<TYPE...>::read_line(sl loc) &
     close();
     throw;
   }
-  check_done();
+  check_done(loc);
 }
 
 
@@ -371,7 +376,7 @@ inline auto stream_query_bin<TYPE...>::begin(sl loc) &
   m_fields = check_bin_copy_header(m_fields, loc);
 
   // After stripping away the header from `m_line`, we can check for EOF.
-  check_done();
+  check_done(loc);
   return binstream_iterator<TYPE...>{*this, loc};
 }
 } // namespace pqxx::internal

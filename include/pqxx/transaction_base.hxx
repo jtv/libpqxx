@@ -672,6 +672,29 @@ public:
 
   /// Stream query results in binary form.
   /** @warn This is still experimental.  It may change, or disappear.
+   *
+   * @warn **There is no way to tell whether you're streaming the right data
+   * types** beyond their sizes.  For example, if your query produces 4-byte
+   * floating-point numbers or even 4-byte strings, but you stream them as
+   * 4-byte integers, then you will simply get the wrong data with no warning.
+   * On the other hand, trying to stream a 4-byte integer into an 8-byte
+   * integer variable will throw an error, even though theoretically it's an
+   * easy and safe conversion.  This rule is likely to be relaxed in the
+   * future.
+   *
+   * You can stream a signed integer type into an unsigned integer type, but
+   * negative numbers will come through as large positive ones.  (Conversely,
+   * if PostgreSQL supported unsigned integer types, you could stream them
+   * into signed integer variables but large values would come through as
+   * negative numbers.)
+   *
+   * Binary streaming does not support as many different data types as regular
+   * text streaming.  For example, code that tries to read floating-point
+   * values will not compile.  If you need a type that is not supported, use
+   * text streaming instead; or write a @ref pqxx::bin_traits specialisation
+   * for the type (and a @ref pqxx::nullness specialisation if necessary) to
+   * add the missing support.  If you do, please consider contributing it to
+   * libpqxx so that other users can benefit as well.
    */
   template<has_from_bin... TYPE>
   [[nodiscard]] auto
