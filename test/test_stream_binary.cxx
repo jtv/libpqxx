@@ -143,13 +143,13 @@ void test_stream_bin_bytea(pqxx::test::context &tctx)
 // XXX: Restore these calls.
 void test_stream_bin_maybe_type(pqxx::test::context &/*tctx*/)
 {
-/*
   pqxx::connection cx;
   pqxx::work tx{cx};
   int const expected{tctx.make_num()};
 
   PQXX_CHECK_EQUAL(
     stream_one<int>(tx, std::format("SELECT {}", expected)), expected);
+/*
   PQXX_CHECK_EQUAL(
     stream_one<std::optional<int>>(tx, std::format("SELECT {}", expected)),
     std::optional<int>{expected});
