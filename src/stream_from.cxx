@@ -215,9 +215,6 @@ void pqxx::stream_from::parse_line(sl loc)
   if (sz >= (std::numeric_limits<decltype(sz)>::max() / 2))
     throw range_error{"Stream produced a ridiculously long line.", loc};
 
-  // The line size we got included a newline at the end, which we ignore.
-  assert(sz > 0u);
-
   // Make room for unescaping the line.  It's a pessimistic size.
   //
   // This is the only place where we modify m_row.  MAKE SURE THE BUFFER DOES

@@ -323,7 +323,7 @@ inline void stream_query_bin<TYPE...>::check_done(sl loc) &
     // wrapping up.
     pqxx::internal::gate::connection_stream_from gate{trans().conn()};
     if (gate.read_copy_line(loc).first)
-      throw broken_connection{"Stream produced data beyond end."};
+      throw broken_connection{"Stream produced data beyond end.", loc};
 
     close();
   }
