@@ -1,14 +1,15 @@
 ---
 # Configuration for test runs in Appveyor.
 version: "1.0.{build}"
-image: "Visual Studio 2022"
+
+# Each image gets built with each entry in the environment matrix below.
+image:
+  - Visual Studio 2022
+  - Visual Studio 2026
 
 shallow_clone: true
 
-# AppVeyor seems to build every push to a branch with a PR twice: once for the
-# branch, once for the PR.  Suppress that.  Especially when combining with
-# rolling builds, because it means that one of those gets instantly cancelled,
-# which means a "build failure" because it didn't complete.
+# Don't double-build for each branch _and_ each PR.
 branches:
   only:
     - master
@@ -17,35 +18,44 @@ branches:
 environment:
   # PostgreSQL version.  We need it in several places.
   PGVERSION: 15
+
   matrix:
     - CXX_VERSION: 20
     - CXX_VERSION: 23
-  MSVC: "C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC"
+    # TODO: Once AppVeyor's MSVC26 goes beyond v19.52.37029, add C++26.
 
 services: postgresql%PGVERSION%
 install:
   - net start postgresql-x64-%PGVERSION%
 
-# Run CMake to build libpqxx.sln.
-#
-# 7z's -bsp0 option is supposed to suppress its progress bar.
+  # Find Visual Studio, whichever version this image has.  The vswhere tool is
+  # always in this same location.
+  - ps: |
+      $dir = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
+      $tools = "Microsoft.VisualStudio.Component.VC.Tools.x86.x64"
+      $find = "-latest", "-products", "*", "-requires", $tools
+      $env:VSDIR = & "$dir\vswhere.exe" @find -property installationPath
+      if (-not $env:VSDIR) { throw "No Visual Studio with C++ tools found." }
+      Write-Host "Using Visual Studio in $env:VSDIR"
+
 before_build:
-  - cmd: "call \"%MSVC%\\Auxiliary\\Build\\vcvars64.bat\"\n\
-    cmake -DBUILD_SHARED_LIBS=1 -DBUILD_TOOLS=1 \
-        -DCMAKE_CXX_STANDARD=%CXX_VERSION% \
-        -DCMAKE_CXX_FLAGS=\"/analyze /EHsc /Wall /sdl /options:strict /MP \
-        /wd4514 /wd4702 /wd4800 /wd4820 /wd4866 /wd4868 /wd5031 /wd5032 \
-        /wd5045 /wd5246 /wd5264 /wd6924\" \
-        .\n\
-    7z a -bsp0 config-headers.zip \
-        \"%APPVEYOR_BUILD_FOLDER%/include/pqxx/internal/config.h\"\n\
-    appveyor PushArtifact config-headers.zip"
+  - cmd: call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat"
+  - cmd: "\
+      cmake -G \"Ninja Multi-Config\" \
+          -DCMAKE_CXX_COMPILER=cl \
+          -DBUILD_SHARED_LIBS=1 -DBUILD_TOOLS=1 \
+          -DCMAKE_CXX_STANDARD=%CXX_VERSION% \
+          -DCMAKE_CXX_FLAGS=\"/analyze /EHsc /Wall /sdl /options:strict /MP \
+              /wd4514 /wd4702 /wd4800 /wd4820 /wd4866 /wd4868 /wd5031 \
+              /wd5032 /wd5045 /wd5246 /wd5264 /wd6924\" \
+      ."
+  - cmd: "7z a -bsp0 config-headers.zip \
+          \"%APPVEYOR_BUILD_FOLDER%/include/pqxx/internal/config.h\""
+  - cmd: appveyor PushArtifact config-headers.zip
 
 configuration: Debug
-build:
-  parallel: true
-  project: libpqxx.sln
-  verbosity: minimal
+build_script:
+  - cmd: cmake --build . --config %CONFIGURATION%
 
 test_script:
   - ps: $env:Path +=
@@ -54,5 +64,5 @@ test_script:
       $env:PGPASSWORD = "Password12!" ;
       .\\test\\Debug\\runner.exe
 
-# Don't notify.  The Github PR will have a status indicator.
+# (Don't bother me.  I'll know when it fails.)
 notifications:
