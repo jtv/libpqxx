@@ -27,6 +27,7 @@ set(PQXX_FUZZ_TARGETS
     fuzz_ld_to_string
     fuzz_ll_from_string
     fuzz_ll_to_string
+    fuzz_parse_bin_field
     fuzz_ull_from_string
     fuzz_ull_to_string
     fuzz_unsigned_from_string

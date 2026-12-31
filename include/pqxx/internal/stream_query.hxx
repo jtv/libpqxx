@@ -359,6 +359,63 @@ private:
 };
 
 
+/// Return a null value for `TYPE`, or throw if that's not possible.
+template<typename TARGET>
+[[nodiscard]] static constexpr TARGET make_null_for_bin_field(sl loc)
+{
+  if constexpr (has_null<TARGET>())
+    return pqxx::make_null<TARGET>();
+  else
+    // C++26: Use std::format() once it's constexpr.
+    throw usage_error{
+      "Binary stream contains a null "s + std::string{name_type<TARGET>()} +
+        ", which has no null value."s,
+      loc};
+}
+
+
+/// Parse a field out of a binary COPY line.
+/** If there is no more data in `line`, returns a null if supported, or fails.
+ *
+ * @param line The line of data we're parsing.
+ * @param offset The current parsing offset in `line`.  The function will
+ *   update this value to point to the next field (or end), so that we can
+ *   do all the work in a folding expression.
+ * @return Field value converted to TARGET type.
+ */
+template<typename TARGET>
+inline TARGET
+parse_bin_field(std::string_view line, std::size_t &offset, sl loc)
+{
+  // TODO: Restructure for RVO.  Single return!
+  // If we ran out of fields, treat this as a null.
+  if (offset >= std::size(line))
+    return make_null_for_bin_field<TARGET>(loc);
+
+  if ((std::size(line) - offset) < 4u)
+    throw internal_error{"Unexpected end of binary tuple.", loc};
+
+  auto const start{offset + 4u};
+  unsigned const len{extract_bytefield<>(line, offset, start)};
+  if (len == 0xffffffff)
+  {
+    offset = start;
+    return make_null_for_bin_field<TARGET>(loc);
+  }
+  offset = start + len;
+
+  if (offset > std::size(line))
+    throw internal_error{
+      std::format(
+        "Binary row specifies {}-byte {} field from offset {}, but only has "
+        "room for {} byte(s).",
+        len, name_type<TARGET>(), start, std::size(line) - start),
+      loc};
+  // TODO: Implicit type conversions, e.g. 4-byte int to 8-byte int.
+  return from_bin<TARGET>(line.substr(start, len), loc);
+}
+
+
 // C++23: Replace iteration fittings with std::generator.
 /// Binary-streaming version of @ref stream_query.
 template<has_from_bin... TYPE> class stream_query_bin final : transaction_focus
@@ -439,7 +496,7 @@ public:
         loc};
 
     std::size_t offset{2u};
-    std::tuple<TYPE...> out{parse_field<TYPE>(offset, loc)...};
+    std::tuple<TYPE...> out{parse_bin_field<TYPE>(m_fields, offset, loc)...};
     if (offset != std::size(m_fields))
       throw internal_error{
         std::format(
@@ -450,56 +507,6 @@ public:
   }
 
 private:
-  /// Return a null value for `TYPE`, or throw if that's not possible.
-  template<typename TARGET>
-  [[nodiscard]] static constexpr TARGET make_null(sl loc)
-  {
-    if constexpr (has_null<TARGET>())
-      return pqxx::make_null<TARGET>();
-    else
-      // C++26: Use std::format() once it's constexpr.
-      throw usage_error{
-        "Binary stream contains a null "s + std::string{name_type<TARGET>()} +
-          ", which has no null value."s,
-        loc};
-  }
-
-  /// Parse the next field.
-  /** @param offset The current parsing offset in `line`.  The function will
-   *   update this value to point to the next field (or end), so that we can
-   *   do all the work in a folding expression.
-   * @return Field value converted to TARGET type.
-   */
-  template<typename TARGET> TARGET parse_field(std::size_t &offset, sl loc)
-  {
-    // TODO: Restructure for RVO.  Single return!
-    // If we ran out of fields, treat this as a null.
-    if (offset >= std::size(m_fields))
-      return make_null<TARGET>(loc);
-
-    if ((std::size(m_fields) - offset) < 4u)
-      throw internal_error{"Unexpected end of binary tuple.", loc};
-
-    auto const start{offset + 4u};
-    unsigned const len{extract_bytefield<>(m_fields, offset, start)};
-    if (len == 0xffffffff)
-    {
-      offset = start;
-      return make_null<TARGET>(loc);
-    }
-    offset = start + len;
-
-    if (offset > std::size(m_fields))
-      throw internal_error{
-        std::format(
-          "Binary row specifies {}-byte {} field from offset {}, but only has "
-          "room for {} byte(s).",
-          len, name_type<TARGET>(), start, std::size(m_fields) - start),
-        loc};
-    // TODO: Implicit type conversions, e.g. 4-byte int to 8-byte int.
-    return from_bin<TARGET>(m_fields.substr(start, len), loc);
-  }
-
   /// If this stream isn't already closed, close it now.
   void close() noexcept
   {
