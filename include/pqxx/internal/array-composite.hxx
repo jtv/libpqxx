@@ -2,6 +2,9 @@
 #  define PQXX_ARRAY_COMPOSITE_HXX
 
 #  include <cassert>
+#  include <limits>
+#  include <type_traits>
+#  include <variant>
 
 #  include "pqxx/util.hxx"
 
@@ -377,19 +380,42 @@ specialize_parse_composite_field(conversion_context const &c)
 }
 
 
+/// Does `T` (or a wrapped/alternative type inside it) represent an SQL array?
+template<typename T>
+inline constexpr bool composite_field_contains_sql_array{
+  is_sql_array<std::remove_cvref_t<T>>};
+
+template<maybe_type T>
+inline constexpr bool composite_field_contains_sql_array<T>{
+  is_sql_array<std::remove_cvref_t<T>> or
+  composite_field_contains_sql_array<
+    std::remove_cvref_t<typename maybe_traits<T>::contained_t>>};
+
+template<typename... T>
+inline constexpr bool composite_field_contains_sql_array<std::variant<T...>>{
+  (composite_field_contains_sql_array<std::remove_cvref_t<T>> or ...)};
+
+/// Can a composite field of type `T` be written without quotes or escaping?
+/** An SQL array is safe to use unquoted inside another SQL array, but in a
+ * composite its commas and braces require quoting.
+ */
+template<typename T>
+inline constexpr bool is_composite_unquoted_safe{
+  is_unquoted_safe<std::remove_cvref_t<T>> and
+  not composite_field_contains_sql_array<std::remove_cvref_t<T>>};
+
+
 /// Conservatively estimate buffer size needed for a composite field.
 template<typename T>
 PQXX_INLINE_COV inline constexpr std::size_t
 size_composite_field_buffer(T const &field)
 {
-  // (By the way, an SQL array is safe to use unquoted... but not in a
-  // composite.)
   if (is_null(field))
   {
     // In a composite, a null field is blank.
     return 0;
   }
-  else if constexpr (is_unquoted_safe<T> and not is_sql_array<T>)
+  else if constexpr (is_composite_unquoted_safe<T>)
   {
     // Safe to copy, without quotes or escaping.
     return size_buffer(field);
@@ -411,13 +437,11 @@ PQXX_INLINE_ONLY inline constexpr void write_composite_field(
 {
   std::size_t writing{pos};
 
-  // (By the way, an SQL array is safe to use unquoted... but not in a
-  // composite.)
   if (is_null(field))
   {
     // A null field in a composite is blank.
   }
-  else if constexpr (is_unquoted_safe<T> and not is_sql_array<T>)
+  else if constexpr (is_composite_unquoted_safe<T>)
   {
     // No need for quoting or escaping.  Convert it straight into its final
     // place in the buffer.
@@ -438,16 +462,29 @@ PQXX_INLINE_ONLY inline constexpr void write_composite_field(
     auto const budget{size_buffer(field)};
 
     {
-      auto const needed{size_composite_field_buffer(field) + 1u};
       auto const available{
         (pos <= std::size(buf)) ? (std::size(buf) - pos) : 0u};
-      if (available < needed)
-        throw conversion_overrun{
-          std::format(
-            "Not enough buffer space to write composite field: needed {} "
-            "byte(s), got {}.",
-            needed, available),
-          c.loc};
+      // Room for opening quote, worst-case escaped field (2 * budget),
+      // closing quote, and trailing separator.
+      if ((available < 3u) or (((available - 3u) / 2u) < budget))
+      {
+        constexpr auto max_budget{
+          (std::numeric_limits<std::size_t>::max() - 3u) / 2u};
+        if (budget <= max_budget)
+          throw conversion_overrun{
+            std::format(
+              "Not enough buffer space to write composite field: needed {} "
+              "byte(s), got {}.",
+              (2u * budget) + 3u, available),
+            c.loc};
+        else
+          throw conversion_overrun{
+            std::format(
+              "Not enough buffer space to write composite field: needed more "
+              "than {} byte(s), got {}.",
+              available, available),
+            c.loc};
+      }
     }
 
     // C++26: Use buf.at().
