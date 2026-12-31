@@ -1550,13 +1550,8 @@ namespace
 [[nodiscard]] bool is_error(pqxx::internal::pq::PGresult const *res) noexcept
 {
   assert(res != nullptr);
-  switch (PQresultStatus(reinterpret_cast<::PGresult const *>(res)))
-  {
-  case PGRES_FATAL_ERROR:
-  case PGRES_BAD_RESPONSE: return true;
-  default: break;
-  }
-  return false;
+  auto const stat{PQresultStatus(reinterpret_cast<::PGresult const *>(res))};
+  return (stat == PGRES_FATAL_ERROR) or (stat == PGRES_BAD_RESPONSE);
 }
 } // namespace
 
