@@ -299,9 +299,11 @@ void test_stream_bin_wrong_sizes(pqxx::test::context &)
   // However, streaming an integer value into a type of a different size will
   // fail with an error.
   PQXX_CHECK_THROWS(
-    stream_one<std::uint16_t>(tx, "SELECT 12"), pqxx::conversion_error);
+    stream_one<std::uint16_t>(tx, "SELECT 12"),
+    pqxx::binary_conversion_mismatch);
   PQXX_CHECK_THROWS(
-    stream_one<std::uint64_t>(tx, "SELECT 12"), pqxx::conversion_error);
+    stream_one<std::uint64_t>(tx, "SELECT 12"),
+    pqxx::binary_conversion_mismatch);
 }
 
 

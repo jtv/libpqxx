@@ -1,3 +1,4 @@
+#include <pqxx/blob>
 #include <pqxx/transaction>
 
 #include "helpers.hxx"
@@ -341,6 +342,29 @@ void test_stream_refuses_sjis(pqxx::test::context &)
 }
 
 
+void test_stream_closes_properly(pqxx::test::context &)
+{
+  pqxx::connection cx;
+  pqxx::work tx{cx};
+
+  // Create a blob here.  Accessing the blob immediately after streaming is a
+  // rare operation that would fail if the stream didn't get closed properly
+  // and left the connection in the special COPY state.  (Anything that calls
+  // PQexec() instead would apparently reset the state.)
+  auto const bid{pqxx::blob::create(tx)};
+
+  // Stream a query.
+  for (auto const &i : tx.stream<int>("SELECT generate_series(1, 3)"))
+    std::ignore = i;
+
+  // Now try to read a blob.  This does not PQexec(), but it won't work if
+  // the connection is still in the COPY state.
+  auto blob{pqxx::blob::open_r(tx, bid)};
+  pqxx::bytes buf;
+  PQXX_CHECK_EQUAL(blob.read(buf, 1), 0u);
+}
+
+
 PQXX_REGISTER_TEST(test_stream_handles_empty);
 PQXX_REGISTER_TEST(test_stream_does_escaping);
 PQXX_REGISTER_TEST(test_stream_reads_simple_values);
@@ -353,4 +377,5 @@ PQXX_REGISTER_TEST(test_stream_handles_nulls_in_all_places);
 PQXX_REGISTER_TEST(test_stream_handles_empty_string);
 PQXX_REGISTER_TEST(test_stream_only_requires_move_constructor);
 PQXX_REGISTER_TEST(test_stream_refuses_sjis);
+PQXX_REGISTER_TEST(test_stream_closes_properly);
 } // namespace

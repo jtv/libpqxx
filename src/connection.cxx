@@ -1566,10 +1566,11 @@ void pqxx::connection::finish_copy(sl loc)
   // At the end of a COPY, we're supposed to keep calling PQgetResult() until
   // it returns null.  Normally there's only one.  If any of them has failed,
   // we report the first failure, but only after draining all results.
-  auto deleter{[](pqxx::internal::pq::PGconn *ptr) {
+  auto deleter{[](pqxx::internal::pq::PGresult *ptr) noexcept {
     pqxx::internal::clear_result(ptr);
   }};
-  using uptr = std::unique_ptr<pqxx::internal::pq::PGconn, decltype(deleter)>;
+  using uptr =
+    std::unique_ptr<pqxx::internal::pq::PGresult, decltype(deleter)>;
   uptr error_result{};
 
   for (uptr res{pq_get_result(m_conn), deleter}; res;

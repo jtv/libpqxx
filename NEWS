@@ -50,6 +50,7 @@
  - Represent nested ranges as multi-dimensional arrays.
  - Support Euro symbol in Microsoft's variant of GBK encoding.
  - Limit notification channels to 63 bytes.  Server truncates anything more.
+ - Ensure proper closure of streams when they complete.
 8.0.2
  - Simple benchmark tool for query performance.
  - Fix an apparent `memcpy()` overlap.
