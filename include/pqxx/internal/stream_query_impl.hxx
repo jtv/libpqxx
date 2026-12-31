@@ -266,9 +266,11 @@ check_bin_copy_header(std::string_view line, sl loc)
   auto const payload{metadata.substr(metadata_to_payload)};
 
   if (std::size(payload) < 2u)
-    throw internal_error{std::format(
-      "Expected at least 2 bytes of binary tuple payload, got {}.",
-      std::size(payload))};
+    throw internal_error{
+      std::format(
+        "Expected at least 2 bytes of binary tuple payload, got {}.",
+        std::size(payload)),
+      loc};
 
   return payload;
 }

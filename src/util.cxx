@@ -91,7 +91,7 @@ void pqxx::internal::check_unique_unregister(
     if (new_guest == nullptr)
       throw usage_error{
         std::format(
-          "Expected to close, but got null pointer instead.",
+          "Expected to close a {}, but got null pointer instead.",
           describe_object(old_class, old_name)),
         loc};
     if (old_guest == nullptr)
@@ -102,7 +102,7 @@ void pqxx::internal::check_unique_unregister(
     else
       throw usage_error{
         std::format(
-          "Closed {}; expected to close ",
+          "Closed {}; expected to close a {}.",
           describe_object(new_class, new_name),
           describe_object(old_class, old_name)),
         loc};

@@ -36,6 +36,17 @@ class stream_query_end_iterator
 {};
 
 
+/// Return a null value for `TYPE`, or throw if that's not possible.
+template<typename TARGET>
+[[nodiscard]] inline constexpr TARGET make_null_for_field(sl loc)
+{
+  if constexpr (has_null<TARGET>())
+    return pqxx::make_null<TARGET>();
+  else
+    pqxx::internal::throw_null_conversion(name_type<TARGET>(), loc);
+}
+
+
 // C++23: Replace iteration fittings with std::generator.
 /// Stream query results from the database.  Used by transaction_base::stream.
 /** For larger data sets, retrieving data this way is likely to be faster than
@@ -318,10 +329,7 @@ private:
     }
     else if (std::data(text) == nullptr)
     {
-      if constexpr (has_null<TARGET>())
-        return make_null<TARGET>();
-      else
-        internal::throw_null_conversion(name_type<field_type>(), c.loc);
+      return make_null_for_field<TARGET>(c.loc);
     }
     else [[likely]]
     {
@@ -359,21 +367,6 @@ private:
 };
 
 
-/// Return a null value for `TYPE`, or throw if that's not possible.
-template<typename TARGET>
-[[nodiscard]] static constexpr TARGET make_null_for_bin_field(sl loc)
-{
-  if constexpr (has_null<TARGET>())
-    return pqxx::make_null<TARGET>();
-  else
-    // C++26: Use std::format() once it's constexpr.
-    throw usage_error{
-      "Binary stream contains a null "s + std::string{name_type<TARGET>()} +
-        ", which has no null value."s,
-      loc};
-}
-
-
 /// Parse a field out of a binary COPY line.
 /** If there is no more data in `line`, returns a null if supported, or fails.
  *
@@ -390,7 +383,7 @@ parse_bin_field(std::string_view line, std::size_t &offset, sl loc)
   // TODO: Restructure for RVO.  Single return!
   // If we ran out of fields, treat this as a null.
   if (offset >= std::size(line))
-    return make_null_for_bin_field<TARGET>(loc);
+    return make_null_for_field<TARGET>(loc);
 
   if ((std::size(line) - offset) < 4u)
     throw internal_error{"Unexpected end of binary tuple.", loc};
@@ -400,7 +393,7 @@ parse_bin_field(std::string_view line, std::size_t &offset, sl loc)
   if (len == 0xffffffff)
   {
     offset = start;
-    return make_null_for_bin_field<TARGET>(loc);
+    return make_null_for_field<TARGET>(loc);
   }
   offset = start + len;
 

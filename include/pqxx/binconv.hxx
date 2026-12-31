@@ -1,6 +1,6 @@
 /* Binary conversion definitions.
  *
- * DO NOT INCLUDE THIS FILE DIRECTLY; include pqxx/stringconv instead.
+ * DO NOT INCLUDE THIS FILE DIRECTLY; include pqxx/binconv instead.
  *
  * Copyright (c) 2000-2026, Jeroen T. Vermeulen.
  *

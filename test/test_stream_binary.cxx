@@ -199,7 +199,7 @@ void test_stream_bin_null(pqxx::test::context &)
 
   // A null value can't stream into a non-nullable type.
   PQXX_CHECK_THROWS(
-    stream_one<std::int32_t>(tx, "SELECT NULL"), pqxx::usage_error);
+    stream_one<std::int32_t>(tx, "SELECT NULL"), pqxx::conversion_error);
 
   // A null value can stream into an always-null type.
   // (We can't test this with std::nullptr_t: Infer issues a false-positive

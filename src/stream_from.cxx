@@ -105,7 +105,7 @@ pqxx::stream_from pqxx::stream_from::table(
   std::initializer_list<std::string_view> columns, sl loc)
 {
   auto const &cx{tx.conn()};
-  pqxx::internal::refuse_sjis(tx.conn().get_encoding_group(), sl::current());
+  pqxx::internal::refuse_sjis(tx.conn().get_encoding_group(), loc);
 #include "pqxx/internal/ignore-deprecated-pre.hxx"
   return raw_table(tx, cx.quote_table(path), cx.quote_columns(columns), loc);
 #include "pqxx/internal/ignore-deprecated-post.hxx"

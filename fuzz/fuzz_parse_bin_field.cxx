@@ -23,11 +23,6 @@ void try_parse(std::string_view line, pqxx::sl loc = pqxx::sl::current())
     // Next common outcome: the structure looks good but the actual
     // conversions are fed nonsense data.
   }
-  catch (pqxx::usage_error const &)
-  {
-    // This can happen for example when the field represents a null, for a
-    // type that doesn't support nulls.
-  }
 }
 
 

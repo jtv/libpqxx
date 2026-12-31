@@ -563,61 +563,170 @@ public:
       return {};
   }
 
+  /**
+   * @name Streaming queries
+   *
+   * One way of executing a query and receiving its result data is to _stream_
+   * it.  This tends to be faster if you're retrieving more than just a
+   * handful of rows, so it's worth considering when performance is really
+   * important.
+   *
+   * There are some rules and limitations, however.  Read on for those, or
+   * see the @ref streams documentation.
+   *
+   * First things first though.  Streams give you no @ref pqxx::result object
+   * with metadata.  All you get is rows of data, one at a time.  Even the
+   * number of rows is unknown until after you're done.
+   *
+   * You read the data by _iterating_ over the stream, using a `for` loop:
+   *
+   * ```cxx
+   * for (auto [id, data] :
+   *     tx.stream<int, pqxx::bytes>("SELECT id, data FROM binaries"))
+   * {
+   *   // Process the current row.  There's no going back to previous rows.
+   *   process(id, data);
+   * }
+   * ```
+   *
+   * This does not work for all queries.  Your query text gets injected into
+   * a special SQL statement, so don't try to sneak a second SQL statement in
+   * there, and don't close with a semicolon.  Also, the server does not
+   * accept certain more complex constructs here, and you can't pass
+   * parameters.  There are tricks to work around this; see below.
+   *
+   * A stream temporarily puts your connection in a special mode (called a
+   * COPY state internally) in which you can't do various other things.  Some
+   * actions, like executing a new query, will reset this state, breaking your
+   * stream.
+   *
+   * It also means that if you break out of the loop prematurely, the
+   * connection will still be in that mode.  You may be able to break out of
+   * that by e.g. executing a query, but the safest thing to do is just to
+   * dispose of the transaction and the connection, and if appropriate, start
+   * fresh ones.
+   *
+   * Streams do not support all types of data.  They receive data from the
+   * server in its format, and then _convert_ them to the types you specify.
+   * You may run into types that are not supported, sometimes just because
+   * nobody's done the work yet, or because they're custom types you defined;
+   * or sometimes because the library authors decided that the meaning of the
+   * conversion is ambiguous.
+   *
+   * The conversions subsystem is exensible, by the way, so you can add your
+   * own support for additional types.  See the @ref datatypes documentation
+   * for how to extend it.
+   *
+   * There are two kinds of conversion, used in separate kinds of streams:
+   *
+   * * _Text conversion_ handles PostgreSQL's default text format, and this is
+   *   what you use in regular streaming.  It supports a wide range of types
+   *   of the box.  Text conversion is very forgiving: if your query retrieves
+   *   strings, but the strings all consist of only digits, then you could
+   *   just stream those into an `int` variable.  It'll fail when you receive
+   *   a string that doesn't look like a valid `int`, but until then, whatever
+   *   you receive gets quietly converted to the type you asked for.
+   * * _Binary conversion,_ for binary streams, is newer and less
+   *   user-friendly, but also faster.  It supports much fewer types, and you
+   *   really need to know what you are doing.  If you stream a string like
+   *   "xyz!" into a 32-bit integer, the binary conversion will just interpret
+   *   the bits in that string as a single binary number and give you a wholly
+   *   unexpected result.  If you get the length wrong (e.g. streaming a
+   *   32-bit SQL `integer` into a 64-bit C++ `long`) then the conversion will
+   *   just fail with an exception.
+   *
+   * @warning Be careful with views.  Sometimes you can stream into variables
+   * of types like `std::string_view` or @ref pqxx::bytes_view.  Those views
+   * need to refer to data that's stored somewhere else.  In the case of a
+   * streamed field, that storage remains valid _only for the duration of the
+   * single loop iteration_ where you receive them.  After that, if you copy
+   * the view somewhere outside the loop body, it will become a dangling
+   * pointer.  Dereferencing it will be undefined behaviour: the application
+   * may crash, or you may get incorrect data, or sometimes you may see very
+   * strange effects such as function calls just being skipped.
+   *
+   * Advantages of using streams, at least for larger data sets:
+   *
+   * * They are typically faster than the "exec" functions.
+   * * Unlike the "exec" functions, they let you start processing the first
+   *   rows of data before the full result is in.
+   * * Because of that, you can give your user a faster response time for
+   *   large data sets.  The first results don't need to wait.
+   * * It also means that you can be doing useful work simulateously on the
+   *   server (looking up and returning data) and in your client application
+   *   (processing the incoming data), without even needing additional
+   *   threading or async code.
+   * * Streams are often easier and more natural to write, without an extra
+   *   object to hold your result.
+   * * Your local memory only needs to hold a single row of data at a time.
+   *   The "exec" functions read the entire result set first.
+   *
+   * Streams aren't _always_ faster.  They're likely to be a little slower on
+   * fast queries with small data sets.  If you execute large numbers of
+   * quick, simple queries and you are looking to optimise them, @ref pipeline
+   * may be more useful for that.  As always, measure where your bottlenecks
+   * are, see what they look like, and test what works.
+   *
+   * ### What kinds of queries can stream
+   *
+   * The documentation for PostgreSQL's [COPY command](
+   *   https://www.postgresql.org/docs/current/sql-copy.html) documents the
+   * exact restrictions.
+   *
+   * They can change from one PostgreSQL server version to another, but at the
+   * time of writing a streaming query has to be either a SELECT or VALUES
+   * query; or an INSERT, UPDATE, or DELETE with a RETURNING clause.
+   *
+   * ### How to pass parameters
+   *
+   * The server does not let us pass parameters in a stream statement.  This
+   * is a limitation in the underlying protocol, and there isn't much libpqxx
+   * can do to work around it.
+   *
+   * There are two tricks for passing parameters to a stream query.  The first
+   * is to insert them directly into the query text yourself, e.g. using
+   * `std::format()`.
+   *
+   * If you do this, beware of SQL injections!  If appropriate (especially
+   * with strings and complex types), ask your transaction to escape and quote
+   * them: call @ref pqxx::transaction_base::quote() and insert the result of
+   * that into your query.
+   *
+   * The other trick, in some situations, is to define an SQL view or function
+   * on the database that incorporates the parameters you need.
+   *
+   * ### How to stream nulls
+   *
+   * Let's say you're streaming a column of SQL `integer`s into a C++ `int`
+   * variable.  There's no way to store a null into an `int`.  How do you
+   * handle null values coming in from the database?
+   *
+   * The trick is simple.  You can do the same thing with @ref pqxx::result
+   * fields, actually.  Instead of streaming to `int`, you can stream the
+   * column to `std::optional<int>`.  Some other such types will also work:
+   * `std::shared_ptr<int>` for example.  In libpqxx these are called "maybe
+   * types."
+   *
+   * ### Unsupported data types
+   *
+   * See @ref datatypes on how to implement additional type conversions.
+   *
+   * If you do build your own conversions that may be useful for others,
+   * please consider contributing them to libpqxx.  It can help speed up the
+   * development, testing, and improvement of the conversions code and take
+   * much of the long-term maintenance burden out of your hands.
+   */
+  //@{
   /// Execute a query, in streaming fashion; loop over the results row by row.
-  /** Converts the rows to `std::tuple`, of the column types you specify.
+  /** Converts each row to a `std::tuple`, of the column types you specify.
    *
-   * Use this with a range-based "for" loop.  It executes the query, and
-   * directly maps the resulting rows onto a `std::tuple` of the types you
-   * specify.  Unlike with the "exec" functions, processing can start before
-   * all the data from the server is in.
+   * This is a text-based stream.  The column types must all be types that
+   * have conversions from PostgreSQL's text format.
    *
-   * @warning You can't pass parameters to a streaming query.  This is a
-   * limitation at a lower level in the software stack.  You can work around
-   * this by defining a view or function that you can then call without
-   * parameters in the streaming query; or you can compose query strings that
-   * wrap the parameters in calls to @ref pqxx::transaction_base::quote() or
-   * @ref pqxx::transaction_base::esc().
-   *
-   * Streaming is also documented in @ref streams.
-   *
-   * The column types must all be types that have conversions from PostgreSQL's
-   * text format defined.  Many built-in types such as `int` or `std::string`
-   * have pre-defined conversions; if you want to define your own conversions
-   * for additional types, see @ref datatypes.
-   *
-   * `TYPE...` may include `std::string_view` and @ref zview fields (which will
-   * be highly efficient), but the strings to which they point will only remain
-   * valid until you extract the next row.  After that, the memory holding the
-   * string may be overwritten or deallocated.
-   *
-   * If any of the columns can be null, and you're converting it to a C++ type
-   * which does not support a null value, you can wrap the type in a
-   * `std::optional<>` (or if you prefer, a `std::shared_ptr<>` or a
-   * `std::unique_ptr`).  These templates do support null values, and libpqxx
-   * will know how to convert to them.
-   *
-   * The stream lives entirely within the lifetime of the transaction.  Make
-   * sure you complete the stream before you destroy the transaction.  Until
-   * the stream has finished, the transaction and the connection are in a
-   * special state where they cannot be used for anything else.
-   *
-   * @warning If the stream fails, you will have to destroy the transaction
-   * and the connection.  If this is a problem, use the "exec" functions
-   * instead.
-   *
-   * Streaming your query is likely to be faster than the `exec()` methods for
-   * queries that return lots of rows, but slower for ones that don't.  You'll
-   * be able to start useful processing sooner, before all the result data is
-   * in.  Also, `stream()` scales better in terms of memory usage: it only
-   * needs to keep the current row in memory, not the whole result.  The
-   * "exec" functions read the entire result into memory at once.
-   *
-   * Your query executes as part of a COPY command, not as a stand-alone query,
-   * so there are limitations to what you can do in the query.  It can be
-   * either a SELECT or VALUES query; or an INSERT, UPDATE, or DELETE with a
-   * RETURNING clause.  See the documentation for PostgreSQL's
-   * [COPY command](https://www.postgresql.org/docs/current/sql-copy.html) for
-   * the exact restrictions.
+   * `TYPE...` may include `std::string_view` and @ref zview fields (which
+   * will be highly efficient), but the strings to which they point will only
+   * remain valid until you move on to the next row.  After that, the memory
+   * holding the string may be overwritten or deallocated.
    */
   template<std::move_constructible... TYPE>
   [[nodiscard]] auto stream(std::string_view query, sl loc = sl::current()) &
@@ -634,29 +743,12 @@ public:
    * object that supports the function call operator.  Of course `func` must
    * have an unambiguous signature; it can't be overloaded or generic.
    *
+   * This is a text-based stream.
+   *
    * The `for_stream` function executes `query` in a stream similar to
-   * @ref stream.  Every time a row of data comes in from the server, it
+   * @ref stream().  Every time a row of data comes in from the server, it
    * converts the row's fields to the types of `func`'s respective parameters,
    * and calls `func` with those values.
-   *
-   * This will not work for all queries, but straightforward `SELECT` and
-   * `UPDATE ... RETURNING` queries should work.  Consult the documentation for
-   * @ref pqxx::internal::stream_query and PostgreSQL's underlying `COPY`
-   * command for the full details.
-   *
-   * Streaming a query like this is likely to be slower than the @ref exec()
-   * functions for small result sets, but faster for larger result sets.  So if
-   * performance matters, you'll want to use `for_stream` if you query large
-   * amounts of data, but not if you do lots of queries with small outputs.
-   *
-   * However, the transaction and the connection are in a special state while
-   * the iteration is ongoing.  If `func` throws an exception, or the iteration
-   * fails in some way, the only way out is to destroy the transaction and the
-   * connection.
-   *
-   * Each of the parameter types must have a conversion from PostgreSQL's text
-   * format defined.  To define conversions for additional types, see
-   * @ref datatypes.
    */
   template<typename CALLABLE>
   auto
@@ -671,30 +763,22 @@ public:
   }
 
   /// Stream query results in binary form.
-  /** @warning This is still experimental.  It may change, or disappear.
+  /** @warning This is still experimental.  Details may change.
    *
-   * @warning **There is no way to tell whether you're streaming the right data
-   * types** beyond their sizes.  For example, if your query produces 4-byte
-   * floating-point numbers or even 4-byte strings, but you stream them as
-   * 4-byte integers, then you will simply get the wrong data with no warning.
-   * On the other hand, trying to stream a 4-byte integer into an 8-byte
-   * integer variable will throw an error, even though theoretically it's an
-   * easy and safe conversion.  This rule is likely to be relaxed in the
-   * future.
+   * @warning With binary streams **there is no way to tell whether you're
+   * streaming the right data types,** beyond their sizes.  For example, if
+   * your query produces 4-byte floating-point numbers or even 4-byte strings,
+   * but you stream them as 4-byte integers, then you will simply get the
+   * wrong data with no warning.  On the other hand, trying to stream a 4-byte
+   * integer into an 8-byte integer variable will throw an error, even though
+   * theoretically it's an easy and safe conversion.  This rule is likely to
+   * be relaxed in the future.
    *
    * You can stream a signed integer type into an unsigned integer type, but
    * negative numbers will come through as large positive ones.  (Conversely,
-   * if PostgreSQL supported unsigned integer types, you could stream them
-   * into signed integer variables but large values would come through as
-   * negative numbers.)
-   *
-   * Binary streaming does not support as many different data types as regular
-   * text streaming.  For example, code that tries to read floating-point
-   * values will not compile.  If you need a type that is not supported, use
-   * text streaming instead; or write a @ref pqxx::bin_traits specialisation
-   * for the type (and a @ref pqxx::nullness specialisation if necessary) to
-   * add the missing support.  If you do, please consider contributing it to
-   * libpqxx so that other users can benefit as well.
+   * if PostgreSQL supported unsigned integer types, you'd be able to stream
+   * them into signed integer variables but large values would come through
+   * as negative numbers.)
    */
   template<has_from_bin... TYPE>
   [[nodiscard]] auto
@@ -710,6 +794,7 @@ public:
   {
     return for_stream(query, std::forward<CALLABLE>(func), loc);
   }
+  //@}
 
   /// Execute query, read full results, then iterate rows of data.
   /** Converts each row of the result to a `std::tuple` of the types you pass
