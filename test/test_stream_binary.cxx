@@ -265,9 +265,10 @@ void test_stream_bin_integer_types(pqxx::test::context &)
   PQXX_CHECK_EQUAL(stream_one<std::uint64_t>(tx, "SELECT 999::int8"), 999u);
   PQXX_CHECK_EQUAL(stream_one<std::int64_t>(tx, "SELECT 999::int8"), 999);
   PQXX_CHECK_EQUAL(stream_one<std::int64_t>(tx, "SELECT -999::int8"), -999);
+  constexpr std::uint64_t big_one{1u};
+  constexpr std::uint64_t huge{big_one << 33};
   PQXX_CHECK_EQUAL(
-    stream_one<std::uint64_t>(tx, std::format("SELECT {}", 1ul << 33)),
-    1ul << 33);
+    stream_one<std::uint64_t>(tx, std::format("SELECT {}", huge)), huge);
 }
 
 
