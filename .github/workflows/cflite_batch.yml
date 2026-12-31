@@ -1,0 +1,75 @@
+---
+# Nightly fuzzing, building up a corpus of interesting inputs across runs.
+#
+# There is no "storage-repo" here, so ClusterFuzzLite stores each fuzz target's
+# corpus as a GitHub Actions artifact.  It finds the latest one by name.  The
+# PR fuzzing in cflite_pr.yml automatically starts from the same corpora.
+#
+# Artifacts expire, and that's fine: it just means starting from scratch.
+#
+# Each run does only one job.  All of these jobs upload artifacts with the same
+# names, and within a single workflow run, those would clash.
+name: ClusterFuzzLite batch fuzzing
+
+"on":
+  schedule:
+    # The "Pick job" step below recognises these exact strings.
+    - cron: '23 1 * * *'
+    - cron: '23 3 * * *'
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+    inputs:
+      job:
+        description: What to run.
+        type: choice
+        options:
+          - address
+          - undefined
+          - prune
+
+permissions:
+  actions: read  # Download corpora stored by previous runs.
+  contents: read
+
+# Never overlap: each job builds on the corpora that the previous one stored.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  fuzz:
+    if: ${{ github.repository == 'jtv/libpqxx' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - name: Pick job
+        id: pick
+        env:
+          JOB: ${{ inputs.job || github.event.schedule }}
+        run: |
+          case "$JOB" in
+              address|'23 1 * * *') mode=batch sanitizer=address ;;
+              undefined|'23 3 * * *') mode=batch sanitizer=undefined ;;
+              prune|'23 5 * * *') mode=prune sanitizer=address ;;
+              *) echo "::error::Unknown job: '$JOB'"; exit 1 ;;
+          esac
+          echo "mode=$mode" >>"$GITHUB_OUTPUT"
+          echo "sanitizer=$sanitizer" >>"$GITHUB_OUTPUT"
+      - name: Build fuzzers (${{ steps.pick.outputs.sanitizer }})
+        # yamllint disable-line rule:line-length
+        uses: google/clusterfuzzlite/actions/build_fuzzers@52ecc61cb587ee99c26825a112a21abf19c7448c  # v1
+        with:
+          language: c++
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          sanitizer: ${{ steps.pick.outputs.sanitizer }}
+      # yamllint disable-line rule:line-length
+      - name: Run (${{ steps.pick.outputs.mode }}, ${{ steps.pick.outputs.sanitizer }})
+        # yamllint disable-line rule:line-length
+        uses: google/clusterfuzzlite/actions/run_fuzzers@52ecc61cb587ee99c26825a112a21abf19c7448c  # v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          mode: ${{ steps.pick.outputs.mode }}
+          sanitizer: ${{ steps.pick.outputs.sanitizer }}
+          # Total time, divided among all fuzz targets.
+          fuzz-seconds: 3600
+          parallel-fuzzing: true
