@@ -63,13 +63,12 @@ Run a fuzz test like so (from the build directory):
 If the target has no accompanying `.dict` file, leave out the `-dict` option.
 
 
-Nightly fuzzing
----------------
+Continuous fuzzing
+------------------
 
-The `cflite_batch.yml` workflow runs the fuzz targets every night.  It keeps
-the interesting inputs it finds, the _corpus,_ as GitHub Actions artifacts.
-Each run continues from where the previous one left off, and so does fuzzing on
-pull requests.
+The `cflite_batch.yml` workflow runs the fuzz targets periodically, storing
+the useful inputs it discovers as a _corpus_ for use by the next run.
 
-The corpora are disposable.  If they expire or go missing, or a fuzz target
-changes the way it interprets its input, fuzzing just builds up new ones.
+Corpora are stored as GitHub Actions artifacts.  These are persistent but
+disposable.   GitHub will dispose of old ones, and even if we lose the current
+ones sometimes, that's fine.  The next run will just start rebuilding them.`
