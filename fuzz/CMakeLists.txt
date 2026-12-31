@@ -14,11 +14,13 @@ endif()
 
 set(PQXX_FUZZ_TARGETS
     fuzz_connection
+    fuzz_bin_copy_header
     fuzz_bool_from_string
     fuzz_censor_connection_error
     fuzz_esc_bin
     fuzz_float_from_string
     fuzz_float_to_string
+    fuzz_from_bin
     fuzz_int_from_string
     fuzz_int_to_string
     fuzz_ld_from_string
