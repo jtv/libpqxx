@@ -25,13 +25,6 @@
 #  include <thread>
 #endif
 
-#if __has_include(<ws2tcpip.h>)
-#  include <ws2tcpip.h>
-#endif
-#if __has_include(<mstcpip.h>)
-#  include <mstcpip.h>
-#endif
-
 // For poll():
 #if __has_include(<poll.h>)
 #  include <poll.h>
@@ -88,7 +81,7 @@ T to_milli(unsigned seconds, unsigned microseconds, pqxx::sl loc)
 #    pragma warning(disable : 4127) // Conditional expression is constant.
 #  endif
   FD_SET(fd, &bits);
-#  ifdef _MSV_VER
+#  ifdef _MSC_VER
 // Restore prevalent warning settings.
 #    pragma warning(pop)
 #  endif
