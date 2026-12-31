@@ -61,3 +61,14 @@ Run a fuzz test like so (from the build directory):
 ```
 
 If the target has no accompanying `.dict` file, leave out the `-dict` option.
+
+
+Continuous fuzzing
+------------------
+
+The `cflite_batch.yml` workflow runs the fuzz targets periodically, storing
+the useful inputs it discovers as a _corpus_ for use by the next run.
+
+Corpora are stored as GitHub Actions artifacts.  These are persistent but
+disposable.   GitHub will dispose of old ones, and even if we lose the current
+ones sometimes, that's fine.  The next run will just start rebuilding them.`
