@@ -70,7 +70,7 @@ public:
     connection &cx, std::string_view tname = ""sv, sl loc = sl::current()) :
           transaction_base{cx, tname, std::shared_ptr<std::string>{}, loc}
   {
-    register_transaction();
+    register_transaction(loc);
   }
 
   nontransaction() = delete;

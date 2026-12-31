@@ -420,7 +420,7 @@ refuse_sjis([[maybe_unused]] encoding_group enc, [[maybe_unused]] sl loc)
  * the ASCII characters in `NEEDLE`.  Returns its offset, or the end of the
  * `haystack` if it found none.
  *
- * @warn All of the characters in `NEEDLE` need to be ASCII characters.
+ * @warning All of the characters in `NEEDLE` need to be ASCII characters.
  */
 template<char... NEEDLE>
 PQXX_PURE PQXX_RETURNS_NONNULL PQXX_INLINE_COV

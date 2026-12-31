@@ -117,7 +117,7 @@ constexpr inline char *bottom_to_buf(char *end)
 }
 
 
-/// Call to_chars, report errors as exceptions, add zero, return pointer.
+/// Call to_chars, report errors as exceptions, return pointer.
 template<pqxx::internal::arith T>
 inline char *wrap_to_chars(std::span<char> buf, T const &value, pqxx::sl loc)
 {

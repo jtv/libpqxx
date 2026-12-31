@@ -1,6 +1,6 @@
 /* String conversion definitions.
  *
- * DO NOT INCLUDE THIS FILE DIRECTLY; include pqxx/stringconv instead.
+ * DO NOT INCLUDE THIS FILE DIRECTLY; include pqxx/strconv instead.
  *
  * Copyright (c) 2000-2026, Jeroen T. Vermeulen.
  *
@@ -36,21 +36,29 @@ namespace pqxx
  * @defgroup stringconversion String conversion
  *
  * The PostgreSQL server accepts and represents data in string form.  It has
- * its own formats for various data types.  The string conversions define how
- * various C++ types translate to and from their respective PostgreSQL text
- * representations.
+ * its own formats (both binary and text) for all types of data that you can
+ * receive from, or send to, the database.  The _string conversions_ define how
+ * various C++ types translate to and from their respective PostgreSQL _text_
+ * representations.  The _binary conversions_ define how the server represents
+ * them in binary communication.
  *
- * Each conversion is defined by a specialisations of @c string_traits.  It
- * gets complicated if you want top performance, but until you do, all you
- * really need to care about when converting values between C++ in-memory
- * representations such as @c int and the postgres string representations is
- * the @c pqxx::to_string and @c pqxx::from_string functions.
+ * In libpqxx, most communication happens in text format, but where possible,
+ * the library will try to use the binary formats for efficiency.
  *
- * If you need to convert a type which is not supported out of the box, you'll
- * need to define your own specialisations for these templates, similar to the
- * ones defined here and in `pqxx/conversions.hxx`.  Any conversion code which
- * "sees" your specialisation will now support your conversion.  In particular,
- * you'll be able to read result fields into a variable of the new type.
+ * Each string conversion is defined by a specialisation of the @ref
+ * string_traits struct template.  Many of these come pre-defined so you can
+ * exchange data with the server without worrying about it.  You execute a
+ * query, you get a @ref pqxx::result object; it contains fields which you can
+ * extract by requesting their contents, specifying their data types.  For
+ * instance, if you have a field `f` containing a number, you can read it as an
+ * `int` by calling `f.as<int>()`.  That will automatically apply the
+ * conversion from text to `int`.
+ *
+ * You can also define your own conversions, extending the set of data types
+ * that libpqxx can handle.  You do that by specialising `string_traits` for a
+ * C++ data type, and inside it, defining how to convert from a string to the
+ * type and _vice versa._  Once you've defined that, libpqxx will be able to
+ * handle values of this type just like any other.
  */
 //@{
 

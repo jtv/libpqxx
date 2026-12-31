@@ -2,6 +2,7 @@
 #define PQXX_INTERNAL_CONVERSIONS_HXX
 
 #include <array>
+#include <bit>
 #include <concepts>
 #include <cstring>
 #include <map>
@@ -11,6 +12,7 @@
 #include <type_traits>
 #include <variant>
 
+#include "pqxx/binconv.hxx"
 #include "pqxx/encoding_group.hxx"
 #include "pqxx/strconv.hxx"
 
@@ -1209,5 +1211,125 @@ inline constexpr void into_string(T const &value, std::string &out, ctx c = {})
   auto const end{into_buf(out, value, c)};
   out.resize(static_cast<std::size_t>(end - out.data()));
 }
+
+
+template<std::unsigned_integral TYPE>
+  requires(not std::same_as<TYPE, bool>)
+struct bin_traits<TYPE> final
+{
+  [[nodiscard]] static constexpr TYPE
+  from_bin(std::string_view data, sl loc = sl::current())
+  {
+    if (data.size() != sizeof(TYPE))
+      pqxx::internal::wrong_bin_len<TYPE>(data, loc);
+    return pqxx::internal::extract_bytefield<TYPE>(data, 0u, sizeof(TYPE));
+  }
+};
+
+
+template<std::signed_integral TYPE> struct bin_traits<TYPE> final
+{
+  [[nodiscard]] static constexpr TYPE
+  from_bin(std::string_view data, sl loc = sl::current())
+  {
+    if (data.size() != sizeof(TYPE))
+      pqxx::internal::wrong_bin_len<TYPE>(data, loc);
+    using utype = std::make_unsigned_t<TYPE>;
+    return static_cast<TYPE>(
+      pqxx::internal::extract_bytefield<utype>(data, 0u, sizeof(TYPE)));
+  }
+};
+
+
+template<> struct bin_traits<bool> final
+{
+  [[nodiscard]] static constexpr bool from_bin(std::string_view data, sl loc)
+  {
+    if (data.size() != 1u)
+      pqxx::internal::wrong_bin_len<bool>(data, loc);
+    switch (data.front())
+    {
+    case '\0': return false;
+    case '\1': return true;
+    default: throw conversion_error{"Invalid data for bool.", loc};
+    }
+  }
+};
+
+
+template<> struct bin_traits<bytes> final
+{
+  // TODO: Could probably make this constexpr: cast bytes, not pointers.
+  /// (Not `constexpr` because it uses `as_bytes()`.)
+  [[nodiscard]] static bytes from_bin(std::string_view data, sl)
+  {
+    std::span<char const> const sp{data.begin(), data.end()};
+    auto const bt{std::as_bytes(sp)};
+    return {bt.begin(), bt.end()};
+  }
+};
+
+
+template<> struct bin_traits<bytes_view> final
+{
+  /// Dangerous conversion: refers to the original binary buffer.
+  [[nodiscard]] static bytes_view from_bin(std::string_view data, sl) noexcept
+  {
+    /// (Not `constexpr` because it uses `as_bytes()`.)
+    std::span<char const> const sp{data.begin(), data.end()};
+    return std::as_bytes(sp);
+  }
+};
+
+
+template<> struct bin_traits<std::string_view> final
+{
+  /// Dangerous conversion: refers to the original binary buffer.
+  [[nodiscard]] static constexpr std::string_view
+  from_bin(std::string_view data, sl) noexcept
+  {
+    return data;
+  }
+};
+
+
+template<> struct bin_traits<std::string> final
+{
+  [[nodiscard]] static constexpr std::string
+  from_bin(std::string_view data, sl)
+  {
+    return std::string{data};
+  }
+};
+
+
+template<maybe_type TYPE>
+  requires(has_from_bin<typename maybe_traits<TYPE>::contained_t>)
+struct bin_traits<TYPE> final
+{
+  using contained_t = typename maybe_traits<TYPE>::contained_t;
+
+  [[nodiscard]] static constexpr TYPE from_bin(std::string_view data, sl loc)
+  {
+    return maybe_traits<TYPE>::make(pqxx::from_bin<contained_t>(data, loc));
+  }
+};
+
+
+/// Can't convert a non-null value to a `nullptr_t`.
+template<always_null_type TYPE> struct bin_traits<TYPE> final
+{
+  [[noreturn]] static TYPE from_bin(std::string_view, sl loc)
+  {
+    // If the value were null, this function wouldn't even have been called.
+    // The streaming code would just have accepted the field as null and
+    // returned it as such.
+    throw conversion_error{
+      std::format(
+        "Can't convert a non-null value to {}, which is always null.",
+        name_type<TYPE>()),
+      loc};
+  }
+};
 } // namespace pqxx
 #endif

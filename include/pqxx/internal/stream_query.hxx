@@ -1,6 +1,6 @@
 /* Definition of the pqxx::internal::stream_query class.
  *
- * Enables optimized batch reads from a database table.
+ * Enables optimized batch reads of data from the database.
  *
  * DO NOT INCLUDE THIS FILE DIRECTLY; include pqxx/transaction_base instead.
  *
@@ -17,6 +17,7 @@
 #  error "Include libpqxx headers as <pqxx/header>, not <pqxx/header.hxx>."
 #endif
 
+#include "pqxx/binconv.hxx"
 #include "pqxx/internal/encodings.hxx"
 #include "pqxx/internal/gates/connection-stream_from.hxx"
 #include "pqxx/transaction_focus.hxx"
@@ -35,7 +36,18 @@ class stream_query_end_iterator
 {};
 
 
-// TODO: Can we use generators, and maybe get speedup from HALO?
+/// Return a null value for `TYPE`, or throw if that's not possible.
+template<typename TARGET>
+[[nodiscard]] inline constexpr TARGET make_null_for_field(sl loc)
+{
+  if constexpr (has_null<TARGET>())
+    return pqxx::make_null<TARGET>();
+  else
+    pqxx::internal::throw_null_conversion(name_type<TARGET>(), loc);
+}
+
+
+// C++23: Replace iteration fittings with std::generator.
 /// Stream query results from the database.  Used by transaction_base::stream.
 /** For larger data sets, retrieving data this way is likely to be faster than
  * executing a query and then iterating and converting the rows' fields.  You
@@ -317,10 +329,7 @@ private:
     }
     else if (std::data(text) == nullptr)
     {
-      if constexpr (has_null<TARGET>())
-        return make_null<TARGET>();
-      else
-        internal::throw_null_conversion(name_type<field_type>(), c.loc);
+      return make_null_for_field<TARGET>(c.loc);
     }
     else [[likely]]
     {
@@ -355,6 +364,159 @@ private:
 
   /// Caller source location, encoding group, possibly more.
   conversion_context const m_ctx;
+};
+
+
+/// Parse a field out of a binary COPY line.
+/** If there is no more data in `line`, returns a null if supported, or fails.
+ *
+ * @param line The line of data we're parsing.
+ * @param offset The current parsing offset in `line`.  The function will
+ *   update this value to point to the next field (or end), so that we can
+ *   do all the work in a folding expression.
+ * @return Field value converted to TARGET type.
+ */
+template<typename TARGET>
+inline TARGET
+parse_bin_field(std::string_view line, std::size_t &offset, sl loc)
+{
+  // TODO: Restructure for RVO.  Single return!
+  // If we ran out of fields, treat this as a null.
+  if (offset >= std::size(line))
+    return make_null_for_field<TARGET>(loc);
+
+  if ((std::size(line) - offset) < 4u)
+    throw internal_error{"Unexpected end of binary tuple.", loc};
+
+  auto const start{offset + 4u};
+  unsigned const len{extract_bytefield<>(line, offset, start)};
+  if (len == 0xffffffff)
+  {
+    offset = start;
+    return make_null_for_field<TARGET>(loc);
+  }
+  offset = start + len;
+
+  if (offset > std::size(line))
+    throw internal_error{
+      std::format(
+        "Binary row specifies {}-byte {} field from offset {}, but only has "
+        "room for {} byte(s).",
+        len, name_type<TARGET>(), start, std::size(line) - start),
+      loc};
+  // TODO: Implicit type conversions, e.g. 4-byte int to 8-byte int.
+  return from_bin<TARGET>(line.substr(start, len), loc);
+}
+
+
+// C++23: Replace iteration fittings with std::generator.
+/// Binary-streaming version of @ref stream_query.
+template<has_from_bin... TYPE> class stream_query_bin final : transaction_focus
+{
+public:
+  /// Execute `query` on `tx`, stream results.
+  inline stream_query_bin(
+    transaction_base &tx, std::string_view query, sl loc = sl::current());
+
+  stream_query_bin(stream_query_bin const &) = delete;
+  stream_query_bin(stream_query_bin &&) = delete;
+  stream_query_bin &operator=(stream_query_bin const &) = delete;
+  stream_query_bin &operator=(stream_query_bin &&) = delete;
+
+  ~stream_query_bin() noexcept
+  {
+    try
+    {
+      close();
+    }
+    catch (std::exception const &e)
+    {
+      reg_pending_error(e.what(), sl::current());
+    }
+  }
+
+  /// Has this stream reached the end of its data?
+  [[nodiscard]] bool done() const & noexcept { return m_done; }
+
+  /// Begin iterator.  Only for use by "range for."
+  [[nodiscard]] inline auto begin() &;
+
+  /// End iterator.  Only for use by "range for."
+  /** The end iterator is a different type than the regular iterator.  It
+   * simplifies the comparisons: we know at compile time that we're comparing
+   * to the end pointer.
+   */
+  [[nodiscard]] auto end() const & { return stream_query_end_iterator{}; }
+
+  /// Contents of the last data line we received from the server.
+  [[nodiscard]] std::string_view last_read_line() const noexcept
+  {
+    assert(not done());
+    return m_fields;
+  }
+
+  /// Read a line from the server, and update state accordingly.
+  /** Sets `m_line`, `m_fields`, and `m_done`.
+   */
+  void read_line(sl loc) &;
+
+  /// Check whether we're finished.  Set `m_done` if so.
+  /** This won't work immediately upon reading the first line, because
+   * `m_line` at that point will continue the file header _as well as_ the
+   * field count that would indicate an immediate end to the result.  But,
+   * after we check and strip the header, the check does work.
+   */
+  void check_done(sl loc) &;
+
+  /// Parse the last-read line into a tuple of fields.
+  [[nodiscard]] std::tuple<TYPE...> parse_line(sl loc) &
+  {
+    assert(m_line);
+    assert(not done());
+    if (std::size(m_fields) < 2u)
+      throw internal_error{
+        std::format(
+          "Expected at least 2 bytes for streamed tuple, got {}.",
+          std::size(m_fields)),
+        loc};
+    unsigned const num_fields{extract_bytefield(m_fields, 0u, 2u)};
+
+    if (num_fields > sizeof...(TYPE))
+      throw internal_error{
+        std::format(
+          "Expected tuple of {} field(s), got {}.", sizeof...(TYPE),
+          num_fields),
+        loc};
+
+    std::size_t offset{2u};
+    std::tuple<TYPE...> out{parse_bin_field<TYPE>(m_fields, offset, loc)...};
+    if (offset != std::size(m_fields))
+      throw internal_error{
+        std::format(
+          "Read all {} field(s) in binary tuple, but used {} of {} bytes.",
+          num_fields, offset, std::size(m_fields)),
+        loc};
+    return out;
+  }
+
+private:
+  /// If this stream isn't already closed, close it now.
+  void close() noexcept
+  {
+    if (not done())
+    {
+      m_done = true;
+      unregister_me();
+    }
+  }
+
+  /// The latest line of data we've received from the database.
+  std::unique_ptr<char[], void (*)(void const *)> m_line;
+
+  /// The contents of @ref m_line, excluding the COPY header.
+  std::string_view m_fields;
+
+  bool m_done = false;
 };
 } // namespace pqxx::internal
 #endif

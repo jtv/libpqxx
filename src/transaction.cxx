@@ -28,7 +28,7 @@ pqxx::internal::basic_transaction::basic_transaction(
   connection &cx, zview begin_command, std::string_view tname, sl loc) :
         dbtransaction(cx, tname, loc)
 {
-  register_transaction();
+  register_transaction(loc);
   direct_exec(begin_command, loc);
 }
 
@@ -37,7 +37,7 @@ pqxx::internal::basic_transaction::basic_transaction(
   connection &cx, zview begin_command, std::string &&tname, sl loc) :
         dbtransaction(cx, std::move(tname), loc)
 {
-  register_transaction();
+  register_transaction(loc);
   direct_exec(begin_command, loc);
 }
 
@@ -46,7 +46,7 @@ pqxx::internal::basic_transaction::basic_transaction(
   connection &cx, zview begin_command, sl loc) :
         dbtransaction(cx, loc)
 {
-  register_transaction();
+  register_transaction(loc);
   direct_exec(begin_command, loc);
 }
 

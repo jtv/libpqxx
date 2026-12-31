@@ -62,10 +62,11 @@ std::string pqxx::internal::describe_object(
 
 void pqxx::internal::check_unique_register(
   void const *old_guest, std::string_view old_class, std::string_view old_name,
-  void const *new_guest, std::string_view new_class, std::string_view new_name)
+  void const *new_guest, std::string_view new_class, std::string_view new_name,
+  sl loc)
 {
   if (new_guest == nullptr)
-    throw internal_error{"Null pointer registered."};
+    throw internal_error{"Null pointer registered.", loc};
 
   if (old_guest != nullptr)
     throw usage_error{
@@ -75,27 +76,36 @@ void pqxx::internal::check_unique_register(
         std::format(
           "Started new {} while {} was still active.",
           describe_object(new_class, new_name),
-          describe_object(old_class, old_name))};
+          describe_object(old_class, old_name)),
+      loc};
 }
 
 
 void pqxx::internal::check_unique_unregister(
   void const *old_guest, std::string_view old_class, std::string_view old_name,
-  void const *new_guest, std::string_view new_class, std::string_view new_name)
+  void const *new_guest, std::string_view new_class, std::string_view new_name,
+  sl loc)
 {
   if (new_guest != old_guest) [[unlikely]]
   {
     if (new_guest == nullptr)
-      throw usage_error{std::format(
-        "Expected to close, but got null pointer instead.",
-        describe_object(old_class, old_name))};
+      throw usage_error{
+        std::format(
+          "Expected to close a {}, but got null pointer instead.",
+          describe_object(old_class, old_name)),
+        loc};
     if (old_guest == nullptr)
-      throw usage_error{std::format(
-        "Closed while not open: {}", describe_object(new_class, new_name))};
+      throw usage_error{
+        std::format(
+          "Closed while not open: {}", describe_object(new_class, new_name)),
+        loc};
     else
-      throw usage_error{std::format(
-        "Closed {}; expected to close ", describe_object(new_class, new_name),
-        describe_object(old_class, old_name))};
+      throw usage_error{
+        std::format(
+          "Closed {}; expected to close a {}.",
+          describe_object(new_class, new_name),
+          describe_object(old_class, old_name)),
+        loc};
   }
 }
 

@@ -128,14 +128,14 @@ public:
 
   /// Start a pipeline.
   explicit pipeline(transaction_base &t, sl loc = sl::current()) :
-          transaction_focus{t, s_classname}, m_created_loc{loc}
+          transaction_focus{t, s_classname, loc}
   {
     init(loc);
   }
   /// Start a pipeline.  Assign it a name, for more helpful error messages.
   pipeline(
     transaction_base &t, std::string_view tname, sl loc = sl::current()) :
-          transaction_focus{t, s_classname, tname}, m_created_loc{loc}
+          transaction_focus{t, s_classname, tname, loc}
   {
     init(loc);
   }
@@ -241,7 +241,7 @@ private:
   using QueryMap = std::map<query_id, Query>;
 
   void init(sl);
-  void attach();
+  void attach(sl);
   void detach();
 
   /// Upper bound to query id's.
@@ -311,9 +311,6 @@ private:
    * moments.
    */
   encoding_group m_encoding{encoding_group::unknown};
-
-  /// A `std::source_location` for where this pipeline was created.
-  sl m_created_loc;
 
   static constexpr std::string_view s_classname{"pipeline"};
 };

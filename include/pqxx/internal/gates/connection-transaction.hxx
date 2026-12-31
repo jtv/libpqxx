@@ -33,13 +33,13 @@ class PQXX_PRIVATE connection_transaction final : callgate<connection>
     return home().exec(query, "", loc);
   }
 
-  void register_transaction(transaction_base *t)
+  void register_transaction(transaction_base *t, sl loc)
   {
-    home().register_transaction(t);
+    home().register_transaction(t, loc);
   }
-  void unregister_transaction(transaction_base *t) noexcept
+  void unregister_transaction(transaction_base *t, sl loc) noexcept
   {
-    home().unregister_transaction(t);
+    home().unregister_transaction(t, loc);
   }
 
   auto read_copy_line(sl loc) { return home().read_copy_line(loc); }
