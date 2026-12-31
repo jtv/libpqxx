@@ -183,6 +183,7 @@ void test_composite_fits_budget(pqxx::test::context &)
   PQXX_CHECK_EQUAL(
     render_tight(make_context(), 123, strings),
     "(123,\"{\\\"a\\\",\\\"b\\\"}\")");
+  // NOLINTNEXTLINE(modernize-raw-string-literal)
   std::vector<std::string> const quotes_and_slashes{"\"\"\"\"", "\\\\\\\\"};
   PQXX_CHECK_EQUAL(
     render_tight(make_context(), quotes_and_slashes),

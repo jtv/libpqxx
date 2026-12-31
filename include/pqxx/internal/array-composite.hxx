@@ -436,16 +436,19 @@ PQXX_INLINE_ONLY inline constexpr void write_composite_field(
     auto const find{get_escape_finder<'\\', '"'>(c.enc, c.loc)};
 
     auto const budget{size_buffer(field)};
-    auto const needed{size_composite_field_buffer(field) + 1u};
-    auto const available{
-      (pos <= std::size(buf)) ? (std::size(buf) - pos) : 0u};
-    if (available < needed)
-      throw conversion_overrun{
-        std::format(
-          "Not enough buffer space to write composite field: needed {} "
-          "byte(s), got {}.",
-          needed, available),
-        c.loc};
+
+    {
+      auto const needed{size_composite_field_buffer(field) + 1u};
+      auto const available{
+        (pos <= std::size(buf)) ? (std::size(buf) - pos) : 0u};
+      if (available < needed)
+        throw conversion_overrun{
+          std::format(
+            "Not enough buffer space to write composite field: needed {} "
+            "byte(s), got {}.",
+            needed, available),
+          c.loc};
+    }
 
     // C++26: Use buf.at().
     buf[writing++] = '"';
