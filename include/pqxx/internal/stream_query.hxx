@@ -465,15 +465,9 @@ private:
   }
 
   /// Parse the next field.
-  /**
-   * Using non-const reference parameters here, so we can propagate side
-   * effects across a fold expression.
-   *
-   * @param line The latest COPY line.
-   * @param offset The current parsing offset in `line`.  The function will
-   *   update this value.
-   * @param write The current writing position in the row buffer.  The
-   *   function will update this value.
+  /** @param offset The current parsing offset in `line`.  The function will
+   *   update this value to point to the next field (or end), so that we can
+   *   do all the work in a folding expression.
    * @return Field value converted to TARGET type.
    */
   template<typename TARGET> TARGET parse_field(std::size_t &offset, sl loc)

@@ -133,8 +133,17 @@ pqxx::stream_from::raw_line pqxx::stream_from::get_raw_line(sl loc)
     try
     {
       raw_line line{gate.read_copy_line(loc)};
-      if (line.first == nullptr)
+      if (line.second > 0u) [[likely]]
+      {
+        // Strip trailing newline.
+        assert(line.first.get()[line.second - 1u] == '\n');
+        return raw_line{std::move(line.first), line.second - 1u};
+      }
+      else if (line.first == nullptr)
+      {
         close();
+        return line;
+      }
       return line;
     }
     catch (std::exception const &)
@@ -208,17 +217,16 @@ void pqxx::stream_from::parse_line(sl loc)
 
   // The line size we got included a newline at the end, which we ignore.
   assert(sz > 0u);
-  std::size_t const line_size{sz - 1u};
 
   // Make room for unescaping the line.  It's a pessimistic size.
   //
   // This is the only place where we modify m_row.  MAKE SURE THE BUFFER DOES
   // NOT GET RESIZED while we're working, because we're working with views into
   // its buffer.
-  m_row.resize(line_size);
+  m_row.resize(sz);
 
   char const *const line_begin{line.get()};
-  std::string_view const line_view{line_begin, line_size};
+  std::string_view const line_view{line_begin, sz};
 
   // Output iterator for unescaped text.
   char *write{m_row.data()};
@@ -240,16 +248,16 @@ void pqxx::stream_from::parse_line(sl loc)
   char const *field_begin{write};
 
   std::size_t offset{0};
-  while (offset < line_size)
+  while (offset < sz)
   {
     auto const stop_char{m_char_finder(line_view, offset, loc)};
     // clang-tidy rule bug:
     // NOLINTNEXTLINE(cert-dcl03-c)
-    assert(stop_char <= line_size);
+    assert(stop_char <= sz);
     // Copy the text we have so far.  It's got no special characters in it.
     std::memcpy(write, &line_begin[offset], stop_char - offset);
     write += (stop_char - offset);
-    if (stop_char >= line_size)
+    if (stop_char >= sz)
       break;
     offset = stop_char;
 
@@ -274,7 +282,7 @@ void pqxx::stream_from::parse_line(sl loc)
       // clang-tidy rule bug:
       // NOLINTNEXTLINE(cert-dcl03-c)
       assert(special == '\\');
-      if ((offset) >= line_size)
+      if ((offset) >= sz)
         throw failure{"Row ends in backslash", loc};
 
       // The database will only escape ASCII characters, so no need to use

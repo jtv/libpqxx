@@ -102,7 +102,8 @@ pqxx::stream_to &pqxx::stream_to::operator<<(stream_from &tr)
     const auto [line, size] = tr.get_raw_line(m_created_loc);
     if (line.get() == nullptr)
       break;
-    write_raw_line(std::string_view{line.get(), size - 1u}, m_created_loc);
+    assert(line.get()[size] == '\n');
+    write_raw_line(std::string_view{line.get(), size}, m_created_loc);
   }
   return *this;
 }
