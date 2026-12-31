@@ -1,4 +1,4 @@
-FROM gcr.io/oss-fuzz-base/base-builder:v1
+FROM gcr.io/oss-fuzz-base/base-builder:v1@1adb339640ec21628528c1c83cb714059762cc8e678415aa6b0e8f2129b66501
 
 COPY . $SRC/libpqxx
 WORKDIR $SRC/libpqxx
