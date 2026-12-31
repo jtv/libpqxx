@@ -1546,6 +1546,47 @@ int pqxx::connection::status() const noexcept
 
 namespace
 {
+/// Is `res` a failure result?
+[[nodiscard]] bool is_error(pqxx::internal::pq::PGresult const *res) noexcept
+{
+  assert(res != nullptr);
+  switch (PQresultStatus(reinterpret_cast<::PGresult const *>(res)))
+  {
+  case PGRES_FATAL_ERROR:
+  case PGRES_BAD_RESPONSE: return true;
+  default: break;
+  }
+  return false;
+}
+} // namespace
+
+
+void pqxx::connection::finish_copy(sl loc)
+{
+  // At the end of a COPY, we're supposed to keep calling PQgetResult() until
+  // it returns null.  Normally there's only one.  If any of them has failed,
+  // we report the first failure, but only after draining all results.
+  auto deleter{[](pqxx::internal::pq::PGconn *ptr) {
+    pqxx::internal::clear_result(ptr);
+  }};
+  using uptr = std::unique_ptr<pqxx::internal::pq::PGconn, decltype(deleter)>;
+  uptr error_result{};
+
+  for (uptr res{pq_get_result(m_conn), deleter}; res;
+       res.reset(pq_get_result(m_conn)))
+    if (not error_result and is_error(res.get())) [[unlikely]]
+      error_result.swap(res);
+
+  if (error_result)
+  {
+    static auto const end_copy{std::make_shared<std::string>("[END COPY]"sv)};
+    make_result(error_result.release(), end_copy, *end_copy, loc);
+  }
+}
+
+
+namespace
+{
 /// Return a name for t, if t is non-null and has a name; or empty string.
 std::string_view get_name(pqxx::transaction_base const *t)
 {
@@ -1581,23 +1622,6 @@ void pqxx::connection::unregister_transaction(
 }
 
 
-namespace
-{
-/// Return a `std::shared_ptr<std::string>` for the string "[END COPY]".
-/** Should be just slightly more efficient than allocating a fresh one every
- * time.
- */
-std::shared_ptr<std::string> const &make_end_copy()
-{
-  // We can't make this a global constant because some application out there
-  // might create a connection at the application's dynamic initialisation
-  // stage.  In that case the global might not be initialised in time.
-  static auto const cmd{std::make_shared<std::string>("[END COPY]"sv)};
-  return cmd;
-}
-} // namespace
-
-
 std::pair<std::unique_ptr<char[], void (*)(void const *)>, std::size_t>
 pqxx::connection::read_copy_line(sl loc)
 {
@@ -1612,8 +1636,7 @@ pqxx::connection::read_copy_line(sl loc)
 
   case -1: // End of COPY.
   {
-    auto const &end_stmt{make_end_copy()};
-    make_result(pq_get_result(m_conn), end_stmt, *end_stmt, loc);
+    finish_copy(loc);
     return std::make_pair(
       std::unique_ptr<char[], void (*)(void const *)>{
         nullptr, pqxx::internal::pq::pqfreemem},
@@ -1661,9 +1684,7 @@ void pqxx::connection::end_copy_write(sl loc)
     throw internal_error{
       std::format("unexpected result {} from PQputCopyEnd()", res), loc};
   }
-
-  auto const &end_copy{make_end_copy()};
-  make_result(pq_get_result(m_conn), end_copy, *end_copy, loc);
+  finish_copy(loc);
 }
 
 

@@ -1424,6 +1424,11 @@ private:
 
   PQXX_PRIVATE [[nodiscard]] int status() const noexcept;
 
+  /// Wrap up a `COPY` and go back to normal state.
+  /** Consumes all query result objects we get from the `COPY` command.
+   */
+  PQXX_PRIVATE void finish_copy(sl);
+
   /// Escape a string, into a buffer allocated by the caller.
   /** The buffer must have room for at least `2*std::size(text) + 1` bytes.
    *
