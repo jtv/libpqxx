@@ -400,9 +400,13 @@ private:
 };
 
 
-template<has_from_bin... TYPE>
-inline auto stream_query_bin<TYPE...>::begin(sl loc) &
+template<has_from_bin... TYPE> inline auto stream_query_bin<TYPE...>::begin() &
 {
+  // The compiler calls begin(), so we don't get to pass a source_location.
+  // Usually the location where begin() gets called is of no particular
+  // interest, so we'll have to use the creation location instead.
+  auto const loc{focus_created_loc()};
+
   // In the binary format, we receive a header along with the first line, so
   // we need to treat that a little differently.
   //

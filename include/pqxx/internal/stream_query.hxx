@@ -389,7 +389,7 @@ public:
   [[nodiscard]] bool done() const & noexcept { return m_done; }
 
   /// Begin iterator.  Only for use by "range for."
-  [[nodiscard]] inline auto begin(sl loc = sl::current()) &;
+  [[nodiscard]] inline auto begin() &;
 
   /// End iterator.  Only for use by "range for."
   /** The end iterator is a different type than the regular iterator.  It
