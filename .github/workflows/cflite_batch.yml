@@ -1,26 +1,27 @@
 ---
-# Nightly fuzzing, building up a corpus of interesting inputs across runs.
+# Periodic fuzzing, building up corpora of useful inputs across runs.
 #
-# There is no "storage-repo" here, so ClusterFuzzLite stores each fuzz target's
-# corpus as a GitHub Actions artifact.  It finds the latest one by name.  The
-# PR fuzzing in cflite_pr.yml automatically starts from the same corpora.
+# ClusterFuzzLite stores each corpus as a GitHub Actions artifact.  It finds
+# the latest one by name.  The PR fuzzing in cflite_pr.yml automatically uses
+# the same corpora.
 #
-# Artifacts expire, and that's fine: it just means starting from scratch.
+# Older artifacts disappear by themselves.  Even if we lose the current
+# corpora, that's fine.  The next run will just start building fresh ones.
 #
-# Each run does only one job.  All of these jobs upload artifacts with the same
-# names, and within a single workflow run, those would clash.
+# We do different jobs in different runs, but they all produce the same file
+# names so it's important to keep them separate.
 name: ClusterFuzzLite batch fuzzing
 
 "on":
   schedule:
-    # The "Pick job" step below recognises these exact strings.
+    # The "Pick job" step below looks for these exact strings.
     - cron: '23 1 * * *'
     - cron: '23 3 * * *'
     - cron: '23 5 * * *'
   workflow_dispatch:
     inputs:
       job:
-        description: What to run.
+        description: The different kinds of jobs.
         type: choice
         options:
           - address
@@ -31,7 +32,7 @@ permissions:
   actions: read  # Download corpora stored by previous runs.
   contents: read
 
-# Never overlap: each job builds on the corpora that the previous one stored.
+# No concurrency.  Each job builds on what the previous run stored.
 concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: false
@@ -70,6 +71,6 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           mode: ${{ steps.pick.outputs.mode }}
           sanitizer: ${{ steps.pick.outputs.sanitizer }}
-          # Total time, divided among all fuzz targets.
+          # Total time budget across all targets.
           fuzz-seconds: 3600
           parallel-fuzzing: true
