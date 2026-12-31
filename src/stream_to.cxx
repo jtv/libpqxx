@@ -102,6 +102,7 @@ pqxx::stream_to &pqxx::stream_to::operator<<(stream_from &tr)
     const auto [line, size] = tr.get_raw_line(m_created_loc);
     if (line.get() == nullptr)
       break;
+    assert(line.get()[size] == '\n');
     write_raw_line(std::string_view{line.get(), size}, m_created_loc);
   }
   return *this;
@@ -111,7 +112,7 @@ pqxx::stream_to &pqxx::stream_to::operator<<(stream_from &tr)
 pqxx::stream_to::stream_to(
   transaction_base &tx, std::string_view path, std::string_view columns,
   sl loc) :
-        transaction_focus{tx, s_classname, path},
+        transaction_focus{tx, s_classname, path, loc},
         m_finder{pqxx::internal::get_escape_finder<
           '\b', '\f', '\n', '\r', '\t', '\v', '\\'>(
           tx.conn().effective_encoding_group(loc), loc)},
@@ -119,7 +120,7 @@ pqxx::stream_to::stream_to(
         m_encoding_group{tx.conn().effective_encoding_group(loc)}
 {
   begin_copy(tx, path, columns, loc);
-  register_me();
+  register_me(loc);
 }
 
 

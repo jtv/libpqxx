@@ -490,7 +490,7 @@ template<typename CONTAINED> struct maybe_traits<std::shared_ptr<CONTAINED>>
 
   [[nodiscard]] static constexpr maybe_t make(contained_t &&c)
   {
-    return std::make_shared<maybe_t>(c);
+    return std::make_shared<contained_t>(c);
   }
 };
 
@@ -668,8 +668,8 @@ describe_object(std::string_view class_name, std::string_view name);
  */
 void check_unique_register(
   void const *old_guest, std::string_view old_class, std::string_view old_name,
-  void const *new_guest, std::string_view new_class,
-  std::string_view new_name);
+  void const *new_guest, std::string_view new_class, std::string_view new_name,
+  sl loc);
 
 
 /// Like @ref check_unique_register, but for un-registering a guest.
@@ -678,8 +678,8 @@ void check_unique_register(
  */
 void check_unique_unregister(
   void const *old_guest, std::string_view old_class, std::string_view old_name,
-  void const *new_guest, std::string_view new_class,
-  std::string_view new_name);
+  void const *new_guest, std::string_view new_class, std::string_view new_name,
+  sl loc);
 
 
 /// Compute buffer size needed to escape binary data for use as a BYTEA.
@@ -1109,6 +1109,64 @@ private:
 
   std::list<std::vector<char>> m_store;
 };
+
+
+/// Throw exception: Binary value is the wrong size for the expected type.
+template<typename TYPE>
+[[noreturn]] inline constexpr void
+wrong_bin_len([[maybe_unused]] std::string_view data, sl loc)
+{
+  // C++26: Use constexpr std::format().
+  if (std::is_constant_evaluated())
+    throw binary_conversion_mismatch{
+      "Wrong data size for "s + std::string{name_type<TYPE>()} + "."s, loc};
+  else
+    throw binary_conversion_mismatch{
+      std::format(
+        "Wrong data size for {}: got {} byte(s).", name_type<TYPE>(),
+        data.size()),
+      loc};
+}
+
+
+/// Extract a Big-Endian unsigned integral value from `buffer`.
+/** The field does not need to be aligned, but it does need to begin and end
+ * at byte boundaries.
+ *
+ * It's the caller's job to ensure that the byte field falls entirely within
+ * `buffer`.
+ */
+template<std::unsigned_integral TYPE = unsigned>
+[[nodiscard]] constexpr TYPE extract_bytefield(
+  std::string_view buffer, std::size_t startpos, std::size_t endpos) noexcept
+{
+  assert(startpos < endpos);
+  assert((endpos - startpos) <= sizeof(TYPE));
+  assert(endpos <= buffer.size());
+
+  constexpr auto get_byte{[](std::string_view buf, std::size_t index) {
+    return unsigned{static_cast<unsigned char>(buf[index])};
+  }};
+
+  // Avoid shifting for that first byte: we might be reading a single-byte
+  // value, where shifting by 8 bits is undefined.
+  TYPE out{static_cast<TYPE>(get_byte(buffer, startpos++))};
+  while (startpos < endpos)
+    out = static_cast<TYPE>(
+      static_cast<TYPE>(out << 8) | get_byte(buffer, startpos++));
+  return out;
+}
+
+
+#ifndef NDEBUG
+static_assert(
+  extract_bytefield<>("n", 0u, 1u) == static_cast<unsigned char>('n'));
+static_assert(
+  extract_bytefield<>("abcde", 2u, 3u) == static_cast<unsigned char>('c'));
+static_assert(
+  extract_bytefield<>("abcde", 2u, 4u) ==
+  ((static_cast<unsigned char>('c') << 8) | static_cast<unsigned char>('d')));
+#endif
 } // namespace pqxx::internal
 
 

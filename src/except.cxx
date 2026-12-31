@@ -110,6 +110,10 @@ std::string_view conversion_overrun::name() const noexcept
 {
   return "conversion_overrun";
 }
+std::string_view binary_conversion_mismatch::name() const noexcept
+{
+  return "binary_conversion_mismatch";
+}
 std::string_view range_error::name() const noexcept
 {
   return "range_error";

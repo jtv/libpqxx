@@ -6,6 +6,7 @@
 namespace pqxx::internal
 {
 template<typename... TYPE> class stream_query;
+template<has_from_bin... TYPE> class stream_query_bin;
 } // namespace pqxx::internal
 
 
@@ -17,6 +18,7 @@ class PQXX_PRIVATE connection_stream_from final : callgate<connection>
 {
   friend class pqxx::stream_from;
   template<typename... TYPE> friend class pqxx::internal::stream_query;
+  template<has_from_bin... TYPE> friend class pqxx::internal::stream_query_bin;
 
   explicit constexpr connection_stream_from(reference x) noexcept : super{x} {}
 

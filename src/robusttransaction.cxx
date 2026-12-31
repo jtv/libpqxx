@@ -124,7 +124,7 @@ void pqxx::internal::basic_robusttransaction::init(zview begin_command, sl loc)
     std::make_shared<std::string>("SELECT pg_catalog.txid_current()"sv)};
 
   m_backendpid = conn().backendpid();
-  register_transaction();
+  register_transaction(loc);
   direct_exec(begin_command, loc);
   m_xid = direct_exec(txid_query, loc).one_field_ref(loc).as<std::string>(loc);
 }

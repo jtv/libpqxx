@@ -4,6 +4,7 @@
  - **Forbidding** most handling of Shift-JIS text.  It's not safe!
  - If you're sure you want Shift-JIS, define `PQXX_ALLOW_UNSAFE_SJIS`.
  - `pqxx::from_string<pqxx::range<...>>()` now _requires_ an encoding.
+ - Experimental binary data streaming: `transaction_base::stream_binary()`.
  - Revived JOHAB support, now that the server is being fixed.
  - No longer accept empty string as a boolean "false".
  - No longer accept "TRUE", "FALSE", "T", "F" as booleans.
@@ -50,6 +51,7 @@
  - Represent nested ranges as multi-dimensional arrays.
  - Support Euro symbol in Microsoft's variant of GBK encoding.
  - Limit notification channels to 63 bytes.  Server truncates anything more.
+ - Ensure proper closure of streams when they complete.
 8.0.2
  - Simple benchmark tool for query performance.
  - Fix an apparent `memcpy()` overlap.

@@ -646,6 +646,19 @@ struct PQXX_LIBEXPORT conversion_overrun : conversion_error
 };
 
 
+/// Binary value received from the server does not have a supported length.
+struct PQXX_LIBEXPORT binary_conversion_mismatch : conversion_error
+{
+  explicit binary_conversion_mismatch(
+    std::string const &whatarg, sl loc = sl::current(),
+    st &&tr = st::current()) :
+          conversion_error{whatarg, loc, std::move(tr)}
+  {}
+
+  [[nodiscard]] std::string_view name() const noexcept override;
+};
+
+
 /// Something is out of range, similar to std::out_of_range
 struct PQXX_LIBEXPORT range_error : failure
 {

@@ -47,7 +47,7 @@ std::shared_ptr<std::string> const &rollback_cmd()
 
 
 pqxx::transaction_base::transaction_base(connection &cx, sl loc) :
-        m_conn{cx}, m_rollback_cmd{rollback_cmd()}, m_created_loc{loc}
+        m_conn{cx}, m_rollback_cmd{rollback_cmd()}, m_tx_created_loc{loc}
 {}
 
 
@@ -56,7 +56,7 @@ pqxx::transaction_base::transaction_base(
         m_conn{cx},
         m_name{tname},
         m_rollback_cmd{rollback_cmd()},
-        m_created_loc{loc}
+        m_tx_created_loc{loc}
 {}
 
 
@@ -66,7 +66,7 @@ pqxx::transaction_base::transaction_base(
         m_conn{cx},
         m_name{tname},
         m_rollback_cmd{std::move(rollback_command)},
-        m_created_loc{loc}
+        m_tx_created_loc{loc}
 {}
 
 
@@ -82,7 +82,7 @@ pqxx::transaction_base::~transaction_base()
       m_conn.process_notice(
         std::format("{} was never closed properly!\n", description()));
       pqxx::internal::gate::connection_transaction{conn()}
-        .unregister_transaction(this);
+        .unregister_transaction(this, tx_created_loc());
     }
   }
   catch (std::exception const &e)
@@ -100,10 +100,10 @@ pqxx::transaction_base::~transaction_base()
 }
 
 
-void pqxx::transaction_base::register_transaction()
+void pqxx::transaction_base::register_transaction(sl loc)
 {
   pqxx::internal::gate::connection_transaction{conn()}.register_transaction(
-    this);
+    this, loc);
   m_registered = true;
 }
 
@@ -298,10 +298,10 @@ namespace
 class PQXX_PRIVATE command : pqxx::transaction_focus
 {
 public:
-  command(pqxx::transaction_base &tx, std::string_view oname) :
-          transaction_focus{tx, "command"sv, oname}
+  command(pqxx::transaction_base &tx, std::string_view oname, pqxx::sl loc) :
+          transaction_focus{tx, "command"sv, oname, loc}
   {
-    register_me();
+    register_me(loc);
   }
 
   ~command() noexcept { unregister_me(); }
@@ -318,7 +318,7 @@ pqxx::result pqxx::transaction_base::exec(std::string_view query, sl loc)
 {
   check_pending_error(loc);
 
-  command const cmd{*this, {}};
+  command const cmd{*this, {}, loc};
 
   switch (m_status)
   {
@@ -342,7 +342,7 @@ pqxx::result pqxx::transaction_base::exec(
 {
   check_pending_error(loc);
 
-  command const cmd{*this, desc};
+  command const cmd{*this, desc, loc};
 
   switch (m_status)
   {
@@ -380,7 +380,7 @@ pqxx::result pqxx::transaction_base::exec_n(
 pqxx::result pqxx::transaction_base::internal_exec_prepared(
   std::string_view statement, internal::c_params const &args, sl loc)
 {
-  command const cmd{*this, statement};
+  command const cmd{*this, statement, loc};
   return pqxx::internal::gate::connection_transaction{conn()}.exec_prepared(
     statement, args, loc);
 }
@@ -389,7 +389,7 @@ pqxx::result pqxx::transaction_base::internal_exec_prepared(
 pqxx::result pqxx::transaction_base::internal_exec_params(
   std::string_view query, internal::c_params const &args, sl loc)
 {
-  command const cmd{*this, query};
+  command const cmd{*this, query, loc};
   return pqxx::internal::gate::connection_transaction{conn()}.exec_params(
     query, args, loc);
 }
@@ -451,7 +451,7 @@ void pqxx::transaction_base::close(sl loc) noexcept
     {
       m_registered = false;
       pqxx::internal::gate::connection_transaction{conn()}
-        .unregister_transaction(this);
+        .unregister_transaction(this, loc);
     }
 
     if (m_status != status::active)
@@ -503,23 +503,24 @@ get_obj_name(pqxx::transaction_focus const *focus)
 } // namespace
 
 
-void pqxx::transaction_base::register_focus(transaction_focus *new_focus)
+void pqxx::transaction_base::register_focus(
+  transaction_focus *new_focus, sl loc)
 {
   internal::check_unique_register(
     m_focus, get_classname(m_focus), get_obj_name(m_focus), new_focus,
-    get_classname(new_focus), get_obj_name(new_focus));
+    get_classname(new_focus), get_obj_name(new_focus), loc);
   m_focus = new_focus;
 }
 
 
 void pqxx::transaction_base::unregister_focus(
-  transaction_focus *new_focus) noexcept
+  transaction_focus *new_focus, sl loc) noexcept
 {
   try
   {
     pqxx::internal::check_unique_unregister(
       m_focus, get_classname(m_focus), get_obj_name(m_focus), new_focus,
-      get_classname(new_focus), get_obj_name(new_focus));
+      get_classname(new_focus), get_obj_name(new_focus), loc);
     m_focus = nullptr;
   }
   catch (std::exception const &e)
@@ -621,18 +622,18 @@ std::string pqxx::transaction_base::description() const
 }
 
 
-void pqxx::transaction_focus::register_me()
+void pqxx::transaction_focus::register_me(sl loc)
 {
   pqxx::internal::gate::transaction_transaction_focus{trans()}.register_focus(
-    this);
+    this, loc);
   m_registered = true;
 }
 
 
-void pqxx::transaction_focus::unregister_me() noexcept
+void pqxx::transaction_focus::unregister_me(sl loc) noexcept
 {
   pqxx::internal::gate::transaction_transaction_focus{trans()}
-    .unregister_focus(this);
+    .unregister_focus(this, loc);
   m_registered = false;
 }
 
