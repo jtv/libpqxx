@@ -2,20 +2,32 @@
 
 namespace
 {
+/// Verify that `end` is at most `std::size(data)`, no greater.
+void check_end(std::string_view data, std::size_t end, pqxx::sl loc)
+{
+  auto const sz{std::size(data)};
+  if (end > sz)
+    throw pqxx::internal_error{
+      std::format("Landed at offset {} out of {}!", end, sz), loc};
+}
+
+
 template<pqxx::encoding_group enc>
 void try_scan(
   std::string_view data, std::size_t offset,
   pqxx::sl loc = pqxx::sl::current())
 {
   auto const find{pqxx::internal::get_escape_finder<'\\'>(enc, loc)};
+  std::size_t end{0u};
   try
   {
-    assert(find(data, offset, loc) <= std::size(data));
+    end = find(data, offset, loc);
   }
   catch (pqxx::argument_error const &)
   {
     // Expected error.
   }
+  check_end(data, end, loc);
 }
 
 
@@ -24,16 +36,16 @@ void try_scan_sjis(
   std::string_view data, std::size_t offset,
   pqxx::sl loc = pqxx::sl::current())
 {
+  std::size_t end{0u};
   try
   {
-    assert(
-      pqxx::internal::find_escapable_char<enc>(data, offset, loc) <=
-      std::size(data));
+    end = pqxx::internal::find_escapable_char<enc, '\\'>(data, offset, loc);
   }
   catch (pqxx::argument_error const &)
   {
     // Expected error.
   }
+  check_end(data, end, loc);
 }
 
 
