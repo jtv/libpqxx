@@ -572,9 +572,11 @@ void test_range_of_nasty_type_converts_both_ways(pqxx::test::context &)
     "FROM (SELECT $1::pg_temp.pqxxtextsrange AS x) AS q",
     pqxx::params{tx, both, lower, upper}));
 
-  PQXX_CHECK(tx.query_value<bool>(std::format(
-    "SELECT {}::pg_temp.pqxxtextsrange = $1::pg_temp.pqxxextsrange",
-    pqxx::params{tx, both})));
+  PQXX_CHECK(tx.query_value<bool>(
+    std::format(
+      "SELECT {}::pg_temp.pqxxtextsrange = $1::pg_temp.pqxxtextsrange",
+      tx.quote(both)),
+    pqxx::params{tx, both}));
 }
 
 
