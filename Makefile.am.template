@@ -43,7 +43,7 @@ EXTRA_DIST = \
     README.md requirements.json \
     SECURITY.md \
     src/CMakeLists.txt src/pqxx-source.hxx \
-    test/helpers.hxx test/sample_types.hxx \
+    test/helpers.hxx test/README.md test/sample_types.hxx \
     tools/CMakeLists.txt \
 ###MAKTEMPLATE:FOREACH tools/*.cxx
     tools/###BASENAME###.cxx \
