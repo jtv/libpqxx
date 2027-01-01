@@ -1,5 +1,6 @@
 #include <pqxx/range>
 #include <pqxx/strconv>
+#include <pqxx/transaction>
 
 #include "helpers.hxx"
 
@@ -521,6 +522,58 @@ void test_range_quotes_wrapped_array(pqxx::test::context &)
 }
 
 
+void test_range_of_nasty_type_converts_both_ways(pqxx::test::context &)
+{
+  using strings = std::vector<std::string>;
+
+  pqxx::connection cx;
+  pqxx::work tx{cx};
+  tx.exec("CREATE TYPE pg_temp.pqxxtextsrange AS RANGE (subtype = text[])");
+
+  for (std::string const value :
+       {"plain", "x,y", "NULL", "a\"b\\c", "{x}", "[x)", " ", ""})
+  {
+    // We combine each of the test values with an extra string, so that
+    // there's always a risk of confusion over how many elements there are if
+    // the quoting is not right.
+    strings const bound{value, "second"};
+    pqxx::range<strings> const r{
+      pqxx::inclusive_bound<strings>{bound}, pqxx::no_bound{}};
+
+    // Passing tx tells params which encoding to use when escaping.
+    auto const [size, first, second, open, text]{
+      tx.exec(
+          "SELECT cardinality(lower(x)), (lower(x))[1], (lower(x))[2], "
+          "upper_inf(x), x::text "
+          "FROM (SELECT $1::pg_temp.pqxxtextsrange AS x) AS q",
+          pqxx::params{tx, r})
+        .one_row()
+        .as<
+          int, std::optional<std::string>, std::string, bool, std::string>()};
+    PQXX_CHECK_EQUAL(size, 2);
+    PQXX_CHECK(first.has_value());
+    PQXX_CHECK_EQUAL(first.value_or("(null)"), value);
+    PQXX_CHECK_EQUAL(second, "second");
+    PQXX_CHECK(open);
+
+    // Roundtrip: parse the server's representation back.
+    PQXX_CHECK(
+      (pqxx::from_string<pqxx::range<strings>>(text, make_context()) == r));
+  }
+
+  // In a range with both lower and upper bounds, check for possible
+  // confusion between a comma between bounds and a comma within a bound.
+  strings const lower{"a,b", "c"}, upper{"b", "d\"e"};
+  pqxx::range<strings> const both{
+    pqxx::inclusive_bound<strings>{lower},
+    pqxx::exclusive_bound<strings>{upper}};
+  PQXX_CHECK(tx.query_value<bool>(
+    "SELECT x = pg_temp.pqxxtextsrange($2::text[], $3::text[], '[)') "
+    "FROM (SELECT $1::pg_temp.pqxxtextsrange AS x) AS q",
+    pqxx::params{tx, both, lower, upper}));
+}
+
+
 PQXX_REGISTER_TEST(test_range_construct);
 PQXX_REGISTER_TEST(test_range_equality);
 PQXX_REGISTER_TEST(test_range_empty);
@@ -537,4 +590,5 @@ PQXX_REGISTER_TEST(test_range_conversion);
 PQXX_REGISTER_TEST(test_range_is_constexpr);
 PQXX_REGISTER_TEST(test_range_handles_truncation);
 PQXX_REGISTER_TEST(test_range_quotes_wrapped_array);
+PQXX_REGISTER_TEST(test_range_of_nasty_type_converts_both_ways);
 } // namespace
