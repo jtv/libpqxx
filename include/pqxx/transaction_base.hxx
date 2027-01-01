@@ -296,7 +296,8 @@ public:
 
   /// Binary-escape and quote a binary string for use as an SQL constant.
   template<binary DATA>
-  [[deprecated("Use regular quote(), even for binary data.")]] std::string
+  [[nodiscard,
+    deprecated("Use regular quote(), even for binary data.")]] std::string
   quote_raw(DATA const &data, sl = sl::current()) const
   {
     return conn().quote_raw(data);
