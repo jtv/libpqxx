@@ -1,3 +1,5 @@
+#define PQXX_ENABLE_SJIS
+
 #include "helpers.hxx"
 
 namespace
@@ -29,10 +31,9 @@ int fuzz_encoding(pqxx::fuzz::provider &source)
   try_scan<pqxx::encoding_group::two_tier>(input, offset);
   try_scan<pqxx::encoding_group::gb18030>(input, offset);
 
-#ifdef PQXX_ALLOW_UNSAFE_SJIS
+  // Deprecated.
   try_scan<pqxx::encoding_group::sjis>(input, offset);
   try_scan<pqxx::encoding_group::shift_jis_2004>(input, offset);
-#endif
 
   return 0;
 }
