@@ -37,11 +37,34 @@ void try_scan_sjis(
 }
 
 
+/// Generate a fuzzed input.
+/** Make this a vector, not a string, so that the sanitizers can detect an
+ * off-by-one overrun.  In a string, that would just read the terminating
+ * zero.
+ */
+[[nodiscard]] std::vector<char> make_data(pqxx::fuzz::provider &source)
+{
+  auto const data{source.grab_string()};
+  return std::vector<char>{data.begin(), data.end()};
+}
+
+
+/// Return a `string_view` on `data`.
+[[nodiscard]] std::string_view view_data(std::vector<char> const &data)
+{
+  return std::string_view{std::data(data), std::size(data)};
+}
+
+
 int fuzz_encoding(pqxx::fuzz::provider &source)
 {
-  auto const input{source.grab_string()};
+  auto const data{make_data(source)};
+  std::string_view const input{view_data(data)};
+
+  // Allowing starting offsets beyond the end of the data, as well as npos
+  // (-1), to see how the code deals with those.
   auto const offset{
-    source.grab_number<std::size_t>(0u, std::size(input) + 1u)};
+    source.grab_number<std::size_t>(0u, std::size(input) + 5u) - 1u};
 
   try_scan<pqxx::encoding_group::ascii_safe>(input, offset);
   try_scan<pqxx::encoding_group::two_tier>(input, offset);
