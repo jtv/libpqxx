@@ -172,6 +172,37 @@ void test_composite_fits_budget(pqxx::test::context &)
   PQXX_CHECK_EQUAL(
     render_tight(make_context(), lowest, lowest),
     std::format("({},{})", lowest, lowest));
+
+  // SQL arrays inside composites require quoting and escaping, so their
+  // composite buffer budget must cover quotes and worst-case escaping.
+  PQXX_CHECK_EQUAL(
+    render_tight(make_context(), std::vector<int>{}), "(\"{}\")");
+  PQXX_CHECK_EQUAL(
+    render_tight(make_context(), std::array<int, 2>{1, 2}), "(\"{1,2}\")");
+  std::vector<std::string> const strings{"a", "b"};
+  PQXX_CHECK_EQUAL(
+    render_tight(make_context(), 123, strings),
+    "(123,\"{\\\"a\\\",\\\"b\\\"}\")");
+  // NOLINTNEXTLINE(modernize-raw-string-literal)
+  std::vector<std::string> const quotes_and_slashes{"\"\"\"\"", "\\\\\\\\"};
+  PQXX_CHECK_EQUAL(
+    render_tight(make_context(), quotes_and_slashes),
+    "(\"{\\\"\\\\\\\"\\\\\\\"\\\\\\\"\\\\\\\"\\\","
+    "\\\"\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\"}\")");
+  std::vector<std::string> const many_quotes(8, std::string(8, '"'));
+  auto const rendered_quotes{render_tight(make_context(), many_quotes)};
+  std::string parsed_quotes;
+  pqxx::parse_composite(make_context(), rendered_quotes, parsed_quotes);
+  PQXX_CHECK_EQUAL(
+    parsed_quotes, pqxx::to_string(many_quotes, make_context()));
+
+  std::optional<std::vector<int>> const opt_ints{std::vector<int>{1, 2}};
+  std::optional<std::vector<int>> const empty_opt_ints{};
+  PQXX_CHECK_EQUAL(
+    render_tight(make_context(), 1, opt_ints, empty_opt_ints),
+    "(1,\"{1,2}\",)");
+  std::variant<int, std::vector<int>> const var_ints{std::vector<int>{1, 2}};
+  PQXX_CHECK_EQUAL(render_tight(make_context(), var_ints), "(\"{1,2}\")");
 }
 
 
