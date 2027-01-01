@@ -53,7 +53,7 @@
  - Limit notification channels to 63 bytes.  Server truncates anything more.
  - Ensure proper closure of streams when they complete.
  - Quote arrays inside composites.
- - More and more text operations need a `conversion_context` for security.
+ - Now need `conversion_context` to convert a `pqxx::range` of arrays to text.
  - `pqxx::range` deals better with more complicated data types.
 8.0.2
  - Simple benchmark tool for query performance.
