@@ -91,6 +91,37 @@ tab](https://github.com/jtv/libpqxx/security).
 If that is not an option, you can reach the author at jtvjtv@gmail.com
 
 
+### If you have a fix
+
+What's better than reporting a vulnerability?  Reporting a vulnerability with
+a test and a fix!
+
+Private reporting gets in the way though.  If you send in a patch in email or
+from the vulnerability reporting form, GitHub won't be sure that it actually
+came from you.  That means GitHub doesn't show you as a contributor, and you
+won't be automatically included in discussion on the pull request (PR).
+
+So in this situation, if you can, _report the problem and the fix separately._
+
+That means you do two things:
+
+_Report the security problem_ through email or the vulnerability reporting
+form, where nobody else can read it.  Mention that you're creating a PR.
+
+_Submit a PR on GitHub,_ in public.  But don't say things like "vulnerability"
+or "buffer overflow."  Attackers have it pretty easy right now, and we don't
+want to make it even easier by advertising an attack vector before there's a
+patched release.  Just make it look like any other bug fix.
+
+It may seem crazy to work on the fix in public.  Attackers can see it and
+target the vulnerability early.  But all libpqxx development happens in the
+open anyway, so there's not much we can keep secret.  All we can really hide
+is the fact and the nature of the vulnerability.  It won't stop a determined
+attacker, but it can raise the cost of finding an attack.
+
+And on the flip side, this way you get proper credit in GitHub.
+
+
 ### What to check first
 
 Sometimes the problem is deeper down in the software stack, such as `libpq`.
@@ -116,10 +147,10 @@ is a pragmatic decision, based not only on the risk but also on the difficulty
 of backporting.
 
 So, if a vulnerability is fixed in the latest code but not in the release you
-use, feel free to request a backport by filing an Issue, or if you don't want
-to advertise your version, file your request privately as a vulnerability
-report.  Don't forget to explain any obstacles you (or others!) may face in
-upgrading to a patched release of libpqxx.
+use, feel free to request a backport by filing an Issue.  Or if you don't want
+to go public, file your request privately as a vulnerability report.  Don't
+forget to explain why upgrading to an existing fixed version might not be an
+option.
 
 
 ### What to mention
@@ -148,14 +179,13 @@ that lets outside users enter SQL statements.  That would be a very bad idea
 unless the application isolates and controls the environment very tightly.  In
 a situation like that, you can't do much to prevent abuse at the level where
 libpqxx sits.  And so the solution to a vulnerability like that may be just to
-document "don't do this unless you really know what you're doing," or even to
-decide that the risk isn't worth addressing.
+document "don't do this unless you really know what you're doing."  Sometimes
+we even just decide that the risk isn't worth addressing.
 
 When it comes to libpqxx security, we assume that parts of the application
 itself are not trying to circumvent its own security, and the run-time
-environment is set up with appropriate care.  At the other end, the application
-should ensure that it's really connecting to a PostgreSQL server and not a
-fake.
+environment is set up with appropriate care.  The application should also
+ensure that it's really connecting to a PostgreSQL server and not a fake.
 
 
 ### What happens next
@@ -175,10 +205,10 @@ Do you feel the vulnerability needs to be registered as a CVE?  Then please
 explain the need in your report.
 
 Assuming there's a code or documentation fix, we'll aim to get it released
-within 60 days.  It may be committed initially under a muted description like
+within 60 days.  Initially it may show up under a cryptic description like
 "fixed a crash" or "compute this in a different order."  The idea is not to
 scream from the rooftops that everyone may be open to attack before a fixed
-version is available.  (Modern AI may make this practice moot; we'll see.)
+version is available.  (Modern AI may make this moot; we'll see.)
 
 Once we publish a release containing the fix, the release notes will say that
 there are particular security fixes and it's important to upgrade.
@@ -187,22 +217,27 @@ there are particular security fixes and it's important to upgrade.
 ### What we're doing already
 
 Libpqxx undergoes automated checking for various security problems, using many
-tools and services. These are run in automated CI, for every pull request and
+tools and services.  Most of these run in CI, for every pull request and
 every subsequent batch of changes pushed to a pull request:
 
-* Compilers' built-in sanitizers (more than a dozen, across two compilers
-  and several language versions).
-* Compilers' built-in static analyzers (dozens across three compilers and
-  several language versions).
-* Multiple tools built into Valgrind.
+* Compilers' built-in sanitizers (more than a dozen).
+* Compilers' built-in static analyzers (dozens across three compilers).
+* Multiple tools built into Valgrind (normally all of them).
 * Anthropic's [Project Glasswing](https://www.anthropic.com/glasswing).
 * Facebook's [Infer](https://fbinfer.com/) static checker.
 * GitHub's [Dependabot](https://github.com/dependabot) dependencies manager.
 * GitHub's [CodeQL](https://codeql.github.com/) code scanner.
-* LLVM's [libFuzzer](https://llvm.org/docs/LibFuzzer.html) for fuzz testing.
+* LLVM's [libFuzzer](https://llvm.org/docs/LibFuzzer.html) and Google's
+  [ClusterFuzzLite](https://github.com/google/clusterfuzzlite) for fuzz
+  testing.
+* LLVM's [clang-tidy](https://clang.llvm.org/extra/clang-tidy/) with most
+  rules enabled.
 
 CI runs against multiple compilers (gcc, clang, Microsoft Visual Studio),
 multiple versions of the C++ language, and multiple operating systems.
+
+Some unit tests now run at compile time.  When running code that way, the
+compiler is required to spot and flag any undefined behaviour.
 
 Development process and tooling are also validated against OpenSSF's
 [Best Practices](https://bestpractices.dev) (manual) and
