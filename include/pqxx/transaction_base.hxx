@@ -295,12 +295,11 @@ public:
   }
 
   /// Binary-escape and quote a binary string for use as an SQL constant.
-  /** For binary data you can also just use @ref quote(data). */
   template<binary DATA>
-  [[nodiscard]] std::string
-  quote_raw(DATA const &data, sl loc = sl::current()) const
+  [[deprecated("Use regular quote(), even for binary data.")]] std::string
+  quote_raw(DATA const &data, sl = sl::current()) const
   {
-    return conn().quote_raw(data, loc);
+    return conn().quote_raw(data);
   }
 
   // TODO: "Into buffer" variant.

@@ -264,6 +264,19 @@ void test_unesc_bin_checks_sanity(pqxx::test::context &)
 }
 
 
+void test_quote_raw(pqxx::test::context &tctx)
+{
+  auto const data{tctx.make_bytes()};
+  pqxx::connection cx;
+  pqxx::nontransaction tx{cx};
+  PQXX_CHECK_EQUAL(tx.quote(data), cx.quote(data));
+#include "pqxx/internal/ignore-deprecated-pre.hxx"
+  PQXX_CHECK_EQUAL(tx.quote_raw(data), tx.quote(data));
+#include "pqxx/internal/ignore-deprecated-post.hxx"
+  PQXX_CHECK_EQUAL(cx.quote_raw(data), cx.quote(data));
+}
+
+
 PQXX_REGISTER_TEST(test_escaping);
 PQXX_REGISTER_TEST(test_esc_escapes_into_buffer);
 PQXX_REGISTER_TEST(test_esc_accepts_various_types);
@@ -271,4 +284,5 @@ PQXX_REGISTER_TEST(test_binary_esc_checks_buffer_length);
 PQXX_REGISTER_TEST(test_esc_like);
 PQXX_REGISTER_TEST(test_unesc_bin_handles_large_data);
 PQXX_REGISTER_TEST(test_unesc_bin_checks_sanity);
+PQXX_REGISTER_TEST(test_quote_raw);
 } // namespace
