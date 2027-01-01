@@ -2,14 +2,7 @@
 
 namespace
 {
-/// Verify that `end` is at most `std::size(data)`, no greater.
-void check_end(std::string_view data, std::size_t end, pqxx::sl loc)
-{
-  auto const sz{std::size(data)};
-  if (end > sz)
-    throw pqxx::internal_error{
-      std::format("Landed at offset {} out of {}!", end, sz), loc};
-}
+constexpr char needle{'\\'};
 
 
 template<pqxx::encoding_group enc>
@@ -17,35 +10,43 @@ void try_scan(
   std::string_view data, std::size_t offset,
   pqxx::sl loc = pqxx::sl::current())
 {
-  auto const find{pqxx::internal::get_escape_finder<'\\'>(enc, loc)};
-  std::size_t end{0u};
+  std::size_t stop{0u};
   try
   {
-    end = find(data, offset, loc);
+    stop = pqxx::internal::find_escapable_char<enc, needle>(data, offset, loc);
   }
   catch (pqxx::argument_error const &)
   {
     // Expected error.
+    return;
   }
-  check_end(data, end, loc);
-}
 
+  auto const sz{std::size(data)};
+  if (stop > sz)
+  {
+    throw pqxx::internal_error{
+      std::format(
+        "Search in {} landed at offset {} out of {}!",
+        pqxx::internal::name_encoding_group<enc>(), stop, sz),
+      loc};
+  }
+  else if (stop == sz)
+  {
+    // The haystack contained no needle.
+  }
+  else if (pqxx::internal::special_char(data, stop).first != needle)
+  {
+    std::string text;
+    for (char c : data)
+      text += std::format("{:02x} ", static_cast<unsigned char>(c));
 
-template<pqxx::encoding_group enc>
-void try_scan_sjis(
-  std::string_view data, std::size_t offset,
-  pqxx::sl loc = pqxx::sl::current())
-{
-  std::size_t end{0u};
-  try
-  {
-    end = pqxx::internal::find_escapable_char<enc, '\\'>(data, offset, loc);
+    throw pqxx::internal_error{
+      std::format(
+        "Search in {} stopped at {:#04x} (offset {}/{}).\nInput: {}",
+        pqxx::internal::name_encoding_group<enc>(),
+        static_cast<unsigned char>(data[stop]), stop, sz, text),
+      loc};
   }
-  catch (pqxx::argument_error const &)
-  {
-    // Expected error.
-  }
-  check_end(data, end, loc);
 }
 
 
@@ -83,8 +84,8 @@ int fuzz_encoding(pqxx::fuzz::provider &source)
   try_scan<pqxx::encoding_group::gb18030>(input, offset);
 
   // Deprecated.
-  try_scan_sjis<pqxx::encoding_group::sjis>(input, offset);
-  try_scan_sjis<pqxx::encoding_group::shift_jis_2004>(input, offset);
+  try_scan<pqxx::encoding_group::sjis>(input, offset);
+  try_scan<pqxx::encoding_group::shift_jis_2004>(input, offset);
 
   return 0;
 }

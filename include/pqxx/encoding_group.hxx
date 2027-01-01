@@ -125,6 +125,52 @@ namespace pqxx::internal
  */
 using char_finder_func =
   std::size_t(std::string_view haystack, std::size_t start, sl);
+
+
+/// Return an encoding group's name.
+/** These groups and their names are not a "thing" in the world at large.
+ * It's just how libpqxx simplifies the complexity because it does not need
+ * any proper understanding, just the basic structure.
+ */
+template<pqxx::encoding_group>
+[[nodiscard]] constexpr inline std::string_view
+name_encoding_group() noexcept = delete;
+template<>
+[[nodiscard]] constexpr inline std::string_view
+name_encoding_group<pqxx::encoding_group::unknown>() noexcept
+{
+  return "unknown";
+}
+template<>
+[[nodiscard]] constexpr inline std::string_view
+name_encoding_group<pqxx::encoding_group::ascii_safe>() noexcept
+{
+  return "ascii_safe";
+}
+template<>
+[[nodiscard]] constexpr inline std::string_view
+name_encoding_group<pqxx::encoding_group::two_tier>() noexcept
+{
+  return "two_tier";
+}
+template<>
+[[nodiscard]] constexpr inline std::string_view
+name_encoding_group<pqxx::encoding_group::gb18030>() noexcept
+{
+  return "gb18030";
+}
+template<>
+[[nodiscard]] constexpr inline std::string_view
+name_encoding_group<pqxx::encoding_group::sjis>() noexcept
+{
+  return "sjis";
+}
+template<>
+[[nodiscard]] constexpr inline std::string_view
+name_encoding_group<pqxx::encoding_group::shift_jis_2004>() noexcept
+{
+  return "shift_jis_2004";
+}
 } // namespace pqxx::internal
 
 #endif
