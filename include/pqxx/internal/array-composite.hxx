@@ -469,7 +469,7 @@ PQXX_INLINE_ONLY inline constexpr void write_composite_field(
       if ((available < 3u) or (((available - 3u) / 2u) < budget))
       {
         constexpr auto max_budget{
-          (std::numeric_limits<std::size_t>::max() - 3u) / 2u};
+          ((std::numeric_limits<std::size_t>::max)() - 3u) / 2u};
         if (budget <= max_budget)
           throw conversion_overrun{
             std::format(
