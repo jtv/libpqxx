@@ -1,4 +1,4 @@
-file(GLOB SOURCE_FILES "*.cxx")
+file(GLOB SOURCE_FILES CONFIGURE_DEPENDS "*.cxx")
 
 foreach(source_file ${SOURCE_FILES})
     get_filename_component(name ${source_file} NAME_WLE)
