@@ -601,7 +601,7 @@ public:
     }
     exec(
       std::make_shared<std::string>(
-        std::format("SET {}={}", quote_name(var), quote(value, c))),
+        std::format("SET {}={}", quote_name(var), quote(value, c.loc))),
       "", false, c.loc);
   }
 
@@ -1201,7 +1201,8 @@ public:
    * Recognises nulls and represents them as SQL nulls.  They get no quotes.
    */
   template<typename T>
-  [[nodiscard]] inline std::string quote(T const &t, ctx = {}) const;
+  [[nodiscard]] inline std::string
+  quote(T const &t, sl loc = sl::current()) const;
 
   /// Escape string for literal LIKE match.
   /** Use this when part of an SQL "LIKE" pattern should match only as a
@@ -1671,7 +1672,7 @@ private:
 
 
 template<typename T>
-inline std::string connection::quote(T const &t, ctx c) const
+inline std::string connection::quote(T const &t, sl loc) const
 {
   if (is_null(t))
   {
@@ -1688,6 +1689,7 @@ inline std::string connection::quote(T const &t, ctx c) const
   else
   {
     // TODO: Can we leave the quotes out if unquoted_safe?
+    conversion_context c{effective_encoding_group(), loc};
     auto const text{to_string(t, c)};
 
     // Okay, there's an easy way to do this and there's a hard way.  The easy
@@ -1697,7 +1699,7 @@ inline std::string connection::quote(T const &t, ctx c) const
     std::string buf{'\''};
     buf.resize(2 + 2 * std::size(text) + 1);
     auto const content_bytes{
-      esc_to_buf(text, {std::begin(buf) + 1, std::end(buf)}, c.loc)};
+      esc_to_buf(text, {std::begin(buf) + 1, std::end(buf)}, loc)};
     auto const closing_quote{1 + content_bytes};
     buf[closing_quote] = '\'';
     auto const end{closing_quote + 1};
