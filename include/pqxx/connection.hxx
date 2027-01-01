@@ -1689,7 +1689,7 @@ inline std::string connection::quote(T const &t, sl loc) const
   else
   {
     // TODO: Can we leave the quotes out if unquoted_safe?
-    conversion_context c{effective_encoding_group(), loc};
+    conversion_context c{effective_encoding_group(loc), loc};
     auto const text{to_string(t, c)};
 
     // Okay, there's an easy way to do this and there's a hard way.  The easy
