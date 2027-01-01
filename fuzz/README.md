@@ -36,13 +36,13 @@ cd -- "$MY_BUILD_DIR"
 CXX=clang++ \
     cmake "$MY_LIBPQXX_SOURCE" \
     -DBUILD_FUZZERS=ON -DBUILD_SHARED_LIBS=OFF \
-    -DCMAKE_CXX_FLAGS="-fsanitize=fuzzer-no-link,address,undefined -g"
+    -DCMAKE_CXX_FLAGS="-O1 -fsanitize=fuzzer-no-link,address,undefined -g"
 ```
 
 Some `clang++` options I like to add to that:
 
 * To speed up the build, leave out work not needed for fuzzing:
-  `-DBUILD_TEST=OFF` `-DBUILD_EXAMPLES=OFF`
+  `-DBUILD_TEST=OFF` `-DBUILD_EXAMPLES=OFF` `-DBUILD_DOC=OFF`
 * To speed up the fuzzing, forget about other systems and generate code for the
   exact CPU that's currently running: `-march=native` `-mtune=native`
 
