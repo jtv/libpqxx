@@ -268,7 +268,7 @@ void test_quote_raw(pqxx::test::context &tctx)
 {
   auto const data{tctx.make_bytes()};
   pqxx::connection cx;
-  pqxx::nontransaction tx{cx};
+  pqxx::nontransaction const tx{cx};
   PQXX_CHECK_EQUAL(tx.quote(data), cx.quote(data));
 #include "pqxx/internal/ignore-deprecated-pre.hxx"
   PQXX_CHECK_EQUAL(tx.quote_raw(data), tx.quote(data));
