@@ -592,18 +592,18 @@ public:
    */
   template<typename TYPE>
   void set_session_var(
-    std::string_view var, TYPE const &value, sl loc = sl::current()) &
+    std::string_view var, TYPE const &value, ctx c = {}) &
   {
     if constexpr (has_null<TYPE>())
     {
       if (is_null(value))
         throw variable_set_to_null{
-          std::format("Attempted to set variable {} to null.", var), loc};
+          std::format("Attempted to set variable {} to null.", var), c.loc};
     }
     exec(
       std::make_shared<std::string>(
-        std::format("SET {}={}", quote_name(var), quote(value, loc))),
-      "", false, loc);
+        std::format("SET {}={}", quote_name(var), quote(value, c))),
+      "", false, c.loc);
   }
 
   /// Read currently applicable value of a configuration variable.
@@ -1202,7 +1202,7 @@ public:
    * Recognises nulls and represents them as SQL nulls.  They get no quotes.
    */
   template<typename T>
-  [[nodiscard]] inline std::string quote(T const &t, sl = sl::current()) const;
+  [[nodiscard]] inline std::string quote(T const &t, ctx = {}) const;
 
   /// Escape string for literal LIKE match.
   /** Use this when part of an SQL "LIKE" pattern should match only as a
@@ -1672,7 +1672,7 @@ private:
 
 
 template<typename T>
-inline std::string connection::quote(T const &t, sl loc) const
+inline std::string connection::quote(T const &t, ctx c) const
 {
   if (is_null(t))
   {
@@ -1689,7 +1689,7 @@ inline std::string connection::quote(T const &t, sl loc) const
   else
   {
     // TODO: Can we leave the quotes out if unquoted_safe?
-    auto const text{to_string(t)};
+    auto const text{to_string(t, c)};
 
     // Okay, there's an easy way to do this and there's a hard way.  The easy
     // way was "quote, esc(to_string(t)), quote".  I'm going with the hard way
@@ -1698,7 +1698,7 @@ inline std::string connection::quote(T const &t, sl loc) const
     std::string buf{'\''};
     buf.resize(2 + 2 * std::size(text) + 1);
     auto const content_bytes{
-      esc_to_buf(text, {std::begin(buf) + 1, std::end(buf)}, loc)};
+      esc_to_buf(text, {std::begin(buf) + 1, std::end(buf)}, c.loc)};
     auto const closing_quote{1 + content_bytes};
     buf[closing_quote] = '\'';
     auto const end{closing_quote + 1};
