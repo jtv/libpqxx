@@ -591,7 +591,8 @@ public:
    * allowed.
    */
   template<typename TYPE>
-  void set_session_var(std::string_view var, TYPE const &value, ctx c = {}) &
+  void set_session_var(
+    std::string_view var, TYPE const &value, sl loc = sl::current()) &
   {
     if constexpr (has_null<TYPE>())
     {
