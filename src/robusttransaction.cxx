@@ -117,10 +117,10 @@ tx_stat query_status(
 
 void pqxx::internal::basic_robusttransaction::init(zview begin_command, sl loc)
 {
-  // Can't make this a global constant because some application might call
-  // this during dynamic initialisation.  There is no defined ordering between
-  // initialisations, so they might get a null pointer instead.
-  static auto const txid_query{
+  // Can't make this a global constant or a static because some application
+  // might call this during dynamic initialisation or after static
+  // destruction.
+  auto const txid_query{
     std::make_shared<std::string>("SELECT pg_catalog.txid_current()"sv)};
 
   m_backendpid = conn().backendpid();
@@ -147,11 +147,10 @@ void pqxx::internal::basic_robusttransaction::do_commit(sl loc)
   // minimise our in-doubt window.
   try
   {
-    // Allocate this statically to save a bit of work on repeat calls.  Don't
-    // do it at dynamic initialisation time though, because an application
-    // might run a transaction at that same stage.  There is no defined order
-    // between initialisations at that stage.
-    static auto const check_constraints_cmd{
+    // We can't make this a global or a static, because somebody might in
+    // theory call this code during static initialisation or after static
+    // destruction.
+    auto const check_constraints_cmd{
       std::make_shared<std::string>("SET CONSTRAINTS ALL IMMEDIATE"sv)};
     direct_exec(check_constraints_cmd, loc);
   }
@@ -172,8 +171,7 @@ void pqxx::internal::basic_robusttransaction::do_commit(sl loc)
   // robusttransaction what it is.
   try
   {
-    // Allocate once on first use, re-use on every later call.
-    static auto const commit_cmd{std::make_shared<std::string>("COMMIT"sv)};
+    auto const commit_cmd{std::make_shared<std::string>("COMMIT"sv)};
     direct_exec(commit_cmd, loc);
 
     // If we make it here, great.  Normal, successful commit.

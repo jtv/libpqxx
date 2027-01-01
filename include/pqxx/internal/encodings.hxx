@@ -217,11 +217,37 @@ template<> struct glyph_scanner<encoding_group::gb18030> final
   call(std::string_view buffer, std::size_t start, sl loc)
   {
     auto const byte1{get_byte(buffer, start)};
-    // Microsoft adds a non-standard single-byte Euro sign to GBK at 0x80, so
-    // accept that as well.  (It's undefined in both standard GBK and GB18030.)
-    if (byte1 <= 0x80)
+    if (byte1 < 0x80)
       return start + 1;
+
     auto const sz{std::size(buffer)};
+
+    if (byte1 == 0x80)
+    {
+      // Microsoft adds a non-standard single-byte Euro sign to GBK at 0x80,
+      // so accept that as well.  It's undefined in both standard GBK and
+      // GB18030.
+      //
+      // Unfortunately, as of 18.7, PostgreSQL does not deal with this
+      // character consistently:
+      //
+      // * In a query result, it uses the single-byte character.
+      // * On input, it expects a second byte afterwards.
+      // * In COPY output, it adds a zero byte!
+      //
+      // Luckily the zero byte doesn't normally happen in text, except as a
+      // terminating zero.  So treat that as a special case.
+      if ((start + 1 < sz) and (get_byte(buffer, start + 1) == '\0'))
+      {
+        // COPY-style 2-byte euro symbol.
+        return start + 2;
+      }
+      else
+      {
+        // WIN639-style 1-byte euro symbol.
+        return start + 1;
+      }
+    }
 
     if (start + 2 > sz) [[unlikely]]
       throw_for_truncated_character("GB18030", buffer, start, loc);

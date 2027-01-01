@@ -33,15 +33,12 @@ using namespace std::literals;
 
 namespace
 {
-std::shared_ptr<std::string> const &rollback_cmd()
+std::shared_ptr<std::string> const rollback_cmd()
 {
-  // Can't define this outside the function and have it initialised at
-  // dynamic initialisation time, because an application could create a
-  // transaction at that time and run into undefined initialisation order.
-  //
-  // We can, however, allocate it once and re-use it.
-  static auto const cmd{std::make_shared<std::string>("ROLLBACK"sv)};
-  return cmd;
+  // Wish we could make this a static that we can then reuse, but we don't
+  // know for certain that nobody will roll back during static destruction,
+  // after the statics have already been destroyed.
+  return std::make_shared<std::string>("ROLLBACK"sv);
 }
 } // namespace
 

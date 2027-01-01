@@ -17,6 +17,7 @@
 #include "helpers.hxx"
 
 #include "pqxx/internal/encodings.hxx"
+#include <pqxx/transaction>
 
 
 namespace
@@ -262,8 +263,71 @@ void test_find_chars_reports_malencoded_text(pqxx::test::context &tctx)
 }
 
 
+/// Represent `data` as a hex string.
+[[nodiscard]] std::string hexdump(std::string_view data)
+{
+  std::string out{};
+  for (char c : data) out += std::format("{:02x} ", c);
+  std::size_t const sz{std::size(out)};
+  // Strip trailing space.
+  if (sz > 0u) out.resize(sz - 1u);
+  return out;
+}
+
+
+void test_gbk_handles_euro_result(pqxx::test::context &)
+{
+  pqxx::connection cx;
+  pqxx::work tx{cx};
+
+  tx.exec("CREATE TEMP TABLE pqxxgah(id integer, x text)").no_rows();
+
+  cx.set_client_encoding("UTF8");
+  // Insert Euro symbol.
+  tx.exec("INSERT INTO pqxxgah(id, x) VALUES (1, '\xe2\x82\xac')").no_rows();
+  // Insert Euro symbol plus an 'X' (0x58).
+  tx.exec("INSERT INTO pqxxgah(id, x) VALUES (2, '\xe2\x82\xacX')").no_rows();
+
+  cx.set_client_encoding("GBK");
+  std::string_view query{"SELECT x FROM pqxxgah ORDER BY id"};
+
+  // We can read these lines as a result object.  We get a single-byte euro
+  // character.
+  {
+    auto const res{tx.exec(query)};
+    auto const row{[&res](int i){ return res.at(i).at(0).view(); }};
+    PQXX_CHECK_EQUAL(std::size(res), 2);
+    PQXX_CHECK_EQUAL(hexdump(row(0)), "80");
+    PQXX_CHECK_EQUAL(hexdump(row(1)), "80 58");  // ('X' == 0x58)
+  }
+
+  // We can also stream them.  However the euro character is 1 or 2 bytes
+  // depending on what follows.
+  {
+    std::vector<std::string> out;
+    for (auto [f] : tx.stream<std::string_view>(query)) out.emplace_back(f);
+    PQXX_CHECK_EQUAL(std::size(out), 2u);
+    PQXX_CHECK_EQUAL(hexdump(out.at(0)), "80 00");
+    PQXX_CHECK_EQUAL(hexdump(out.at(1)), "80 58");  // ('X' == 0x58)
+  }
+
+  // And we can binary-stream them.
+  {
+    std::vector<std::string> out;
+    for (auto [f] : tx.stream_binary<std::string_view>(query))
+      out.emplace_back(f);
+    PQXX_CHECK_EQUAL(std::size(out), 2u);
+    PQXX_CHECK_EQUAL(hexdump(out.at(0)), "80");
+    PQXX_CHECK_EQUAL(hexdump(out.at(1)), "80 58");  // ('X' == 0x58)
+  }
+}
+
+
+
+
 PQXX_REGISTER_TEST(test_find_chars);
 PQXX_REGISTER_TEST(test_find_escapable_chars);
 PQXX_REGISTER_TEST(test_find_chars_fails_for_unfinished_character);
 PQXX_REGISTER_TEST(test_find_chars_reports_malencoded_text);
+PQXX_REGISTER_TEST(test_gbk_handles_euro_result);
 } // namespace

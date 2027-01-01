@@ -34,6 +34,11 @@ Vulnerabilities or bugs that can only be exercised through deprecated features
 Style guide
 -----------
 
+When describing a vulnerability, lead with the root mistake (if any).  Then
+say _very very briefly_ what the potential impact is.  The details of how an
+attacker might use it for an attack is of less interest to me, except for
+occasional reference.
+
 Be clear but concise.  Keep your code, `README.md`, documentation, and other
 text to 79 columns.  Capitalise and punctuate code comments properly, just
 like you would in documentation.

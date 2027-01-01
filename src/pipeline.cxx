@@ -292,10 +292,7 @@ bool pqxx::pipeline::obtain_result(bool expect_none, sl loc)
 // XXX: Should this be called obtain_batch()?
 void pqxx::pipeline::obtain_dummy(sl loc)
 {
-  // Can't make this a global constant because it might not get initialised
-  // in time for a call, if the application starts a pipeline during dynamic
-  // initialisation.
-  static auto const dummy_query_name{
+  auto const dummy_query_name{
     std::make_shared<std::string>("[DUMMY PIPELINE QUERY]"sv)};
 
   conversion_context const c{{}, loc};

@@ -1575,7 +1575,7 @@ void pqxx::connection::finish_copy(sl loc)
 
   if (error_result)
   {
-    static auto const end_copy{std::make_shared<std::string>("[END COPY]"sv)};
+    auto const end_copy{std::make_shared<std::string>("[END COPY]"sv)};
     make_result(error_result.release(), end_copy, *end_copy, loc);
   }
 }

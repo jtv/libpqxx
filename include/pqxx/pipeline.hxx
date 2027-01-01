@@ -113,6 +113,10 @@ namespace pqxx
  *
  * If you are using a pipeline in a @ref nontransaction, you SHOULD NOT call
  * its @ref retain() function with an argument greater than 1.
+ *
+ * @warning Do not use SQL comments in a pipeline.  And since you can't pass
+ * parameters to the queries, be particularly careful to escape/quote any
+ * values you insert into your queries.
  */
 class PQXX_LIBEXPORT pipeline final : public transaction_focus
 {
