@@ -1,6 +1,5 @@
 #include <pqxx/range>
 #include <pqxx/strconv>
-#include <pqxx/transaction>
 
 #include "helpers.hxx"
 
@@ -508,19 +507,6 @@ void test_range_handles_truncation(pqxx::test::context &)
   PQXX_CHECK_THROWS(
     std::ignore = pqxx::from_string<pqxx::range<int>>("[1,", make_context()),
     pqxx::conversion_error);
-}
-
-
-/// Render `fields` into a buffer.
-template<typename... TYPE>
-std::string render(pqxx::conversion_context const &ctx, TYPE const &...fields)
-{
-  std::size_t const budget{pqxx::composite_size_buffer(fields...)};
-  // Allocate a buffer, and fill it with a conspicuous character to make test
-  // failures easy to diagnose.
-  std::vector<char> buf;
-  buf.resize(budget, '!');
-  return std::string{pqxx::composite_into_buf(ctx, buf, fields...)};
 }
 
 

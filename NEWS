@@ -54,6 +54,7 @@
  - Ensure proper closure of streams when they complete.
  - Quote arrays inside composites.
  - More and more text operations need a `conversion_context` for security.
+ - `pqxx::range` deals better with more complicated data types.
 8.0.2
  - Simple benchmark tool for query performance.
  - Fix an apparent `memcpy()` overlap.
