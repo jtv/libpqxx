@@ -48,10 +48,11 @@
  - You can now construct a `field_ref` from a `field`... if you're careful.
  - Introduce basic fuzz testing.
  - When converting composite to string, quote nested arrays.
- - Represent nested ranges as multi-dimensional arrays.
+ - Represent nested `std::range`s as multi-dimensional arrays.
  - Support Euro symbol in Microsoft's variant of GBK encoding.
  - Limit notification channels to 63 bytes.  Server truncates anything more.
  - Ensure proper closure of streams when they complete.
+ - Quote arrays inside composites.
 8.0.2
  - Simple benchmark tool for query performance.
  - Fix an apparent `memcpy()` overlap.
