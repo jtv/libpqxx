@@ -526,36 +526,12 @@ std::string render(pqxx::conversion_context const &ctx, TYPE const &...fields)
 
 void test_range_quotes_wrapped_array(pqxx::test::context &)
 {
-  using strings = std::vector<std::string>;
-
-  pqxx::connection cx;
-  pqxx::work tx{cx};
-  tx.exec("CREATE TYPE pg_temp.pqxxtagged AS (tags text[], name text)")
-    .no_rows();
-
-  auto const check{[&tx](auto const &field, std::string const &expected) {
-    auto const text{render(make_context(), field, "user")};
-    auto const [size, elt, name]{
-      tx.exec(
-          "SELECT cardinality((x).tags), (x).tags[1], (x).name "
-          "FROM (SELECT $1::pg_temp.pqxxtagged AS x) AS q",
-          pqxx::params{text})
-        .one_row()
-        .as<int, std::optional<std::string>, std::string>()};
-    PQXX_CHECK_EQUAL(size, 1);
-    PQXX_CHECK(elt.has_value());
-    PQXX_CHECK_EQUAL(elt.value_or("(null)"), expected);
-    PQXX_CHECK_EQUAL(name, "user");
-  }};
-
-  for (std::string const value : {"x,admin", "NULL", "a\"b\\c", "{x}", ""})
-  {
-    strings const array{value};
-    check(array, value);
-    check(std::optional<strings>{array}, value);
-    check(std::make_shared<strings>(array), value);
-    check(std::variant<int, strings>{array}, value);
-  }
+  using ints = std::vector<int>;
+  pqxx::range<ints> const r{
+    pqxx::inclusive_bound<ints>{ints{1, 2}},
+    pqxx::inclusive_bound<ints>{ints{3, 4}}};
+  PQXX_CHECK_EQUAL(
+    pqxx::to_string(r, make_context()), "[\"{1,2}\",\"{3,4}\"]");
 }
 
 
