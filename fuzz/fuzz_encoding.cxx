@@ -1,5 +1,3 @@
-#define PQXX_ENABLE_SJIS
-
 #include "helpers.hxx"
 
 namespace
@@ -12,7 +10,25 @@ void try_scan(
   auto const find{pqxx::internal::get_escape_finder<'\\'>(enc, loc)};
   try
   {
-    std::ignore = find(data, offset, loc);
+    assert(find(data, offset, loc) <= std::size(data));
+  }
+  catch (pqxx::argument_error const &)
+  {
+    // Expected error.
+  }
+}
+
+
+template<pqxx::encoding_group enc>
+void try_scan_sjis(
+  std::string_view data, std::size_t offset,
+  pqxx::sl loc = pqxx::sl::current())
+{
+  try
+  {
+    assert(
+      pqxx::internal::find_escapable_char<enc>(data, offset, loc) <=
+      std::size(data));
   }
   catch (pqxx::argument_error const &)
   {
@@ -32,8 +48,8 @@ int fuzz_encoding(pqxx::fuzz::provider &source)
   try_scan<pqxx::encoding_group::gb18030>(input, offset);
 
   // Deprecated.
-  try_scan<pqxx::encoding_group::sjis>(input, offset);
-  try_scan<pqxx::encoding_group::shift_jis_2004>(input, offset);
+  try_scan_sjis<pqxx::encoding_group::sjis>(input, offset);
+  try_scan_sjis<pqxx::encoding_group::shift_jis_2004>(input, offset);
 
   return 0;
 }
