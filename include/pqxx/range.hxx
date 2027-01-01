@@ -580,7 +580,7 @@ private:
   /// Conservatively estimate buffer size needed for a bound's value.
   static constexpr std::size_t size_bound(TYPE const &bound) noexcept
   {
-    if constexpr (is_unquoted_safe<TYPE>)
+    if constexpr (pqxx::internal::is_composite_unquoted_safe<TYPE>)
       return pqxx::size_buffer(bound);
     else
       // Opening quote, worst-case text, closing quote.
@@ -597,7 +597,7 @@ private:
   static std::span<char>
   write_bound(std::span<char> buf, TYPE const &bound, ctx c)
   {
-    if constexpr (is_unquoted_safe<TYPE>)
+    if constexpr (pqxx::internal::is_composite_unquoted_safe<TYPE>)
     {
       // No need for quoting or escaping.  Convert it straight into its final
       // place in the buffer.

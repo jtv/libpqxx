@@ -1,5 +1,6 @@
 #include <pqxx/range>
 #include <pqxx/strconv>
+#include <pqxx/transaction>
 
 #include "helpers.hxx"
 
@@ -510,6 +511,54 @@ void test_range_handles_truncation(pqxx::test::context &)
 }
 
 
+/// Render `fields` into a buffer.
+template<typename... TYPE>
+std::string render(pqxx::conversion_context const &ctx, TYPE const &...fields)
+{
+  std::size_t const budget{pqxx::composite_size_buffer(fields...)};
+  // Allocate a buffer, and fill it with a conspicuous character to make test
+  // failures easy to diagnose.
+  std::vector<char> buf;
+  buf.resize(budget, '!');
+  return std::string{pqxx::composite_into_buf(ctx, buf, fields...)};
+}
+
+
+void test_range_quotes_wrapped_array(pqxx::test::context &)
+{
+  using strings = std::vector<std::string>;
+
+  pqxx::connection cx;
+  pqxx::work tx{cx};
+  tx.exec("CREATE TYPE pg_temp.pqxxtagged AS (tags text[], name text)")
+    .no_rows();
+
+  auto const check{[&tx](auto const &field, std::string const &expected) {
+    auto const text{render(make_context(), field, "user")};
+    auto const [size, elt, name]{
+      tx.exec(
+          "SELECT cardinality((x).tags), (x).tags[1], (x).name "
+          "FROM (SELECT $1::pg_temp.pqxxtagged AS x) AS q",
+          pqxx::params{text})
+        .one_row()
+        .as<int, std::optional<std::string>, std::string>()};
+    PQXX_CHECK_EQUAL(size, 1);
+    PQXX_CHECK(elt.has_value());
+    PQXX_CHECK_EQUAL(elt.value_or("(null)"), expected);
+    PQXX_CHECK_EQUAL(name, "user");
+  }};
+
+  for (std::string const value : {"x,admin", "NULL", "a\"b\\c", "{x}", ""})
+  {
+    strings const array{value};
+    check(array, value);
+    check(std::optional<strings>{array}, value);
+    check(std::make_shared<strings>(array), value);
+    check(std::variant<int, strings>{array}, value);
+  }
+}
+
+
 PQXX_REGISTER_TEST(test_range_construct);
 PQXX_REGISTER_TEST(test_range_equality);
 PQXX_REGISTER_TEST(test_range_empty);
@@ -525,4 +574,5 @@ PQXX_REGISTER_TEST(test_range_intersection);
 PQXX_REGISTER_TEST(test_range_conversion);
 PQXX_REGISTER_TEST(test_range_is_constexpr);
 PQXX_REGISTER_TEST(test_range_handles_truncation);
+PQXX_REGISTER_TEST(test_range_quotes_wrapped_array);
 } // namespace
