@@ -72,3 +72,11 @@ the useful inputs it discovers as a _corpus_ for use by the next run.
 Corpora are stored as GitHub Actions artifacts.  These are persistent but
 disposable.   GitHub will dispose of old ones, and even if we lose the current
 ones sometimes, that's fine.  The next run will just start rebuilding them.`
+
+
+Code notes
+----------
+
+The fuzzers heavily rely on required headers already being included directly
+or indirectly by libpqxx headers.  This is intentional.  Please do not bug me
+with "you should include `<cstdlib>` here, it's cleaner!"
