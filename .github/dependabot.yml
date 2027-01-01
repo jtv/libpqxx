@@ -8,8 +8,7 @@ updates:
     groups:
       codeql:
         patterns:
-          - "codeql/*"
-          - "codeql-action/*"
+          - "github/codeql-action/*"
 
   - package-ecosystem: pip
     directory: /doc
