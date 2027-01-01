@@ -12,30 +12,11 @@ else()
     set(PQXX_FUZZING_ENGINE "-fsanitize=fuzzer")
 endif()
 
-set(PQXX_FUZZ_TARGETS
-    fuzz_connection
-    fuzz_bin_copy_header
-    fuzz_bool_from_string
-    fuzz_censor_connection_error
-    fuzz_esc_bin
-    fuzz_float_from_string
-    fuzz_float_to_string
-    fuzz_from_bin
-    fuzz_int_from_string
-    fuzz_int_to_string
-    fuzz_ld_from_string
-    fuzz_ld_to_string
-    fuzz_ll_from_string
-    fuzz_ll_to_string
-    fuzz_parse_bin_field
-    fuzz_ull_from_string
-    fuzz_ull_to_string
-    fuzz_unsigned_from_string
-    fuzz_unsigned_to_string
-)
+file(GLOB PQXX_FUZZ_SOURCES CONFIGURE_DEPENDS fuzz_*.cxx)
 
-foreach(target ${PQXX_FUZZ_TARGETS})
-    add_executable(${target} ${target}.cxx)
+foreach(source ${PQXX_FUZZ_SOURCES})
+    get_filename_component(target ${source} NAME_WE)
+    add_executable(${target} ${source})
     target_link_libraries(${target} PRIVATE pqxx PostgreSQL::PostgreSQL)
     target_link_options(${target} PRIVATE ${PQXX_FUZZING_ENGINE})
 endforeach()
